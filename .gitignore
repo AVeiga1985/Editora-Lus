@@ -1,0 +1,24 @@
+# --- Agent / BMad tooling (local only, not production) ---
+_bmad/
+.agents/
+.claude/
+.zcode/
+skills-lock.json
+
+# --- BMad planning output ---
+_bmad-output/
+
+# --- Node / build artifacts ---
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+
+# --- Environment & local state ---
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
