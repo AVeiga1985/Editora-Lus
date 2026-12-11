@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+/*
+ * Tokens do Sistema Editorial LUS, verbatim de doc/mesa-design-system.html e
+ * de _bmad-output/.../DESIGN.md. O par claro/escuro resolve com light-dark(),
+ * que segue o `color-scheme` do :root — uma única definição, sem media query.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Papel e tinta */
+  --paper: light-dark(#f7f4ed, #14161a);
+  --paper-2: light-dark(#efeae0, #1e2126);
+  --paper-3: light-dark(#e4ddce, #262a30);
+  --ink: light-dark(#14161a, #f2eee4);
+  --ink-2: light-dark(#3b3f45, #d8d2c4);
+  --ink-3: light-dark(#635f58, #c9c3b6);
+  --rule: light-dark(#d8d1c0, #3a3d43);
+  --rule-2: light-dark(#beb4a0, #4a4e56);
+
+  /* Sinais */
+  --signal: light-dark(#d7261e, #f26b5e);
+  --signal-text: light-dark(#b01e17, #f26b5e);
+  --signal-soft: light-dark(#f6ddd9, #3a1e1a);
+  --accent-fill: light-dark(#b01e17, #f6ddd9);
+  --accent-ink: light-dark(#f7f4ed, #14161a);
+
+  /* Componentes nativos do browser acompanham o sistema */
+  accent-color: var(--signal);
+  scrollbar-color: var(--rule-2) var(--paper);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-2: var(--rule-2);
+  --color-signal: var(--signal);
+  --color-signal-text: var(--signal-text);
+  --color-signal-soft: var(--signal-soft);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-ink: var(--accent-ink);
+
+  --font-voice: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-sys: var(--font-plex-mono), ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-full: 9999px;
+
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+  --spacing-8: 64px;
+  --spacing-9: 96px;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-voice);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--signal) 20%, transparent);
+  }
+
+  /* Rótulo em mono, usado nos cabeçalhos e nas chaves de dados */
+  .m-label {
+    font-family: var(--font-sys);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+}

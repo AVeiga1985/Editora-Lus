@@ -6,7 +6,7 @@ version: 1.0.0
 category: delivery
 status: final
 created: "2026-12-09"
-updated: "2026-12-11"
+updated: "2026-12-14"
 view: offer
 mode: freeform
 sources:
@@ -59,7 +59,7 @@ O repositório parte de zero em código: o único commit (`4e7030e`) traz docume
 
 Factos lidos de `.env.local`, só nomes e valores não secretos: projeto Supabase `cpofgqmkibkhulfmjrlm`, buckets declarados `entregas` e `comprovantes`, host `N8N_BASE_URL`, preço base da criação `14790` centavos e admin inicial `admin@gmail.com`. Valores de credencial não aparecem neste documento, em logs ou em provas.
 
-**Conflito de fonte:** a tabela de costuras do PRD cita o projeto Supabase `uifnrksmcziljspqilbz`; o risco R-7 do mesmo PRD e o `.env.local` dizem `cpofgqmkibkhulfmjrlm`. Este spine adota `cpofgqmkibkhulfmjrlm` (fonte viva) e regista a correção do PRD em [Open questions](#open-questions).
+**Conflito de fonte resolvido (2026-12-14):** a tabela de costuras do PRD citava o projeto Supabase `uifnrksmcziljspqilbz`; o risco R-7 do mesmo PRD e o `.env.local` dizem `cpofgqmkibkhulfmjrlm`. Este spine adotou `cpofgqmkibkhulfmjrlm` (fonte viva) desde o início, e o PRD já foi corrigido para esse valor.
 
 ## Coupling radar
 
@@ -317,7 +317,8 @@ Versões verificadas no registo npm e na documentação Supabase em 2026-12-09.
 | zod | 4.6.7 | validação de entrada |
 | Supabase CLI | 3.5.0 | migrações, tipos, testes |
 | Vitest | 5.1.2 | testes de unidade |
-| Playwright | 1.65.2 | testes de fluxo e de RLS no browser |
+| Playwright | 1.66.0 | testes de fluxo e de RLS no browser |
+| @typescript/typescript6 | 6.0.2 | side-by-side só para `scripts/lint.mjs`: o typescript-eslint recusa TS 7.0 |
 | Supabase | gerido | Auth, Postgres, Storage; projeto `cpofgqmkibkhulfmjrlm`, `sa-east-1` |
 | Vercel | gerido | alojamento do Next.js e das funções |
 
@@ -524,7 +525,7 @@ A lista de oito filtros de E05 não prevê `em_preenchimento`, `cancelado` nem `
 
 ## Open questions
 
-- O PRD cita o projeto Supabase `uifnrksmcziljspqilbz` na tabela de costuras; a fonte viva diz `cpofgqmkibkhulfmjrlm`. Dono: produto, para corrigir o PRD antes de E01.
+- ~~O PRD cita o projeto Supabase `uifnrksmcziljspqilbz` na tabela de costuras~~ — **resolvido a 2026-12-14**: o PRD passou a `cpofgqmkibkhulfmjrlm` e a costura n8n foi corrigida para os dois fluxos com Header Auth.
 - `admin@gmail.com` é provisório (OQ-5). Dono: produto, antes do primeiro release.
 - `em_preenchimento` passa a nono filtro em E05. Dono: Sofia, ao fatiar E05.
 - `cancelado` passa a nono estado e o painel precisa de um filtro próprio; E05 acrescenta-o ao lado dos outros oito. Dono: Sofia, ao fatiar E05.

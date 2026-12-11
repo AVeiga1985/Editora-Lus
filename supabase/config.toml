@@ -1,0 +1,46 @@
+# Configuração mínima do Supabase CLI para a stack local (supabase start).
+# O projecto gerido é "Editora Lus": cpofgqmkibkhulfmjrlm, sa-east-1, e está
+# vazio — tabelas, políticas, vistas, cron e buckets nascem nas migrações (E01).
+# O link com a base remota faz-se com `supabase link --project-ref <ref>`.
+
+project_id = "editora-lus"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "app"]
+extra_search_path = ["public", "extensions"]
+max_rows = 500
+
+[db]
+port = 54322
+major_version = 17
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = false
+enable_confirmations = false
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth.external.google]
+enabled = false
+client_id = ""
+secret = ""
+redirect_uri = ""
+
+[analytics]
+enabled = false

@@ -16,9 +16,30 @@
 ## Convenções que diferem do padrão
 
 - `.env.local` é a fonte única dos factos de ambiente: lê-lo com `Get-Content .env.local` antes de nomear ou citar qualquer chave — está fora do índice do git, portanto nenhuma busca o encontra, e a memória preenche a lacuna com chaves inventadas.
+- O lint não pode ser `npx eslint`: o typescript-eslint do `eslint-config-next` recusa TypeScript 7. Use `npm run lint`, que arranca por `scripts/lint.mjs` e troca o processo para o side-by-side oficial `@typescript/typescript6`. O `tsc` do projeto continua a ser o nativo 7.
+- `npm install` corre com `--legacy-peer-deps`: o `eslint-config-next@16.5.1` declara `typescript` como peer `>=4.8.4 <6.1.0` enquanto o projeto usa 7.0.2.
+- A pasta-mãe (`C:\Dados\Marketi9\Projetos\EditoraLus`) tem um `package-lock.json` vazio que o Turbopack tentava usar como raiz; `next.config.ts` fixa `turbopack.root`. Não apagar esse lockfile: pode ser de outra ferramenta.
 
 ## Armadilhas conhecidas
 
 - Nunca cites uma chave de ambiente de memória num ticket, spec ou documento de desenho (2026-12-13: `N8N_HEADER_AUTH` foi reportada ausente estando presente; só se corrigiu ao reler o ficheiro). Lê o ficheiro e só depois escreve.
 
 <!-- /bmad:context -->
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

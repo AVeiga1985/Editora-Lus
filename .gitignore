@@ -1,3 +1,5 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
 # --- Agent / BMad tooling: executável vendored, não versionado ---
 _bmad/render/
 _bmad/scripts/
@@ -14,27 +16,48 @@ skills-lock.json
 *.tmp
 .scratch/
 
-# --- Node / build artifacts ---
-node_modules/
-dist/
-build/
-.next/
-out/
-coverage/
+# --- dependencies ---
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# --- testing ---
+/coverage
+/playwright-report/
+/test-results/
+/.playwright/
+
+# --- next.js ---
+/.next/
+/out/
+/build
 next-env.d.ts
 *.tsbuildinfo
-.playwright/
-test-results/
+
+# --- misc ---
+.DS_Store
+Thumbs.db
+*.pem
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 
 # --- Supabase / local state ---
 supabase/.branches/
 supabase/.temp/
 
-# --- Environment & local state ---
+# --- env files: as credenciais ficam fora do git; .env.example (nomes) entra ---
 .env
 .env.*
 !.env.example
 .mcp.json
-*.log
-.DS_Store
-Thumbs.db
+
+# --- vercel ---
+.vercel
