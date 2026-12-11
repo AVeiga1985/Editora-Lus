@@ -1,0 +1,49 @@
+# Fatiamento do E01 em três histórias, aprovado a 2026-12-13.
+# A fundação (migração, RLS, cron, semente e catálogo de textos) entra na S1, que é a primeira que a usa.
+
+[[entry]]
+id = 1
+type = "story"
+title = "A conta e a base"
+description = "O cliente autor cria conta ou entra, escolhe a língua e retoma o pedido pendente; a base que os outros épicos herdam — migração, RLS, papel de admin, catálogo de textos e expurgo aos 90 dias — nasce com esta história."
+verify = "Um cliente novo cria conta em /entrar e vê a composição vazia, troca de língua e é recusado no painel do admin; o admin semeado pelo .env.local entra; um cadastro com 90 dias sem pagamento some do banco e outro com pagamento confirmado fica."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-25", "E01-REQ-26", "E01-REQ-27", "E01-REQ-28", "E01-REQ-29", "E01-REQ-30", "E01-REQ-31", "E01-REQ-32", "E01-REQ-33", "E01-REQ-34", "E01-REQ-35"]
+okrs = ["OKR-4"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6", "INV-7", "INV-8", "INV-9"]
+context = ["_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md", "_bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md", "_bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md"]
+references = ["design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md, sections Tokens e Componentes", "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md, sections Information Architecture, Component Patterns e Accessibility Floor", "architecture — _bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md (AD-2, AD-5, AD-6, AD-7, AD-13, AD-16, AD-18)", "architecture — _bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md, sections Codebase grounding e Data schema and migrations"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "A composição e o Pix"
+description = "O cliente escolhe a criação do livro e os serviços vendáveis, vê o total que o servidor calcula, cria o pedido com o Pix do valor gravado, cancela antes de pagar e avisa o pagamento."
+verify = "Uma conta nova marca a criação e dois serviços, vê o total do servidor, cria o pedido e o Pix mostra o mesmo valor gravado; desmarcar tudo desabilita a criação; um pedido sem pagamento confirmado cancela-se e o outro recusa-se."
+covers = ["E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-16", "E01-REQ-17", "E01-REQ-18", "E01-REQ-19", "E01-REQ-20", "E01-REQ-21", "E01-REQ-22", "E01-REQ-23", "E01-REQ-24", "E01-REQ-41", "E01-REQ-42"]
+okrs = ["OKR-3", "OKR-4"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-8"]
+context = ["_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md", "_bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md", "_bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md"]
+references = ["design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md, sections `compor`, `servico-item`, `total-parcial`, `total-divergente`, `pedido-new` e Estados da composição", "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/ux-epic-e01-entrar-e-pagar.md, sections A composição do pedido, A criação do livro é opcional e O pacote é uma linha, não uma soma", "architecture — _bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md (AD-3, AD-16, AD-17, AD-19, AD-20, AD-21)", "architecture — _bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md, sections Story seam contracts e Component and state flows"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "A consulta de serviços"
+description = "O cliente escolhe em /consultar os serviços que não têm preço de tabela, pede orçamento e recebe o recibo com data e serviços, sem preço, sem total e sem Pix."
+verify = "Sem sessão, o pedido de consulta leva a /entrar e volta com a escolha; com sessão, dois serviços de consulta ficam gravados com a linha de aviso na mesma transação e o ecrã diz «Consulta recebida» mesmo com o aviso falhado."
+covers = ["E01-REQ-36", "E01-REQ-37", "E01-REQ-38", "E01-REQ-39", "E01-REQ-40"]
+invariants = ["INV-1", "INV-2", "INV-3"]
+context = ["_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md", "_bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md", "_bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md"]
+references = ["design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md, sections `consulta-ponte`, `consulta-item`, `consulta-bar`, `consulta-recebida` e Estados da consulta", "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/ux-epic-e01-entrar-e-pagar.md, section Serviços a consultar: outra superfície, outro objeto", "architecture — _bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md (AD-11, AD-22)", "architecture — _bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md, section Component and state flows, fork da consulta"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

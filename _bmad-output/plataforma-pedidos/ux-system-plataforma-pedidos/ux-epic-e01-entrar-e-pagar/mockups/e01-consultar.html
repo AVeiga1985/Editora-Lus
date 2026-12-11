@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E01 · Serviços a consultar — Editora LUS</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+*{box-sizing:border-box}
+:root{
+  color-scheme: light dark;
+  --paper: light-dark(#F7F4ED, #14161A);
+  --paper-2: light-dark(#EFEAE0, #1E2126);
+  --ink: light-dark(#14161A, #F2EEE4);
+  --ink-2: light-dark(#3B3F45, #D8D2C4);
+  --ink-3: light-dark(#635F58, #C9C3B6);
+  --rule: light-dark(#D8D1C0, #3A3D43);
+  --rule-2: light-dark(#BEB4A0, #4A4E56);
+  --signal: light-dark(#D7261E, #F26B5E);
+  --signal-text: light-dark(#B01E17, #F26B5E);
+  --signal-soft: light-dark(#F6DDD9, #3A1E1A);
+  --accent-fill: light-dark(#B01E17, #F26B5E);
+  --accent-ink: light-dark(#F7F4ED, #14161A);
+  --focus: light-dark(#14161A, #F26B5E);
+  --voice: "Fraunces", Georgia, "Times New Roman", serif;
+  --sys: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --r: 2px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+}
+:root[data-theme="dark"]{ color-scheme: dark }
+:root[data-theme="light"]{ color-scheme: light }
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--voice);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+p{margin:0} h1,h2,h3{margin:0;font-weight:500}
+a{color:inherit}
+::selection{background:var(--signal-soft);color:var(--ink)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:0 clamp(18px,5vw,32px)}
+.mono{font-family:var(--sys)}
+.label{font-family:var(--sys);font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1.5;color:var(--ink-3)}
+.chrome{border-bottom:1px solid var(--rule)}
+.chrome-in{display:flex;align-items:center;gap:14px;min-height:62px;padding-block:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:8px;text-decoration:none}
+.brand-mark{font-size:24px;line-height:1;letter-spacing:.06em}
+.brand-sub{font-family:var(--sys);font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3)}
+.chrome-rule{inline-size:1px;block-size:22px;background:var(--rule)}
+.chrome-space{font-family:var(--sys);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.chrome-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.who{font-family:var(--sys);font-size:10px;letter-spacing:.04em;color:var(--ink-2)}
+.theme{display:inline-flex;align-items:center;min-height:32px;padding:0 9px;border:1px solid var(--rule-2);border-radius:var(--r);background:transparent;color:var(--ink-2);font-family:var(--sys);font-size:9px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+header.hero{padding-block:clamp(34px,6vw,56px) 0}
+.back{display:inline-flex;align-items:center;min-height:32px;font-family:var(--sys);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none}
+.back:hover{color:var(--ink)}
+h1{font-size:clamp(38px,7vw,58px);line-height:1.02;letter-spacing:-.035em;margin-top:16px;max-width:15ch}
+h1 em{font-style:italic}
+.deck{font-size:clamp(16px,2.2vw,18px);line-height:1.6;color:var(--ink-2);max-width:52ch;margin-top:18px}
+.deck b{font-weight:500;color:var(--ink)}
+.fact{border-top:1px solid var(--rule);margin-top:28px;padding-top:12px;display:grid;gap:6px}
+.fact p{font-family:var(--sys);font-size:10px;line-height:1.8;letter-spacing:.03em;color:var(--ink-3)}
+.banner{margin-top:26px;border:1px solid var(--rule);border-inline-start:3px solid var(--ink-2);background:var(--paper-2);padding:12px 14px;border-radius:var(--r);font-size:14px;line-height:1.55;color:var(--ink-2)}
+.banner b{font-weight:600;color:var(--ink)}
+.banner[hidden]{display:none}
+.list{padding-block:30px 118px}
+.grupo{font-family:var(--sys);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:20px 2px 7px;border-bottom:1px solid var(--rule-2)}
+.grupo:first-of-type{padding-top:0}
+.servico{display:flex;gap:14px;align-items:flex-start;padding:15px 2px;border-bottom:1px solid var(--rule);cursor:pointer;min-height:64px}
+.servico:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.servico input{margin:5px 0 0;inline-size:18px;block-size:18px;accent-color:var(--accent-fill);flex:none}
+.servico-txt{display:grid;gap:3px;min-width:0}
+.servico-nome{font-size:15.5px;line-height:1.35;letter-spacing:-.005em}
+.servico-desc{font-size:12.5px;line-height:1.55;color:var(--ink-3);max-width:58ch}
+.servico:has(input:checked) .servico-nome{font-weight:600}
+.servico:has(input:checked){background:color-mix(in srgb,var(--ink) 2.5%,transparent)}
+.note{font-family:var(--sys);font-size:9.5px;line-height:1.8;letter-spacing:.03em;color:var(--ink-3);max-width:62ch;margin-top:18px}
+.bar{position:fixed;inset-inline:0;inset-block-end:0;z-index:20;background:var(--paper);border-top:1px solid var(--rule);box-shadow:0 -8px 24px color-mix(in srgb,var(--ink) 6%,transparent)}
+.bar-in{max-width:760px;margin:0 auto;padding:12px clamp(18px,5vw,32px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.count{font-family:var(--sys);font-size:10px;letter-spacing:.05em;line-height:1.6;color:var(--ink-2);max-width:38ch}
+.count b{font-weight:600;color:var(--ink)}
+.btn{font-family:var(--sys);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;font-weight:600;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:var(--r);padding:13px 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1;cursor:pointer;min-height:46px;text-decoration:none}
+.btn-primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-ink);margin-left:auto}
+.btn-primary:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+.btn:disabled{cursor:not-allowed;opacity:.5}
+.btn-quiet{border-color:var(--rule-2);color:var(--ink-2)}
+.motivo{font-family:var(--sys);font-size:9px;letter-spacing:.03em;color:var(--ink-3);margin-left:auto}
+.motivo:empty{display:none}
+.recebida{padding-block:clamp(38px,7vw,64px) 0;max-width:640px}
+.selo{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink-2);border-radius:var(--r);padding:5px 9px;font-family:var(--sys);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.selo i{inline-size:6px;block-size:6px;border-radius:50%;background:var(--ink);inline-size:6px}
+.recebida h1{font-size:clamp(36px,6.4vw,52px);margin-top:20px;max-width:12ch}
+.recebida .deck strong{font-weight:500;color:var(--ink)}
+.recibo{margin-top:30px;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+.recibo-row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px;align-items:baseline}
+.recibo-row:last-child{border-bottom:0}
+.recibo-row dt{font-family:var(--sys);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);flex:none}
+.recibo-row dd{margin:0;text-align:right;line-height:1.5}
+.servicos-recebidos{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.chip{font-family:var(--sys);font-size:9px;letter-spacing:.04em;border:1px solid var(--rule-2);border-radius:var(--r);padding:3px 6px;color:var(--ink-2);white-space:nowrap}
+.depois{margin-top:26px;font-size:15.5px;line-height:1.65;color:var(--ink-2);max-width:52ch}
+.depois b{font-weight:500;color:var(--ink)}
+.acoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px;padding-bottom:60px}
+.erro{border:1px solid var(--rule);border-inline-start:3px solid var(--signal);background:var(--paper);padding:10px 12px;font-family:var(--sys);font-size:10px;line-height:1.7;color:var(--signal-text);border-radius:var(--r);margin-top:18px;max-width:62ch}
+.erro[hidden]{display:none}
+.states{max-width:760px;margin:0 auto;padding:0 clamp(18px,5vw,32px) 30px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:12px}
+.states .label{width:100%;margin-bottom:4px}
+.state{font-family:var(--sys);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--rule-2);background:transparent;color:var(--ink-3);border-radius:var(--r);padding:5px 7px;cursor:pointer;min-height:30px}
+.state[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+[hidden]{display:none!important}
+@media (max-width:560px){
+  .hero{padding-top:28px}
+  h1{font-size:38px}
+  .bar-in{align-items:flex-start}
+  .count{width:100%;max-width:none}
+  .btn-primary{margin-left:0;width:100%}
+  .motivo{width:100%;margin-left:0}
+  .list{padding-bottom:150px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="chrome">
+  <div class="wrap chrome-in">
+    <a class="brand" href="e01-entrada.html" aria-label="Editora LUS — voltar ao pedido"><span class="brand-mark">LUS</span><span class="brand-sub">Editora</span></a>
+    <span class="chrome-rule" aria-hidden="true"></span>
+    <span class="chrome-space">Serviços a consultar</span>
+    <div class="chrome-right"><span class="who">Ana Beatriz Rocha</span><button class="theme" type="button" id="tema">Tema</button></div>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap" id="lista" aria-labelledby="lista-t">
+    <a class="back" href="e01-entrada.html">← Voltar ao pedido</a>
+    <h1 id="lista-t" tabindex="-1">Serviços a <em>consultar</em></h1>
+    <p class="deck">Estes oito serviços não têm preço de tabela. Escolha um ou mais e peça um orçamento à editora. <b>Não é um pedido:</b> não há pagamento, Pix nem prazo nesta etapa.</p>
+    <div class="fact">
+      <p>O valor e o prazo são combinados com a editora, caso a caso.</p>
+      <p>A consulta fica registada na sua conta e a equipe responde pelo WhatsApp.</p>
+    </div>
+    <div class="banner" id="banner" hidden><b>Você já tem uma consulta aberta desde 12/12.</b> Pode pedir outra quando quiser; cada consulta é registada à parte.</div>
+  </section>
+
+  <form class="list wrap" id="form" novalidate>
+    <fieldset style="border:0;padding:0;margin:0" aria-describedby="motivo">
+      <legend class="label" style="padding-bottom:10px">O que você quer consultar</legend>
+      <p class="grupo">Serviços</p>
+      <label class="servico"><input type="checkbox" name="servico" value="sinopse"><span class="servico-txt"><span class="servico-nome">Sinopse e descrição comercial</span><span class="servico-desc">Sinopse persuasiva, texto de venda, palavras-chave e descrição do autor.</span></span></label>
+      <label class="servico"><input type="checkbox" name="servico" value="materiais"><span class="servico-txt"><span class="servico-nome">Materiais de divulgação</span><span class="servico-desc">Artes para redes, banner, texto de marketing e sugestões de hashtags.</span></span></label>
+      <label class="servico"><input type="checkbox" name="servico" value="audio"><span class="servico-txt"><span class="servico-nome">Produção de áudio trailer</span><span class="servico-desc">Roteiro, narração, trilha sonora e mixagem final.</span></span></label>
+      <label class="servico"><input type="checkbox" name="servico" value="audiobook"><span class="servico-txt"><span class="servico-nome">Conversão para audiobook</span><span class="servico-desc">Narração por inteligência artificial e arquivo de áudio em alta qualidade.</span></span></label>
+      <label class="servico"><input type="checkbox" name="servico" value="traducao"><span class="servico-txt"><span class="servico-nome">Tradução do livro</span><span class="servico-desc">Inglês, espanhol, francês, italiano ou alemão, com adaptação cultural.</span></span></label>
+      <p class="grupo">Pacotes</p>
+      <label class="servico"><input type="checkbox" name="servico" value="basico"><span class="servico-txt"><span class="servico-nome">Pacote Básico</span><span class="servico-desc">Combinação de serviços definida caso a caso, conforme o seu projeto.</span></span></label>
+      <label class="servico"><input type="checkbox" name="servico" value="publicacao"><span class="servico-txt"><span class="servico-nome">Pacote Publicação</span><span class="servico-desc">Combinação de serviços definida caso a caso, conforme o seu projeto.</span></span></label>
+      <label class="servico"><input type="checkbox" name="servico" value="completo"><span class="servico-txt"><span class="servico-nome">Pacote Completo</span><span class="servico-desc">Combinação de serviços definida caso a caso, conforme o seu projeto.</span></span></label>
+    </fieldset>
+    <p class="note">Os três pacotes são combinações de serviços definidas com a editora. Pedir uma consulta não reserva preço nem data: o orçamento chega depois da conversa.</p>
+    <p class="erro" id="erro" role="alert" hidden>Não foi possível registar a consulta. Sua escolha continua aqui; tente outra vez.</p>
+  </form>
+
+  <section class="recebida wrap" id="recebida" hidden aria-labelledby="recebida-t" tabindex="-1">
+    <span class="selo"><i aria-hidden="true"></i>Consulta recebida</span>
+    <h1 id="recebida-t">A editora vai falar com você.</h1>
+    <p class="deck">Registada em <strong>12/12, às 09:24</strong>. A equipe fala com você pelo <strong>WhatsApp</strong> para combinar o valor e o prazo. <strong>Não há pagamento nem Pix nesta etapa.</strong></p>
+    <dl class="recibo">
+      <div class="recibo-row"><dt>Serviços</dt><dd class="servicos-recebidos" id="recebidos"></dd></div>
+      <div class="recibo-row"><dt>Valor</dt><dd>A combinar</dd></div>
+      <div class="recibo-row"><dt>Prazo</dt><dd>A combinar</dd></div>
+      <div class="recibo-row"><dt>Pedido</dt><dd>Não é um pedido · sem Pix</dd></div>
+    </dl>
+    <p class="depois">O que acontece agora: a equipe lê os serviços escolhidos, responde pelo WhatsApp e combina o orçamento. Se você voltar e pedir outra consulta, ela é registada à parte — não substitui esta.</p>
+    <div class="acoes"><button class="btn btn-primary" type="button" id="outra">Pedir outra consulta</button><a class="btn btn-quiet" href="e01-entrada.html">Voltar ao pedido</a></div>
+  </section>
+</main>
+
+<div class="bar" id="bar">
+  <div class="bar-in">
+    <p class="count" id="contagem"><b>0 serviços escolhidos</b><br>Escolha ao menos um para pedir orçamento.</p>
+    <p class="motivo" id="motivo">Escolha ao menos um serviço para continuar.</p>
+    <button class="btn btn-primary" type="submit" form="form" id="enviar" disabled aria-describedby="motivo">Fazer consulta</button>
+  </div>
+</div>
+
+<div class="states">
+  <span class="label">Estados do protótipo</span>
+  <button class="state" type="button" data-estado="lista" aria-pressed="true">Lista</button>
+  <button class="state" type="button" data-estado="com_aberta" aria-pressed="false">Consulta aberta</button>
+  <button class="state" type="button" data-estado="recebida" aria-pressed="false">Recebida</button>
+  <button class="state" type="button" data-estado="erro" aria-pressed="false">Erro ao registar</button>
+</div>
+
+<script>
+const NOMES = { sinopse:"Sinopse e descrição comercial", materiais:"Materiais de divulgação", audio:"Produção de áudio trailer", audiobook:"Conversão para audiobook", traducao:"Tradução do livro", basico:"Pacote Básico", publicacao:"Pacote Publicação", completo:"Pacote Completo" };
+const form = document.getElementById("form");
+const bar = document.getElementById("bar");
+const lista = document.getElementById("lista");
+const recebida = document.getElementById("recebida");
+const erro = document.getElementById("erro");
+const enviar = document.getElementById("enviar");
+const contagem = document.getElementById("contagem");
+const motivo = document.getElementById("motivo");
+const banner = document.getElementById("banner");
+function marcados(){ return Array.from(document.querySelectorAll("input[name=servico]:checked")).map(function(i){ return i.value; }); }
+function pintarChips(){
+  const alvo = document.getElementById("recebidos");
+  alvo.innerHTML = "";
+  marcados().forEach(function(id){ const s = document.createElement("span"); s.className = "chip"; s.textContent = NOMES[id]; alvo.appendChild(s); });
+}
+function pintar(){
+  const n = marcados().length;
+  contagem.innerHTML = "<b>" + n + (n === 1 ? " serviço escolhido" : " serviços escolhidos") + "</b><br>" + (n ? "A consulta não tem valor fechado." : "Escolha ao menos um para pedir orçamento.");
+  enviar.disabled = n === 0;
+  enviar.textContent = n ? "Fazer consulta · " + n : "Fazer consulta";
+  motivo.textContent = n ? "" : "Escolha ao menos um serviço para continuar.";
+}
+function estado(nome){
+  const recebendo = nome === "recebida";
+  lista.hidden = recebendo;
+  form.hidden = recebendo;
+  recebida.hidden = !recebendo;
+  bar.hidden = recebendo;
+  banner.hidden = nome !== "com_aberta";
+  erro.hidden = nome !== "erro";
+  document.querySelectorAll(".state").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.estado === nome)); });
+  if (recebendo) { pintarChips(); recebida.focus(); }
+}
+form.addEventListener("change", pintar);
+form.addEventListener("submit", function(e){
+  e.preventDefault();
+  if (!marcados().length) return;
+  estado("recebida");
+});
+document.getElementById("outra").addEventListener("click", function(){
+  form.reset(); pintar(); estado("lista"); document.getElementById("lista-t").focus();
+});
+document.querySelectorAll(".state").forEach(function(b){ b.addEventListener("click", function(){ estado(b.dataset.estado); if (b.dataset.estado === "lista") { form.reset(); pintar(); } }); });
+document.getElementById("tema").addEventListener("click", function(){ const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; });
+const params = new URLSearchParams(location.search);
+if (params.get("estado") === "recebida" || params.get("estado") === "aberta") {
+  document.querySelectorAll("input[name=servico]").forEach(function(i){ if (params.get("servicos") && params.get("servicos").split(",").includes(i.value)) i.checked = true; });
+  pintar(); estado(params.get("estado") === "aberta" ? "com_aberta" : "recebida");
+} else { pintar(); }
+</script>
+</body>
+</html>

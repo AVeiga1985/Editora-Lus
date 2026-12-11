@@ -1,0 +1,56 @@
+# Build order: E01 -> E05 -> E02 -> E03 -> E04, com E06 a correr em paralelo com E05 depois de E01.
+# E01 e E05 formam o primeiro release mínimo: o caminho do dinheiro fechado antes de abrir o formulário.
+# E06 adotado a 2026-12-13 do PRD de E06: gated_by E01, sem depender de E05.
+
+[[epic]]
+id = 1
+slug = "epic-e01-entrar-e-pagar"
+title = "E01 — Entrar e pagar"
+description = "Um cliente novo vem da landing, cria conta ou entra com Google, escolhe os serviços complementares, vê a chave Pix com o total e avisa que pagou; o pedido fica em análise, com a interface em três idiomas."
+covers = ["CAP-1", "CAP-2", "CAP-7", "CAP-8", "CAP-9"]
+okrs = ["OKR-3", "OKR-4"]
+
+[[epic]]
+id = 6
+slug = "epic-e06-falar-com-suporte"
+title = "E06 — Falar com suporte"
+description = "O cliente fala com a editora por conversa dentro da sua conta, com tipo, referência opcional a pedido e etiqueta de reclamação; o admin responde na caixa de entrada «Suporte» do painel, sem sair da plataforma."
+covers = ["CAP-10"]
+okrs = ["OKR-5"]
+after = [{ epic = 1, needs = "a conta, o painel do cliente e o modelo de pedido" }]
+
+[[epic]]
+id = 2
+slug = "epic-e05-operar-o-pedido"
+title = "E05 — Operar o pedido"
+description = "O admin confirma pagamentos, dispara o link de acesso, filtra a fila por situação, vê o que está atrasado e publica blueprint e livro por upload."
+covers = ["CAP-2", "CAP-6", "CAP-7", "CAP-8"]
+okrs = ["OKR-1", "OKR-2", "OKR-3", "OKR-5"]
+after = [{ epic = 1, needs = "a autenticação, o papel de admin semeado, o catálogo de textos e o modelo e estado do pedido" }]
+
+[[epic]]
+id = 3
+slug = "epic-e02-briefing-do-autor"
+title = "E02 — Briefing do autor"
+description = "Com o pagamento confirmado, o cliente responde as 22 perguntas uma a uma, volta a qualquer anterior, edita e confirma; o formulário fica enviado e travado."
+covers = ["CAP-3", "CAP-7", "CAP-8"]
+okrs = ["OKR-1", "OKR-3", "OKR-4"]
+after = [{ epic = 1, needs = "a sessão do cliente, o catálogo de textos e o modelo do pedido" }, { epic = 2, needs = "o pagamento confirmado que liberta o formulário" }]
+
+[[epic]]
+id = 4
+slug = "epic-e03-revisar-e-aprovar-o-blueprint"
+title = "E03 — Revisar e aprovar o blueprint"
+description = "O admin publica o blueprint e lê as respostas; o cliente lê, comenta até duas revisões e aprova, e ao terceiro comentário só lhe resta aprovar."
+covers = ["CAP-4", "CAP-7", "CAP-8"]
+okrs = ["OKR-1", "OKR-2", "OKR-3"]
+after = [{ epic = 3, needs = "as respostas enviadas" }, { epic = 2, needs = "o upload que publica o blueprint" }]
+
+[[epic]]
+id = 5
+slug = "epic-e04-receber-o-livro"
+title = "E04 — Receber o livro"
+description = "O admin publica o livro e o cliente lê, descarrega em PDF, EPUB ou DOCX e partilha por um link público permanente."
+covers = ["CAP-5", "CAP-7", "CAP-8"]
+okrs = ["OKR-2", "OKR-3"]
+after = [{ epic = 4, needs = "a aprovação do blueprint" }, { epic = 2, needs = "o upload que publica o livro" }]

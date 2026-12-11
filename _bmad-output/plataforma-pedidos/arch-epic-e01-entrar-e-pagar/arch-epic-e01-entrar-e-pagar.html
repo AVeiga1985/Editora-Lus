@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Desenho técnico do épico E01 da plataforma de pedidos da Editora Lus: costuras entre histórias, esquema e migrações, fluxos de estado e impactos no spine.">
+<title>Desenho técnico · E01 Entrar e pagar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light dark;
+  --paper:#F7F4ED; --ink:#14161A; --ink-2:#3B3F45; --ink-3:#6E6A63; --rule:#D8D1C0;
+  --night:#14161A; --night-text:#F2EEE4; --night-2:#1E2126; --night-rule:#3A3D43;
+  --bg: var(--background, light-dark(var(--paper), var(--night)));
+  --fg: var(--foreground, light-dark(var(--ink), var(--night-text)));
+  --fg-2: var(--muted-foreground, light-dark(var(--ink-2), color-mix(in oklab, var(--night-text) 78%, var(--night))));
+  --fg-3: var(--muted, light-dark(var(--ink-3), color-mix(in oklab, var(--night-text) 55%, var(--night))));
+  --line: var(--border, light-dark(var(--rule), var(--night-rule)));
+  --accent: var(--accent-foreground, light-dark(#B01E17, #F6DDD9));
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+}
+*{box-sizing:border-box}
+html{background:var(--bg); scroll-behavior:smooth}
+body{margin:0; color:var(--fg); font-family:var(--sans); font-size:15.5px; line-height:1.62; -webkit-font-smoothing:antialiased}
+::selection{background:color-mix(in oklab, var(--accent) 20%, transparent)}
+a{color:inherit}
+.doc{max-width:1080px; margin:0 auto; padding:var(--s7) var(--s5) var(--s8)}
+@media (min-width:768px){.doc{padding-inline:var(--s6)}}
+.eyebrow{font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--fg-3); margin:0 0 var(--s4)}
+.eyebrow b{color:var(--accent); font-weight:500}
+h1{font-family:var(--serif); font-weight:500; font-size:clamp(32px,4.6vw,52px); line-height:1.05; letter-spacing:-.015em; margin:0 0 var(--s5); max-width:24ch}
+.lede{color:var(--fg-2); max-width:62ch; margin:0 0 var(--s5)}
+.figures{display:flex; flex-wrap:wrap; gap:var(--s5) var(--s6); margin:var(--s5) 0 var(--s6); padding:var(--s4) 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--fg-3)}
+.figures b{display:block; font-family:var(--serif); font-size:26px; letter-spacing:0; line-height:1; margin-bottom:4px; color:var(--fg)}
+.toc{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:var(--s2) var(--s5); margin:0 0 var(--s6); padding:0; list-style:none; font-family:var(--mono); font-size:11px; letter-spacing:.04em}
+.toc a{text-decoration:none; color:var(--fg-2); display:flex; gap:var(--s2); padding:3px 0; border-bottom:1px dotted transparent}
+.toc a:hover,.toc a:focus-visible{color:var(--fg); border-bottom-color:var(--line)}
+.toc .tn{color:var(--fg-3)}
+.sec{margin:0 0 var(--s7)}
+.sec-head{display:flex; align-items:baseline; gap:var(--s3); margin:0 0 var(--s5); padding-bottom:var(--s2); border-bottom:1px solid var(--line)}
+.sec-num{font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--accent)}
+h2{font-family:var(--serif); font-weight:500; font-size:clamp(22px,3vw,30px); letter-spacing:-.01em; margin:0; line-height:1.15}
+h3{font-family:var(--serif); font-weight:500; font-size:19px; margin:var(--s5) 0 var(--s3)}
+p{margin:0 0 var(--s4); max-width:70ch}
+code{font-family:var(--mono); font-size:.86em; background:color-mix(in oklab, var(--fg) 7%, transparent); padding:1px 3px; border-radius:2px; overflow-wrap:anywhere}
+ul{margin:0 0 var(--s4); padding-left:var(--s5); max-width:70ch}
+li{margin:0 0 var(--s2)}
+.fields{display:grid; grid-template-columns:minmax(7rem,14rem) 1fr; gap:0; margin:0 0 var(--s4); border-top:1px solid var(--line)}
+.fields dt{font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--fg-3); padding:var(--sSu3,10px) var(--s3) 10px 0; border-bottom:1px solid var(--line)}
+.fields dd{margin:0; padding:10px 0; border-bottom:1px solid var(--line)}
+@media (max-width:640px){.fields{grid-template-columns:1fr} .fields dt{padding-top:10px} .fields dd{padding-top:0}}
+.tbl{container-type:inline-size; overflow-x:auto; margin:0 0 var(--s4); border:1px solid var(--line); border-radius:3px}
+.tbl table{border-collapse:collapse; width:100%; font-size:13.5px}
+.tbl th{font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--fg-3); font-weight:500; text-align:left; padding:10px var(--s3); border-bottom:1px solid var(--line); background:color-mix(in oklab, var(--fg) 4%, transparent); white-space:nowrap}
+.tbl td{padding:10px var(--s3); border-bottom:1px solid color-mix(in oklab, var(--line) 60%, transparent); vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.first{font-weight:500}
+@container (max-width:640px){
+  .tbl{overflow:visible; border-width:1px 0; border-radius:0}
+  .tbl table,.tbl thead,.tbl tbody,.tbl tr,.tbl td{display:block}
+  .tbl thead{position:absolute; left:-9999px}
+  .tbl tr{border-bottom:1px solid var(--line); padding:var(--s3) 0}
+  .tbl td{border:0; padding:3px 0; white-space:normal}
+  .tbl td::before{content:attr(data-label); display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--fg-3); margin-bottom:2px}
+}
+pre.code{font-family:var(--mono); font-size:12.5px; line-height:1.5; background:color-mix(in oklab, var(--fg) 4%, transparent); border:1px solid var(--line); border-radius:3px; padding:var(--s4); overflow-x:auto; margin:0 0 var(--s4)}
+.diagram{margin:0 0 var(--s5); padding:var(--s4); border:1px solid var(--line); border-radius:3px; background:color-mix(in oklab, var(--fg) 3%, transparent)}
+.diagram svg{max-width:100%; height:auto; display:block; margin:0 auto}
+.diagram-fallback{display:none}
+.path{display:none}
+.open-q{padding:var(--s4) 0; border-bottom:1px solid var(--line)}
+.open-q:last-child{border-bottom:0}
+.open-q h3{margin:0 0 var(--s1); font-size:17px}
+.open-q p{margin:0; color:var(--fg-2); font-size:14px}
+.foot{margin-top:var(--s7); padding-top:var(--s4); border-top:1px solid var(--line); font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--fg-3); display:flex; justify-content:space-between; gap:var(--s4); flex-wrap:wrap}
+.skip{position:absolute; left:-9999px}
+.skip:focus{left:var(--s4); top:var(--s4); background:var(--bg); border:1px solid var(--line); padding:8px 12px; z-index:9}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Saltar para o conteúdo</a>
+<div class="doc">
+<header>
+<p class="eyebrow"><b>Editora Lus</b> · Plataforma de pedidos · Desenho técnico de épico</p>
+<h1>E01 — Entrar e pagar</h1>
+<p class="lede">O épico que abre o produto e a fundação que os outros quatro herdam. Nada existe no repositório ainda: este documento diz o que nasce, em que ordem, e com que costuras.</p>
+<p class="figures"><span><b>14</b>tabelas</span><span><b>5</b>RPCs</span><span><b>9</b>invariantes</span><span><b>1</b>migração</span><span><b>2</b>OKRs</span></p>
+<ol class="toc"><li><a href="#context-and-inherited-spine"><span class="tn">01</span>Context and inherited spine</a></li><li><a href="#codebase-grounding"><span class="tn">02</span>Codebase grounding</a></li><li><a href="#story-seam-contracts"><span class="tn">03</span>Story seam contracts</a></li><li><a href="#data-schema-and-migrations"><span class="tn">04</span>Data schema and migrations</a></li><li><a href="#component-and-state-flows"><span class="tn">05</span>Component and state flows</a></li><li><a href="#invariants-and-decisions"><span class="tn">06</span>Invariants and decisions</a></li><li><a href="#stack"><span class="tn">07</span>Stack</a></li><li><a href="#spine-impact-and-deferred"><span class="tn">08</span>Spine impact and deferred</a></li><li><a href="#open-questions"><span class="tn">09</span>Open questions</a></li></ol>
+</header>
+<main id="conteudo">
+<section class="sec" id="context-and-inherited-spine"><div class="sec-head"><span class="sec-num">01</span><h2>Context and inherited spine</h2></div>
+<p>Ticket: <a href="file:///C:/Dados/Marketi9/Projetos/EditoraLus/Editora-Lus/_bmad-output/plataforma-pedidos/tickets/epic-e01-entrar-e-pagar/epic-e01-entrar-e-pagar.md">E01 — Entrar e pagar</a><span class="path">epic-e01-entrar-e-pagar</span>. Spine: <a href="file:///C:/Dados/Marketi9/Projetos/EditoraLus/Editora-Lus/_bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md">Architecture Spine</a><span class="path">arch-spine-plataforma-pedidos</span>. UX: <a href="file:///C:/Dados/Marketi9/Projetos/EditoraLus/Editora-Lus/_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/ux-epic-e01-entrar-e-pagar.md">E01 UX</a><span class="path">ux-epic-e01-entrar-e-pagar</span>.</p>
+<p>O épico abre o produto e não tem épico antes dele: o projeto Supabase do produto está vazio, e esta é a primeira migração. Cobre CAP-1, CAP-2, CAP-7, CAP-8 e CAP-9, e responde por OKR-3 (≥ 80% dos pedidos com os prazos cumpridos) e OKR-4 (≥ 70% dos pagamentos confirmados que concluem o formulário), aqui só com o numerador: o denominador é de E02. Os invariantes INV-1 a INV-9 são provados neste épico, com os E02 a E05 herdam as políticas.</p>
+<div class="tbl wide" role="region" aria-label="Tabela" tabindex="0"><table><thead><tr><th scope="col">Decisão herdada</th><th scope="col">O que obriga neste épico</th></tr></thead><tbody><tr><td data-label="Decisão herdada" class="first">AD-1 — um monolito modular</td><td data-label="O que obriga neste épico">um só deploy Next.js; o domínio vive em <code>lib/dominio</code> e as RPCs em <code>supabase/migrations</code></td></tr><tr><td data-label="Decisão herdada" class="first">AD-2 — o Postgres é o dono do estado</td><td data-label="O que obriga neste épico">nenhum estado de pedido em Route Handler, cookie ou cache do React; só a sessão do Supabase é transportada</td></tr><tr><td data-label="Decisão herdada" class="first">AD-3 — a situação é derivada</td><td data-label="O que obriga neste épico">o filtro lê a vista <code>pedido_situacao</code>; não há coluna <code>situacao</code></td></tr><tr><td data-label="Decisão herdada" class="first">AD-5 — RLS em todas as tabelas</td><td data-label="O que obriga neste épico">três famílias de política (dono, admin, anónimo) por <code>auth.uid()</code>; nenhuma tabela fica fora</td></tr><tr><td data-label="Decisão herdada" class="first">AD-6 — o cliente escreve por RPC</td><td data-label="O que obriga neste épico">a escrita do cliente passa por RPC <code>SECURITY DEFINER</code>, nunca por <code>insert</code> direto do browser</td></tr><tr><td data-label="Decisão herdada" class="first">AD-7 — o papel de admin é uma linha</td><td data-label="O que obriga neste épico"><code>admins</code> com <code>ativo</code>; a semente vem de <code>ADMIN_INITIAL_EMAIL</code> no <code>.env.local</code></td></tr><tr><td data-label="Decisão herdada" class="first">AD-13 — os textos vivem no código</td><td data-label="O que obriga neste épico">as chaves de <code>lib/i18n</code> fecham aqui a forma; E02 a E05 acrescentam chaves, nunca estruturas</td></tr><tr><td data-label="Decisão herdada" class="first">AD-16 — expurgo diário em SQL</td><td data-label="O que obriga neste épico">das três funções agendadas, as duas que não dependem de storage ficam neste épico; a de storage fica em E04</td></tr><tr><td data-label="Decisão herdada" class="first">AD-18 — as migrações são o único caminho</td><td data-label="O que obriga neste épico">o esquema nasce em <code>supabase/migrations/</code>, sem alterações no dashboard</td></tr><tr><td data-label="Decisão herdada" class="first">AD-19 — o total congela na criação</td><td data-label="O que obriga neste épico"><code>pedido_criar</code> e <code>pedido_simular</code> vivem aqui, com o fork do cliente em E01</td></tr><tr><td data-label="Decisão herdada" class="first">AD-20 — o cliente cancela antes do pagamento</td><td data-label="O que obriga neste épico"><code>pedido_cancelar</code> nasce com a tabela <code>pedidos</code></td></tr><tr><td data-label="Decisão herdada" class="first">AD-22 — a consulta é um objeto próprio</td><td data-label="O que obriga neste épico">as duas tabelas e a RPC nascem aqui; a fila de consultas é de E05</td></tr><tr><td data-label="Decisão herdada" class="first">AD-23 — o catálogo edita-se no painel</td><td data-label="O que obriga neste épico">as tabelas e a semente nascem aqui; as RPCs de escrita são de E05</td></tr></tbody></table></div>
+</section>
+<section class="sec" id="codebase-grounding"><div class="sec-head"><span class="sec-num">02</span><h2>Codebase grounding</h2></div>
+<p>O repositório não tem aplicação: o checkout só leva <code>doc/</code>, <code>_bmad/</code>, <code>_bmad-output/</code> e <code>.env.local</code>. Não há <code>package.json</code>, <code>app/</code>, <code>lib/</code> nem <code>supabase/</code>. Este épico cria tudo o que o spine desenhou e cada épico depois dele traz código, mas não traz estrutura.</p>
+<div class="tbl" role="region" aria-label="Tabela" tabindex="0"><table><thead><tr><th scope="col">Base do spine</th><th scope="col">Estado no repositório</th><th scope="col">O que este épico tem de escrever</th></tr></thead><tbody><tr><td data-label="Base do spine" class="first"><code>app/(cliente)/…</code>, <code>app/(admin)/…</code></td><td data-label="Estado no repositório">não existe</td><td data-label="O que este épico tem de escrever">a rota da entrada; o layout do painel fica para E05</td></tr><tr><td data-label="Base do spine" class="first"><code>lib/supabase/{client,server,admin}.ts</code></td><td data-label="Estado no repositório">não existe</td><td data-label="O que este épico tem de escrever">os três clientes e o <code>middleware.ts</code> que renova a sessão</td></tr><tr><td data-label="Base do spine" class="first"><code>lib/dominio/pedido.ts</code></td><td data-label="Estado no repositório">não existe</td><td data-label="O que este épico tem de escrever">as uniões de estado, situação e seção; a leitura da vista <code>pedido_situacao</code></td></tr><tr><td data-label="Base do spine" class="first"><code>lib/i18n/{pt,en,es}.ts</code></td><td data-label="Estado no repositório">não existe</td><td data-label="O que este épico tem de escrever">o catálogo com as chaves da entrada, do checkout, do Pix e da consulta</td></tr><tr><td data-label="Base do spine" class="first"><code>supabase/migrations/</code></td><td data-label="Estado no repositório">não existe</td><td data-label="O que este épico tem de escrever">a migração de base: tipos, tabelas, políticas, funções, vistas, cron e a semente</td></tr><tr><td data-label="Base do spine" class="first"><code>e2e/</code> e <code>supabase/tests/rls.test.sql</code></td><td data-label="Estado no repositório">não existe</td><td data-label="O que este épico tem de escrever">a suíte RLS do INV-1 a INV-4 e o E2E do caminho do dinheiro</td></tr></tbody></table></div>
+<p>Ferramentas confirmadas no <code>.env.local</code>: <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>, <code>SUPABASE_JWT_SECRET</code>, <code>SUPABASE_BUCKET=entregas,comprovantes</code>, <code>PRECO_CENTAVOS=14790</code>, <code>ADMIN_INITIAL_EMAIL</code>, <code>ADMIN_INITIAL_PASSWORD</code>, <code>PIX_KEY</code>, <code>PIX_NOME</code>, <code>PIX_BANCO</code> e, para o dispatcher de E05, <code>N8N_BASE_URL</code>, <code>N8N_API_KEY</code>, <code>N8N_HEADER_AUTH</code> (o valor do header <code>Header-Auth-Editora-Lus</code>), os três URLs de webhook, incluindo <code>N8N_WEBHOOK_WHATSAPP_CLIENTE_CONSULTA_SERVICO</code>, e <code>SUPABASE_SERVICE_ROLE_KEY</code>, que só a rota do link público (E04) e o dispatcher da outbox (E05) importam.</p>
+</section>
+<section class="sec" id="story-seam-contracts"><div class="sec-head"><span class="sec-num">03</span><h2>Story seam contracts</h2></div>
+<p>Escopo antes das histórias: o épico cabe em órbita e não foi cortado em histórias no <code>tickets.toml</code>. Os contratos abaixo são as costuras que valem entre épicos, e a última coluna diz quem os herda.</p>
+<div class="tbl" role="region" aria-label="Tabela" tabindex="0"><table><thead><tr><th scope="col">Costura</th><th scope="col">Forma</th><th scope="col">Fecha aqui para</th><th scope="col">Herda</th></tr></thead><tbody><tr><td data-label="Costura" class="first"><code>app.pedido_simular(boolean, uuid[])</code></td><td data-label="Forma">devolve <code>jsonb</code>: <code>{inclui_criacao, linhas: [{servico_id, valor_centavos, prazo_horas}], total_centavos}</code></td><td data-label="Fecha aqui para">o ecrã da composição e o do Pix calculam o mesmo número</td><td data-label="Herda">E02 a E05</td></tr><tr><td data-label="Costura" class="first"><code>app.pedido_criar(boolean, uuid[])</code></td><td data-label="Forma">devolve <code>{pedido_id, numero, valor_total_centavos}</code></td><td data-label="Fecha aqui para">o Pix nunca mostra um número que o browser inventou</td><td data-label="Herda">E02, E03, E04</td></tr><tr><td data-label="Costura" class="first"><code>app.pedido_cancelar(uuid)</code></td><td data-label="Forma">devolve <code>{estado}</code>; recusa depois da confirmação</td><td data-label="Fecha aqui para">o cliente desiste antes do dinheiro, e o painel vê <code>cancelado</code></td><td data-label="Herda">E05</td></tr><tr><td data-label="Costura" class="first"><code>app.consulta_criar(uuid[])</code></td><td data-label="Forma">devolve <code>{consulta_id, criado_em}</code>; grava a outbox</td><td data-label="Fecha aqui para">a consulta de serviços é um objeto com rasto</td><td data-label="Herda">E05</td></tr><tr><td data-label="Costura" class="first"><code>pedido_situacao</code> (vista)</td><td data-label="Forma">uma linha por pedido, com <code>estado</code> e <code>situacao</code></td><td data-label="Fecha aqui para">o filtro põe-se num lugar só</td><td data-label="Herda">E02 a E05</td></tr><tr><td data-label="Costura" class="first"><code>pedido_itens_prazo</code> (vista)</td><td data-label="Forma">uma linha por item, com <code>data_limite</code> derivada</td><td data-label="Fecha aqui para">E05 não reinventa o prazo</td><td data-label="Herda">E05</td></tr><tr><td data-label="Costura" class="first"><code>lib/dominio/pedido.ts</code></td><td data-label="Forma">uniões <code>Estado</code>, <code>Situacao</code>, <code>SecaoServico</code> e o tipo <code>Composicao</code></td><td data-label="Fecha aqui para">os cinco épicos falam o mesmo vocabulário</td><td data-label="Herda">E02 a E05</td></tr></tbody></table></div>
+<p>Contrato de payload: não há <code>contract.yaml</code>. O único consumidor das RPCs é a aplicação Next.js do mesmo repositório, como a AD-1 mandar.</p>
+</section>
+<section class="sec" id="data-schema-and-migrations"><div class="sec-head"><span class="sec-num">04</span><h2>Data schema and migrations</h2></div>
+<p>Uma migração inicial, <code>supabase/migrations/&lt;timestamp&gt;_fundacao.sql</code>, aplicada por <code>supabase db push</code> (AD-18). Ela cria o que o spine desenhou, e os épicos de E02 a E05 acrescentam migrações por cima, sem editar esta.</p>
+<div class="tbl" role="region" aria-label="Tabela" tabindex="0"><table><thead><tr><th scope="col">Ordem</th><th scope="col">Objeto</th><th scope="col">O que fica aqui</th></tr></thead><tbody><tr><td data-label="Ordem" class="first">1</td><td data-label="Objeto">schema <code>app</code></td><td data-label="O que fica aqui">funções e vistas auxiliares; o público não o lê</td></tr><tr><td data-label="Ordem" class="first">2</td><td data-label="Objeto"><code>profiles</code></td><td data-label="O que fica aqui"><code>user_id</code> (PK, FK <code>auth.users</code>), <code>nome</code>, <code>idioma</code> (<code>pt</code>, <code>en</code> ou <code>es</code>), <code>criado_em</code>; trigger <code>on_auth_user_created</code></td></tr><tr><td data-label="Ordem" class="first">3</td><td data-label="Objeto"><code>admins</code></td><td data-label="O que fica aqui"><code>user_id</code> (PK), <code>ativo</code>, <code>criado_em</code>; <code>app.e_admin()</code> para as políticas</td></tr><tr><td data-label="Ordem" class="first">4</td><td data-label="Objeto"><code>servicos</code></td><td data-label="O que fica aqui"><code>id</code>, <code>secao</code> (<code>catalogo</code> ou <code>consulta</code>), <code>nome_chave</code>, <code>descricao_chave</code>, <code>valor_centavos</code> (nulo na consulta), <code>prazo_horas</code>, <code>ordem</code>, <code>ativo</code>, <code>atualizado_em</code>, <code>atualizado_por</code></td></tr><tr><td data-label="Ordem" class="first">5</td><td data-label="Objeto"><code>pedidos</code></td><td data-label="O que fica aqui"><code>id</code>, <code>numero</code> (<code>bigint</code> identity), <code>user_id</code>, <code>estado</code>, <code>inclui_criacao</code>, <code>valor_base_centavos</code>, <code>valor_total_centavos</code>, datas de marco e <code>link_token</code></td></tr><tr><td data-label="Ordem" class="first">6</td><td data-label="Objeto"><code>pedido_itens</code></td><td data-label="O que fica aqui"><code>pedido_id</code>, <code>servico_id</code>, <code>nome_chave</code> congelada, <code>valor_centavos</code>, <code>prazo_horas</code>, <code>estado</code>, <code>entregue_em</code></td></tr><tr><td data-label="Ordem" class="first">7</td><td data-label="Objeto"><code>consultas</code> e <code>consulta_itens</code></td><td data-label="O que fica aqui">a consulta com <code>estado</code> (<code>aberta</code> ou <code>atendida</code>) e as suas linhas</td></tr><tr><td data-label="Ordem" class="first">8</td><td data-label="Objeto"><code>notificacoes</code></td><td data-label="O que fica aqui">a outbox: <code>origem_tipo</code>, <code>origem_id</code>, <code>fluxo</code>, <code>estado</code>, <code>tentativas</code>, <code>erro</code></td></tr><tr><td data-label="Ordem" class="first">9</td><td data-label="Objeto"><code>pedido_eventos</code></td><td data-label="O que fica aqui">transições e marcos, append-only</td></tr><tr><td data-label="Ordem" class="first">10</td><td data-label="Objeto">vistas</td><td data-label="O que fica aqui"><code>pedido_situacao</code> e <code>pedido_itens_prazo</code>, com <code>security_invoker</code></td></tr><tr><td data-label="Ordem" class="first">11</td><td data-label="Objeto">RLS</td><td data-label="O que fica aqui">políticas de dono, admin e anónimo nas tabelas de E01 (AD-5)</td></tr><tr><td data-label="Ordem" class="first">12</td><td data-label="Objeto">cron</td><td data-label="O que fica aqui"><code>app.expurgar_sem_pagamento()</code> e <code>app.expurgar_consultas_atendidas()</code>; a de storage fica em E04</td></tr><tr><td data-label="Ordem" class="first">13</td><td data-label="Objeto">semente</td><td data-label="O que fica aqui">os 12 vendáveis e as 8 consultas do guia, por SQL idempotente</td></tr></tbody></table></div>
+<p>A semente tem de ser idempotente: <code>supabase db reset</code> corre-a de novo, e um <code>insert</code> repetido deixaria o catálogo duplicado. A chave natural do serviço é <code>(secao, nome_chave)</code>.</p>
+</section>
+<section class="sec" id="component-and-state-flows"><div class="sec-head"><span class="sec-num">05</span><h2>Component and state flows</h2></div>
+<p>Este épico não tem estado próprio: a entrada lê e escreve as tabelas e a máquina de estados é a do spine, secção "Máquina de estados e situação derivada". O que aqui se fecha é a ordem em que a entrada pode escrever, e o que a vista mostra a cada passo.</p>
+<figure class="diagram"><div class="mermaid">stateDiagram-v2
+    [*] --&gt; Anonimo
+    Anonimo --&gt; Sessao: cadastro ou Google
+    Sessao --&gt; Composicao: montar a composicao
+    Composicao --&gt; Sessao: nada escolhido (0 itens)
+    Composicao --&gt; Criando: "Criar pedido e ver o Pix"
+    Criando --&gt; Aguardando: pedido_criar gravou
+    Criando --&gt; Composicao: RPC recusou
+    Aguardando --&gt; EmAnalise: cliente clica "Pagamento realizado"
+    Aguardando --&gt; Cancelado: pedido_cancelar
+    EmAnalise --&gt; [*]</div><pre class="diagram-fallback" hidden>stateDiagram-v2
+    [*] --&gt; Anonimo
+    Anonimo --&gt; Sessao: cadastro ou Google
+    Sessao --&gt; Composicao: montar a composicao
+    Composicao --&gt; Sessao: nada escolhido (0 itens)
+    Composicao --&gt; Criando: "Criar pedido e ver o Pix"
+    Criando --&gt; Aguardando: pedido_criar gravou
+    Criando --&gt; Composicao: RPC recusou
+    Aguardando --&gt; EmAnalise: cliente clica "Pagamento realizado"
+    Aguardando --&gt; Cancelado: pedido_cancelar
+    EmAnalise --&gt; [*]</pre></figure>
+<p>A composição nunca vai para o servidor com valores: o browser envia <code>inclui_criacao</code> e a lista de <code>servico_id</code>, e recebe o total. O ecrã do Pix mostra o <code>valor_total_centavos</code> que a RPC devolveu, e o mesmo valor é o que a base de dados tem.</p>
+<p><strong>Fork da consulta.</strong> Em <code>/consultar</code>, a consulta é um objeto à parte: <code>app.consulta_criar(uuid[])</code> grava a consulta e a linha da outbox <code>N8N_WEBHOOK_WHATSAPP_CLIENTE_CONSULTA_SERVICO</code> na mesma transação, e o cliente vê "Consulta recebida". O dispatcher que envia é de E05, mas a linha nasce aqui, na mesma transação, como a AD-11 manda.</p>
+</section>
+<section class="sec" id="invariants-and-decisions"><div class="sec-head"><span class="sec-num">06</span><h2>Invariants and decisions</h2></div>
+<p>O spine levou as AD-1 a AD-23. Este épico não acrescenta decisões: as que a entrada precisa estão todas no spine, e uma AD-24 local só repetiria a AD-19 com outra roupa. O trabalho deste documento foi descobrir que a entrada cabe nas decisões existentes — e o corte de histórias é o que ficou por decidir.</p>
+<div class="tbl" role="region" aria-label="Tabela" tabindex="0"><table><thead><tr><th scope="col">Verificação</th><th scope="col">Como prova</th><th scope="col">INV/OKR</th></tr></thead><tbody><tr><td data-label="Verificação" class="first">Isolamento da leitura</td><td data-label="Como prova">dois clientes e um admin na suíte RLS: cada um só vê as suas linhas, o admin vê todas</td><td data-label="INV/OKR">INV-1, INV-3</td></tr><tr><td data-label="Verificação" class="first">Isolamento da escrita</td><td data-label="Como prova">um cliente a tentar <code>pedido_cancelar</code> do pedido de outro falha</td><td data-label="INV/OKR">INV-2, INV-3</td></tr><tr><td data-label="Verificação" class="first">Autoridade do admin</td><td data-label="Como prova">um cliente a abrir <code>/admin</code> é recusado e a tentativa fica em <code>acessos_negados</code></td><td data-label="INV/OKR">INV-4</td></tr><tr><td data-label="Verificação" class="first">Total igual nos dois ecrãs</td><td data-label="Como prova">E2E compara o total da composição com o do Pix e com a linha em <code>pedidos</code></td><td data-label="INV/OKR">OKR-3</td></tr><tr><td data-label="Verificação" class="first">Catálogo público</td><td data-label="Como prova">leitura anónima da secção <code>catalogo</code> devolve os 12 sem erro; a <code>consulta</code> devolve os 8</td><td data-label="INV/OKR">AD-19, AD-22</td></tr><tr><td data-label="Verificação" class="first">Expurgo</td><td data-label="Como prova">linhas com 89 e 90 dias, com e sem pagamento confirmado</td><td data-label="INV/OKR">INV-8, INV-9</td></tr></tbody></table></div>
+<p>O desvio deliberado em OKR-4: aqui só se regista o numerador (pagamento confirmado); o denominador só existe em E02. O rádio fecha em E02, não em E01.</p>
+</section>
+<section class="sec" id="stack"><div class="sec-head"><span class="sec-num">07</span><h2>Stack</h2></div>
+<p>Este épico fixa o stack: não há <code>package.json</code> e nada está instalado. As versões confirmadas estão no spine, secção Stack: Next.js 16.5.1, React 19.3.1, TypeScript 7.0.2, Tailwind 4.3.5, <code>@supabase/supabase-js</code> 2.120.0, <code>@supabase/ssr</code> 0.12.7, zod 4.6.7, CLI 3.5.0, Vitest 5.1.2 e Playwright 1.65.2, sobre Node 24.24.0. Este épico não acrescenta nenhuma dependência nova.</p>
+</section>
+<section class="sec" id="spine-impact-and-deferred"><div class="sec-head"><span class="sec-num">08</span><h2>Spine impact and deferred</h2></div>
+<div class="tbl" role="region" aria-label="Tabela" tabindex="0"><table><thead><tr><th scope="col">Contrato com o spine</th><th scope="col">Ação</th></tr></thead><tbody><tr><td data-label="Contrato com o spine" class="first">"Esquema, RLS, vistas e bucket"</td><td data-label="Ação">registar em E01, com o caminho <code>supabase/migrations/</code></td></tr><tr><td data-label="Contrato com o spine" class="first">"Preço e serviços"</td><td data-label="Ação">registar a semente do catálogo (12 vendáveis, 8 a consultar)</td></tr><tr><td data-label="Contrato com o spine" class="first">"Consulta de serviços"</td><td data-label="Ação">a parte de dados fecha aqui; a fila e o dispatcher são de E05</td></tr><tr><td data-label="Contrato com o spine" class="first">"Catálogo editável"</td><td data-label="Ação">as tabelas nascem aqui; as RPCs, em E05</td></tr></tbody></table></div>
+<p>Nada amenda as decisões do spine. Duas linhas do spine ficam por reescrever, mas para benefício de E05: a nota de substituição da AD-11 ("E05 atualiza a nota") e a lista de filtros de E05, que já é de onze situações.</p>
+<p>Deferido para <code>bmad-build</code> quando as histórias existirem: a listagem de ficheiros por história, o corte da migração em várias, os nomes de coluna de cada tabela de E02 a E05, e o predicado exacto "pagamento confirmado" que o expurgo lê.</p>
+</section>
+<section class="sec" id="open-questions"><div class="sec-head"><span class="sec-num">09</span><h2>Open questions</h2></div>
+<dl class="fields"><dt>Corte das histórias.</dt><dd>O épico está em órbita: nenhuma história é escrita em <code>tickets.toml</code>, e <code>bmad-build</code> não arranca sem uma. Quem decide: Sofia. Sugestão de corte, quatro histórias: fundação (migração, RLS, cron e semente), entrada (cadastro, Google e o aviso de pagamento), composição (checkout, total parcial e criação do pedido) e consulta (a lista "Serviços a consultar").</dd><dt>Fronteira da service role key.</dt><dd>A chave existe no <code>.env.local</code>, mas a regra que impede a sua fuga não está escrita: só a rota do link público (E04) e o dispatcher da outbox (E05) a importam, por <code>lib/supabase/admin.ts</code>, e nenhum componente de cliente pode importar esse módulo. Quem decide: um check de lint a acrescentar quando houver CI, em <code>bmad-build</code>.</dd><dt>Conta Google sem projeto OAuth.</dt><dd>O botão "Entrar com Google" fica visível e indisponível até haver credencial; já é um touch point do ticket.</dd><dt>Expurgo das consultas atendidas.</dt><dd>A AD-16 manda expurgar pedidos sem pagamento; as consultas atendidas não estão nomeadas. Aqui decide-se a função; o prazo é a resposta ao OQ-7.</dd></dl>
+</section>
+</main>
+<div class="foot"><span>Editora Lus · desenho técnico de épico</span><span>E01 · 2026-12-13 · rascunho</span></div>
+</div>
+<script>
+(function(){
+  if(!window.mermaid){ document.querySelectorAll('.diagram-fallback').forEach(function(p){p.hidden=false;}); return; }
+  var probe=document.createElement('span'); probe.style.color='var(--fg)'; probe.textContent='x';
+  document.body.appendChild(probe); var fg=getComputedStyle(probe).color; probe.remove();
+  mermaid.initialize({startOnLoad:false, securityLevel:'loose', theme:'base', fontFamily:'ui-sans-serif, system-ui, sans-serif',
+    themeVariables:{primaryColor:'transparent', primaryTextColor:fg, primaryBorderColor:fg, lineColor:fg, textColor:fg, secondaryColor:'transparent', tertiaryColor:'transparent', fontSize:'14px'}}); 
+  document.querySelectorAll('.mermaid').forEach(function(el,i){
+    mermaid.render('m'+i, el.textContent.trim()).then(function(r){ el.innerHTML=r.svg; }).catch(function(){ el.closest('figure').querySelector('.diagram-fallback').hidden=false; });
+  });
+})();
+</script>
+</body>
+</html>

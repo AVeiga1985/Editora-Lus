@@ -1,0 +1,32 @@
+# Fatiamento de E06 verbatim do `Chunky story slice map` do PRD (2026-12-13): duas histórias,
+# a segunda depende da primeira porque as tabelas, as RPCs e as vistas nascem na S1.
+# Conteúdo por refinar: refine = true em ambas, para a próxima sessão de refinamento.
+
+[[entry]]
+id = 1
+type = "story"
+title = "A conversa do cliente"
+description = "A aba «Falar com Suporte» existe no painel do cliente: a conversa nasce com assunto, tipo e referência opcional a pedido, as mensagens vão e voltam dentro da plataforma, e a reclamação fica etiquetada e isolada na conta. É a história que entrega as tabelas de suporte, as RPCs do cliente e a fonte de plataforma do OKR-5."
+covers = ["E06-REQ-01", "E06-REQ-02", "E06-REQ-03", "E06-REQ-04", "E06-REQ-05", "E06-REQ-06", "E06-REQ-07", "E06-REQ-08", "E06-REQ-09", "E06-REQ-10", "E06-REQ-18", "E06-REQ-19", "E06-REQ-20", "E06-REQ-23", "E06-REQ-24", "E06-REQ-25", "E06-REQ-26", "E06-REQ-27", "E06-REQ-28"]
+okrs = ["OKR-5"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-6", "INV-7", "INV-9"]
+context = ["_bmad-output/plataforma-pedidos/tickets/epic-e06-falar-com-suporte/prd-epic-e06-falar-com-suporte/prd-epic-e06-falar-com-suporte.md", "_bmad-output/plataforma-pedidos/tickets/epic-e06-falar-com-suporte/arch-epic-e06-falar-com-suporte/arch-epic-e06-falar-com-suporte.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e06-falar-com-suporte/ux-epic-e06-falar-com-suporte.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e06-falar-com-suporte/EXPERIENCE.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md"]
+references = ["prd — _bmad-output/plataforma-pedidos/tickets/epic-e06-falar-com-suporte/prd-epic-e06-falar-com-suporte/prd-epic-e06-falar-com-suporte.md, sections Journeys and flows (E06-UJ-1, E06-UJ-2, E06-UJ-3), Requirements (A aba do cliente e a conversa; Quem lê e quem escreve; Fronteiras) e Chunky story slice map", "architecture — _bmad-output/plataforma-pedidos/tickets/epic-e06-falar-com-suporte/arch-epic-e06-falar-com-suporte/arch-epic-e06-falar-com-suporte.md, sections Story seam contracts, Data schema and migrations, Component and state flows e Invariants and decisions (AD-37 a AD-40, AD-42, AD-43)", "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e06-falar-com-suporte/ux-epic-e06-falar-com-suporte.md, sections Screens and IA (chrome do cliente, lista do cliente, formulário de nova conversa), Flows and journeys (Fluxos 1 e 2) e States and edge cases"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "A caixa de entrada do admin"
+description = "O admin vê «Suporte» no grupo «Fora do pedido» da trilha com a contagem de novas, lê a conversa por inteiro, responde, encerra e o cliente reabre ao responder de volta, com a mesma trilha e as mesmas regras de autoridade. Depende da S1, onde nascem a tabela, as RPCs e a vista que esta história consome."
+covers = ["E06-REQ-11", "E06-REQ-12", "E06-REQ-13", "E06-REQ-14", "E06-REQ-15", "E06-REQ-16", "E06-REQ-17", "E06-REQ-21", "E06-REQ-22"]
+invariants = ["INV-4"]
+context = ["_bmad-output/plataforma-pedidos/tickets/epic-e06-falar-com-suporte/prd-epic-e06-falar-com-suporte/prd-epic-e06-falar-com-suporte.md", "_bmad-output/plataforma-pedidos/tickets/epic-e06-falar-com-suporte/arch-epic-e06-falar-com-suporte/arch-epic-e06-falar-com-suporte.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e06-falar-com-suporte/ux-epic-e06-falar-com-suporte.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e06-falar-com-suporte/EXPERIENCE.md", "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md", "_bmad-output/plataforma-pedidos/tickets/epic-e05-operar-o-pedido/arch-epic-e05-operar-o-pedido/arch-epic-e05-operar-o-pedido.md"]
+references = ["prd — _bmad-output/plataforma-pedidos/tickets/epic-e06-falar-com-suporte/prd-epic-e06-falar-com-suporte/prd-epic-e06-falar-com-suporte.md, sections Journeys and flows (E06-UJ-1 admin, E06-UJ-2 admin), Requirements (A caixa de entrada do admin; Quem lê e quem escreve) e Chunky story slice map", "architecture — _bmad-output/plataforma-pedidos/tickets/epic-e06-falar-com-suporte/arch-epic-e06-falar-com-suporte/arch-epic-e06-falar-com-suporte.md, sections Story seam contracts, Component and state flows e Invariants and decisions (AD-38, AD-39, AD-41)", "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e06-falar-com-suporte/ux-epic-e06-falar-com-suporte.md, sections Screens and IA (caixa de entrada do admin, fio dos dois lados, rotas e modais) e Flows and journeys (Fluxos 1 a 3, lado admin)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

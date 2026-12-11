@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E06 · Suporte — Painel da editora — Editora LUS</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+*{box-sizing:border-box}
+:root{
+  color-scheme: light dark;
+  --paper: light-dark(#F7F4ED, #14161A); --paper-2: light-dark(#EFEAE0, #1E2126); --paper-3: light-dark(#E4DDCE, #262A30);
+  --ink: light-dark(#14161A, #F2EEE4); --ink-2: light-dark(#3B3F45, #D8D2C4); --ink-3: light-dark(#635F58, #C9C3B6);
+  --rule: light-dark(#D8D1C0, #3A3D43); --rule-2: light-dark(#BEB4A0, #4A4E56);
+  --signal: light-dark(#D7261E, #F26B5E); --signal-text: light-dark(#B01E17, #F26B5E); --signal-soft: light-dark(#F6DDD9, #3A1E1A);
+  --accent-fill: light-dark(#B01E17, #F26B5E); --accent-ink: light-dark(#F7F4ED, #14161A); --focus: light-dark(#14161A, #F26B5E);
+  --voice: "Fraunces", Georgia, "Times New Roman", serif; --sys: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --r:2px; --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+}
+:root[data-theme="dark"]{color-scheme:dark} :root[data-theme="light"]{color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--voice);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+p{margin:0} h1,h2,h3{margin:0;font-weight:500} a{color:inherit} img{max-width:100%;display:block}
+::selection{background:var(--signal-soft);color:var(--ink)} :focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.label{font-family:var(--sys);font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1.5;color:var(--ink-3)}
+.label-ink{color:var(--ink-2)}
+.chrome{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--rule)}
+.chrome-in{display:flex;align-items:center;gap:12px;min-height:60px;padding-block:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{height:24px;width:auto}
+.logo-light{display:block} .logo-dark{display:none}
+:root[data-theme="dark"] .logo-light{display:none} :root[data-theme="dark"] .logo-dark{display:block}
+.chrome-rule{inline-size:1px;block-size:22px;background:var(--rule);flex:none}
+.chrome-space{font-family:var(--sys);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.chrome-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.langs{display:flex;align-items:center;gap:2px;border:1px solid var(--rule-2);border-radius:var(--r);padding:2px}
+.lang{font-family:var(--sys);font-size:9px;letter-spacing:.1em;padding:5px 6px;min-inline-size:28px;min-block-size:26px;border:0;border-radius:1px;background:transparent;color:var(--ink-3);cursor:pointer}
+.lang[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.who{font-family:var(--sys);font-size:10.5px;letter-spacing:.06em;color:var(--ink-2);white-space:nowrap;text-decoration:none}
+.theme{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 9px;white-space:nowrap;border:1px solid var(--rule-2);border-radius:var(--r);background:transparent;color:var(--ink-2);font-family:var(--sys);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.adminpage{display:grid;grid-template-columns:minmax(0,1fr);max-width:100%;overflow-x:clip;padding-block-end:var(--s5)}
+.admin-frame{border:1px solid var(--rule);border-radius:var(--r);background:var(--paper);overflow:hidden}
+.admin-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.admin-bar .sep{inline-size:1px;block-size:16px;background:var(--rule)}
+.shell{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start}
+@media (min-width:861px){.shell{grid-template-columns:218px minmax(0,1fr)}}
+.rail{border-right:1px solid var(--rule);padding:24px 18px 28px 16px;position:sticky;top:61px;max-height:calc(100vh - 61px);overflow:auto;scrollbar-width:thin}
+@media (max-width:860px){.rail{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--rule);padding:18px 0 14px;display:flex;gap:16px;overflow-x:auto;white-space:nowrap}.rail-grupo{min-width:max-content}.rail .filtro{padding:6px 0;border-bottom:0}.rail .rail-t{display:none}.rail-sep{border-top:0;margin:0;padding-top:0}.rail h2.label{display:none}}
+.rail-t{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);margin-bottom:14px;display:flex;justify-content:space-between;gap:8px}
+.rail-t b{font-weight:500;color:var(--ink-2)}
+.rail-grupo{margin-bottom:18px}
+.rail-grupo h2{font-family:var(--sys);font-size:8.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 5px;padding-bottom:5px;border-bottom:1px solid var(--rule)}
+.filtro{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:26px;padding:6px 0;font-family:var(--sys);font-size:10px;letter-spacing:.05em;line-height:1.35;color:var(--ink-2);text-decoration:none}
+.filtro:hover{color:var(--ink)}
+.filtro .n{font-family:var(--sys);font-size:9px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.filtro.hot .n{color:var(--signal-text);font-weight:600}
+.rail-sep{border-top:1px solid var(--rule-2);margin:20px 0 14px;padding-top:14px}
+.rail-link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:6px 0;font-size:14px;color:var(--ink-2);text-decoration:none}
+.rail-link:hover{color:var(--ink)}
+.rail-link[aria-current="page"]{color:var(--ink);font-weight:600}
+.rail-link .count{font-family:var(--sys);font-size:9px;border:1px solid var(--rule-2);border-radius:999px;padding:1px 6px;color:var(--ink-2)}
+.rail-link.hot .count{border-color:var(--signal-text);color:var(--signal-text);font-weight:600}
+.main{padding:clamp(26px,4vw,44px) 0 70px;min-width:0}
+@media (min-width:861px){.main{padding-left:clamp(26px,3.4vw,44px);padding-inline-end:16px}}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+h1{font-size:clamp(34px,6.4vw,52px);line-height:1.02;letter-spacing:-.035em}
+.meta{margin-top:10px;font-family:var(--sys);font-size:10px;line-height:1.8;letter-spacing:.04em;color:var(--ink-3)}
+.meta b{font-weight:500;color:var(--ink-2)}
+.aviso-topo{margin-top:22px;border:1px solid var(--rule);border-inline-start:3px solid var(--ink-2);background:var(--paper-2);padding:11px 14px;border-radius:var(--r);font-size:14px;line-height:1.6;color:var(--ink-2);max-width:78ch}
+.aviso-topo b{font-weight:600;color:var(--ink)}
+.atualizada{display:block;margin-top:16px;font-family:var(--sys);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.lista{margin-top:18px;display:grid;gap:12px;align-content:start}
+.conversa{border:1px solid var(--rule);background:var(--paper-2);border-radius:var(--r);padding:15px 17px;display:block;text-decoration:none;cursor:pointer}
+.conversa:hover{border-color:var(--rule-2)}
+.conversa-h{display:flex;justify-content:space-between;gap:14px;align-items:baseline;flex-wrap:wrap}
+.conversa-id{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pill{font-family:var(--sys);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--rule-2);border-radius:1px;padding:3px 6px;color:var(--ink-2);background:var(--paper)}
+.pill.hot{border-color:var(--signal-text);color:var(--signal-text)}
+.pill.fechada{border-style:dashed;color:var(--ink-3)}
+.quando{font-family:var(--sys);font-size:9px;letter-spacing:.05em;color:var(--ink-3)}
+.cliente-nome{font-size:clamp(18px,2vw,21px);line-height:1.25;letter-spacing:-.015em;margin-top:8px}
+.assunto-linha{font-size:15px;line-height:1.5;color:var(--ink-2);margin-top:3px}
+.assunto-linha b{font-weight:600;color:var(--ink)}
+.ref{font-family:var(--sys);font-size:9.5px;letter-spacing:.05em;color:var(--ink-3);margin-top:5px}
+.ultima{margin-top:9px;border-top:1px solid var(--rule);padding-top:8px;font-size:13.5px;line-height:1.55;color:var(--ink-2)}
+.ultima .autor{font-family:var(--sys);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);display:block;margin-bottom:3px}
+.dot-nova{display:inline-flex;align-items:center;gap:6px;font-family:var(--sys);font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--signal-text);min-height:24px;margin-top:10px}
+.dot-nova i{inline-size:6px;block-size:6px;border-radius:50%;background:var(--signal-text);flex:none}
+/* painel lateral do fio */
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px}
+@media (min-width:1081px){.split.fio-aberto{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.fio-head{border:1px solid var(--rule);background:var(--paper-2);border-radius:var(--r);padding:16px 18px}
+.fio-head .voltar{display:inline-flex;align-items:center;min-height:36px;border:0;background:none;padding:0;font-family:var(--sys);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);cursor:pointer;text-decoration:underline}
+.fio-head .voltar:hover{color:var(--ink)}
+.fio-head .assunto{font-size:clamp(20px,2.4vw,26px);line-height:1.2;letter-spacing:-.02em;margin-top:8px}
+.fio{border:1px solid var(--rule);border-top:0;background:var(--paper);border-radius:0 0 var(--r) var(--r);padding:6px 18px 18px;max-height:70vh;overflow:auto}
+.msg{padding:14px 0 12px;border-bottom:1px solid var(--rule)}
+.msg:last-of-type{border-bottom:0}
+.msg-meta{font-family:var(--sys);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.msg-meta .lado{border:1px solid var(--rule-2);border-radius:1px;padding:1px 5px;color:var(--ink-2)}
+.msg-meta .lado.equipe{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.msg p{margin-top:8px;font-size:15.5px;line-height:1.62;max-width:58ch}
+.msg.equipe{border-inline-start:2px solid var(--ink);padding-inline-start:14px;margin-inline-start:2px}
+.nota-fio{margin-top:14px;border:1px solid var(--rule);border-inline-start:3px solid var(--rule-2);background:var(--paper-2);padding:10px 13px;border-radius:var(--r);font-size:13px;line-height:1.6;color:var(--ink-2)}
+.nota-fio b{font-weight:600;color:var(--ink)}
+.compor{margin-top:16px;display:grid;gap:10px}
+.compor label{display:grid;gap:6px}
+.compor>span,.compor label>span{font-family:var(--sys);font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.compor textarea{background:var(--paper);border:1px solid var(--ink);border-radius:var(--r);color:var(--ink);font-family:var(--voice);font-size:15.5px;line-height:1.6;padding:12px;min-height:88px;resize:vertical;width:100%}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.conta{font-family:var(--sys);font-size:9px;letter-spacing:.06em;color:var(--ink-3)}
+.btn{font-family:var(--sys);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:var(--r);padding:10px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1;cursor:pointer;min-height:44px;text-decoration:none}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn-primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-ink)}
+.btn-primary:hover{background:var(--accent-fill);color:var(--accent-ink);box-shadow:2px 2px 0 var(--ink)}
+.btn-quiet{border-color:var(--rule-2);color:var(--ink-2)}
+.vazio{margin-top:24px;border:1px dashed var(--rule-2);border-radius:var(--r);padding:clamp(28px,5vw,52px) 24px;text-align:center;background:var(--paper-2)}
+.vazio h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.02em;margin-top:8px}
+.vazio p{font-size:15px;line-height:1.6;color:var(--ink-3);max-width:42ch;margin:8px auto 0}
+.erro{border:1px solid var(--rule);border-inline-start:3px solid var(--signal);background:var(--paper);padding:12px 14px;border-radius:var(--r);font-size:14px;line-height:1.6;color:var(--ink-2);margin-top:22px}
+.erro b{font-weight:600;color:var(--ink)}
+.erro .btn{margin-top:12px}
+dialog{border:1px solid var(--ink);border-radius:var(--r);background:var(--paper);color:var(--ink);padding:0;width:min(480px,calc(100vw - 32px));box-shadow:8px 8px 0 color-mix(in srgb,var(--ink) 14%,transparent)}
+dialog::backdrop{background:color-mix(in srgb,var(--ink) 42%,transparent)}
+.dlg-h{padding:18px 20px 0} .dlg-b{padding:10px 20px 0;font-size:15px;line-height:1.6;color:var(--ink-2)}
+.dlg-b b{color:var(--ink);font-weight:600}
+.dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:20px;flex-wrap:wrap}
+.dlg-f .btn{min-height:40px}
+.states{display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--rule);margin-top:34px}
+.states .label{width:100%;margin-bottom:4px}
+.state{font-family:var(--sys);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--rule-2);background:transparent;color:var(--ink-3);border-radius:var(--r);padding:5px 7px;cursor:pointer;min-height:30px}
+.state[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="chrome">
+  <div class="wrap chrome-in">
+    <a class="brand" href="#" aria-label="Editora LUS — página inicial">
+      <img class="logo-light" src="logotipo-lus-claro.png" alt="Editora LUS">
+      <img class="logo-dark" src="logotipo-lus-escuro.png" alt="Editora LUS">
+    </a>
+    <span class="chrome-rule" aria-hidden="true"></span>
+    <span class="chrome-space">Painel da editora</span>
+    <div class="chrome-right">
+      <div class="langs" role="group" aria-label="Idioma da interface">
+        <button class="lang" type="button" lang="pt-BR" aria-label="Português — Brasil" aria-pressed="true">PT</button>
+        <button class="lang" type="button" lang="en" aria-label="English — United States" aria-pressed="false">EN</button>
+        <button class="lang" type="button" lang="es" aria-label="Español — España" aria-pressed="false">ES</button>
+      </div>
+      <a class="who" href="#">Luís Prado</a>
+      <button class="theme" type="button" id="tema" aria-pressed="false">Tema escuro</button>
+    </div>
+  </div>
+</header>
+<div class="adminpage"><div class="wrap admin" id="conteudo"><div class="admin-frame"><div class="admin-bar"><span class="label label-ink">Painel da editora</span><span class="sep" aria-hidden="true"></span><span class="label">Suporte</span></div><div class="shell">
+  <aside class="rail" aria-label="Navegação do painel">
+    <p class="rail-t"><span>Pedidos</span><b>18</b></p>
+    <div class="rail-grupo"><h2>Antes do dinheiro</h2><a class="filtro" href="#">Pendente de pagamento <span class="n">4</span></a><a class="filtro" href="#">Cancelado <span class="n">1</span></a></div>
+    <div class="rail-grupo"><h2>Esperando a editora</h2><a class="filtro" href="#">Pagamento realizado <span class="n">2</span></a></div>
+    <div class="rail-grupo"><h2>Em produção</h2><a class="filtro" href="#">Em preenchimento <span class="n">3</span></a><a class="filtro" href="#">Formulário enviado <span class="n">4</span></a><a class="filtro" href="#">Revisão <span class="n">1</span></a><a class="filtro" href="#">Criação do livro pendente <span class="n">2</span></a><a class="filtro" href="#">Livro concluído <span class="n">3</span></a></div>
+    <div class="rail-grupo"><h2>Fora do prazo</h2><a class="filtro hot" href="#">Blueprint atrasado <span class="n">1</span></a><a class="filtro hot" href="#">Criação atrasada <span class="n">1</span></a><a class="filtro hot" href="#">Serviço atrasado <span class="n">1</span></a></div>
+    <div class="rail-sep"><h2 class="label" style="margin-bottom:4px">Fora do pedido</h2></div>
+    <a class="rail-link" href="#">Consultas <span class="count">2</span></a>
+    <a class="rail-link hot" href="#" aria-current="page">Suporte <span class="count" role="status">2</span></a>
+    <a class="rail-link" href="#">Catálogo</a>
+    <a class="rail-link" href="#">Relatório do mês</a>
+    <div class="rail-sep"></div>
+    <a class="rail-link" href="#">Administradores</a>
+    <a class="rail-link" href="#">Perfil</a>
+  </aside>
+  <main class="main">
+
+  <!-- lista -->
+  <section id="estado-lista">
+    <div class="head"><div><p class="label">Fora do pedido</p><h1>Suporte</h1><p class="meta"><b>3 conversas · <span id="n-novas">2</span> com mensagem nova</b> · a resposta mora aqui, não no WhatsApp</p></div></div>
+    <p class="aviso-topo"><b>Conversa não é pedido.</b> Não tem valor, Pix nem etapa: o pedido referenciado continua com o estado que tem. Nenhum aviso sai da plataforma — o cliente lê a resposta no painel dele.</p>
+    <span class="atualizada">Atualizado às 09:26</span>
+    <div class="lista" aria-label="Conversas de suporte">
+      <a class="conversa" href="#" data-ir="fio">
+        <div class="conversa-h"><div class="conversa-id"><span class="pill hot">Reclamação</span><span class="quando">13/12 · 08:47</span></div><span class="dot-nova" style="margin-top:0"><i aria-hidden="true"></i>nova</span></div>
+        <h2 class="cliente-nome">Ana Beatriz Rocha</h2>
+        <p class="assunto-linha"><b>O pedido 12 está atrasado</b> · aberta</p>
+        <p class="ref">pedido 12</p>
+        <p class="ultima"><span class="autor">Ana · 13/12 · 08:47</span>E o atraso da capa? O prazo era de 72 horas depois do pagamento…</p>
+      </a>
+      <a class="conversa" href="#" data-ir="fio">
+        <div class="conversa-h"><div class="conversa-id"><span class="pill">Dúvida</span><span class="quando">13/12 · 07:12</span></div><span class="dot-nova" style="margin-top:0"><i aria-hidden="true"></i>nova</span></div>
+        <h2 class="cliente-nome">Marcos Vinícius Prado</h2>
+        <p class="assunto-linha"><b>Posso pagar só o blueprint?</b> · aberta</p>
+        <p class="ultima"><span class="autor">Marcos · 13/12 · 07:12</span>Boa tarde. Ainda sem pedido: quero entender o projeto antes de decidir…</p>
+      </a>
+      <a class="conversa" href="#" data-ir="dialogo">
+        <div class="conversa-h"><div class="conversa-id"><span class="pill">Ajuda</span><span class="pill fechada">encerrada · 08/12</span><span class="quando">08/12 · 16:05</span></div></div>
+        <h2 class="cliente-nome">Ana Beatriz Rocha</h2>
+        <p class="assunto-linha"><b>Capa e contra-capa</b> · encerrada</p>
+        <p class="ref">pedido 9</p>
+        <p class="ultima"><span class="autor">Luís · 08/12 · 16:05</span>A capa nova já está no seu pedido, com a lombada a 8 pt…</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- lista + fio em painel lateral -->
+  <section id="estado-fio" hidden>
+    <div class="head"><div><p class="label">Fora do pedido</p><h1>Suporte</h1><p class="meta"><b>3 conversas · 2 com mensagem nova</b> · a resposta mora aqui, não no WhatsApp</p></div></div>
+    <div class="split fio-aberto">
+      <div class="lista" style="margin-top:0" aria-label="Conversas de suporte">
+        <a class="conversa" href="#" data-ir="fio" style="border-color:var(--ink)">
+          <div class="conversa-h"><div class="conversa-id"><span class="pill hot">Reclamação</span><span class="quando">13/12 · 08:47</span></div><span class="dot-nova" style="margin-top:0"><i aria-hidden="true"></i>nova</span></div>
+          <h2 class="cliente-nome">Ana Beatriz Rocha</h2>
+          <p class="assunto-linha"><b>O pedido 12 está atrasado</b> · aberta</p>
+          <p class="ref">pedido 12</p>
+        </a>
+        <a class="conversa" href="#">
+          <div class="conversa-h"><div class="conversa-id"><span class="pill">Dúvida</span><span class="quando">13/12 · 07:12</span></div><span class="dot-nova" style="margin-top:0"><i aria-hidden="true"></i>nova</span></div>
+          <h2 class="cliente-nome">Marcos Vinícius Prado</h2>
+          <p class="assunto-linha"><b>Posso pagar só o blueprint?</b> · aberta</p>
+        </a>
+        <a class="conversa" href="#" data-ir="dialogo">
+          <div class="conversa-h"><div class="conversa-id"><span class="pill">Ajuda</span><span class="pill fechada">encerrada · 08/12</span></div></div>
+          <h2 class="cliente-nome">Ana Beatriz Rocha</h2>
+          <p class="assunto-linha"><b>Capa e contra-capa</b> · encerrada</p>
+        </a>
+      </div>
+      <div>
+        <div class="fio-head">
+          <button class="voltar" type="button" data-ir="lista">← Fechar o fio</button>
+          <div class="conversa-id" style="margin-top:10px"><span class="pill hot">Reclamação</span><span class="quando">aberta · criada em 12/12 · pedido 12</span></div>
+          <h2 class="assunto">O pedido 12 está atrasado</h2>
+          <p class="ref" style="margin-top:6px">Ana Beatriz Rocha · ana.rocha@exemplo.com</p>
+        </div>
+        <div class="fio" aria-label="Mensagens da conversa">
+          <article class="msg">
+            <p class="msg-meta">Ana Beatriz Rocha <span class="lado">Cliente</span> <time datetime="2026-12-12T18:40">12/12 · 18:40</time></p>
+            <p>O pedido 12 estava previsto para dezembro e ainda não saiu. Preciso do livro para um evento no dia 20.</p>
+          </article>
+          <article class="msg equipe">
+            <p class="msg-meta">Luís Prado <span class="lado equipe">Equipe</span> <time datetime="2026-12-12T19:02">12/12 · 19:02</time></p>
+            <p>Ana, o blueprint já está em produção e a capa entra na mesma fila. Vou adiantar as duas e te trago data concreta por aqui.</p>
+          </article>
+          <article class="msg">
+            <p class="msg-meta">Ana Beatriz Rocha <span class="lado">Cliente</span> <time datetime="2026-12-13T08:47">13/12 · 08:47</time></p>
+            <p>E o atraso da capa? O prazo era de 72 horas depois do pagamento.</p>
+          </article>
+          <div class="compor">
+            <label><span>Responder</span>
+              <textarea placeholder="A resposta fica no painel da Ana — nada sai por WhatsApp."></textarea>
+            </label>
+            <div class="linha">
+              <button class="btn btn-quiet" type="button" data-ir="dialogo">Encerrar conversa</button>
+              <button class="btn btn-primary" type="button">Responder</button>
+            </div>
+          </div>
+          <p class="nota-fio">O pedido 12 continua com o estado que tem: nenhuma mensagem muda a etapa dele.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- vazio -->
+  <section id="estado-vazia" hidden>
+    <div class="head"><div><p class="label">Fora do pedido</p><h1>Suporte</h1><p class="meta"><b>0 conversas · 0 com mensagem nova</b> · a resposta mora aqui, não no WhatsApp</p></div></div>
+    <div class="vazio">
+      <p class="label">Caixa limpa</p>
+      <h2>Nenhuma conversa.</h2>
+      <p>Quando um cliente escrever pelo painel dele, a conversa aparece aqui, com a contagem quente na trilha.</p>
+    </div>
+  </section>
+
+  <!-- erro -->
+  <section id="estado-erro" hidden>
+    <div class="head"><div><p class="label">Fora do pedido</p><h1>Suporte</h1></div></div>
+    <div class="erro"><b>Não conseguimos ler as conversas.</b> A fila de pedidos continua disponível; nada se perdeu no suporte.<div><button class="btn btn-quiet" type="button" data-ir="lista">Tentar outra vez</button></div></div>
+  </section>
+
+  <div class="states"><span class="label">Estados do protótipo</span>
+    <button class="state" type="button" data-estado="lista" aria-pressed="true">Lista</button>
+    <button class="state" type="button" data-estado="fio">Fio · painel lateral</button>
+    <button class="state" type="button" data-estado="vazia">Vazia</button>
+    <button class="state" type="button" data-estado="erro">Erro de leitura</button>
+  </div>
+  </main>
+</div>
+</div></div></div>
+<dialog id="encerrar" aria-labelledby="encerrar-t" aria-describedby="encerrar-d">
+  <form method="dialog">
+    <div class="dlg-h"><p class="label">Suporte</p><h2 id="encerrar-t" style="font-size:26px;line-height:1.15;margin-top:6px">Encerrar a conversa de Ana Beatriz Rocha?</h2></div>
+    <div class="dlg-b" id="encerrar-d">A conversa fica marcada como <b>encerrada</b>. O histórico continua guardado e visível — nenhuma mensagem é excluída; se a cliente responder, ela reabre e volta a contar como nova.</div>
+    <div class="dlg-f"><button class="btn btn-quiet" value="cancelar" autofocus>Cancelar</button><button class="btn btn-primary" value="confirmar">Encerrar conversa</button></div>
+  </form>
+</dialog>
+<script>
+const secoes=["lista","fio","vazia","erro"];
+function estado(nome){secoes.forEach(function(s){document.getElementById("estado-"+s).hidden=(s!==nome)});
+  document.querySelectorAll(".state").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.estado===nome))});
+  window.scrollTo(0,0);}
+document.querySelectorAll("[data-ir]").forEach(function(el){el.addEventListener("click",function(ev){if(el.tagName==="A")ev.preventDefault();
+  if(el.dataset.ir==="dialogo"){if(secoes.indexOf("fio")>=0&&!document.getElementById("estado-fio").hidden){}else{estado("fio")}document.getElementById("encerrar").showModal();return}
+  estado(el.dataset.ir)})});
+document.querySelectorAll(".state").forEach(function(b){b.addEventListener("click",function(){estado(b.dataset.estado)})});
+const encerrar=document.getElementById("encerrar");
+encerrar.addEventListener("close",function(){if(encerrar.returnValue!=="confirmar")return;
+  const nota=document.createElement("span");nota.className="pill fechada";nota.textContent="encerrada · 13/12";
+  document.querySelectorAll("#estado-lista .conversa")[0].querySelector(".conversa-id").appendChild(nota);
+  document.getElementById("n-novas").textContent="1";
+  const dn=document.querySelectorAll("#estado-lista .dot-nova")[0];if(dn)dn.remove();});
+document.getElementById("tema").addEventListener("click",function(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";const t=document.getElementById("tema");t.textContent=r.dataset.theme==="dark"?"Tema claro":"Tema escuro";t.setAttribute("aria-pressed",String(r.dataset.theme==="dark"))});
+const p=new URLSearchParams(location.search);const e=p.get("estado");if(e==="dialogo"){estado("fio");document.getElementById("encerrar").showModal()}else if(e){estado(e)}
+</script>
+</body>
+</html>

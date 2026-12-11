@@ -1,12 +1,18 @@
-# --- Agent / BMad tooling (local only, not production) ---
-_bmad/
+# --- Agent / BMad tooling: executável vendored, não versionado ---
+_bmad/render/
+_bmad/scripts/
 .agents/
 .claude/
 .zcode/
 skills-lock.json
 
-# --- BMad planning output ---
-_bmad-output/
+# --- BMad planeamento: versionado de propósito (PRD, spine, UX, tickets) ---
+# _bmad-output/ e o resto de _bmad/ não são ignorados.
+
+# --- Temporários de ferramentas de agente (capturas, sondas, rascunhos) ---
+.ptc-*
+*.tmp
+.scratch/
 
 # --- Node / build artifacts ---
 node_modules/
@@ -15,10 +21,20 @@ build/
 .next/
 out/
 coverage/
+next-env.d.ts
+*.tsbuildinfo
+.playwright/
+test-results/
+
+# --- Supabase / local state ---
+supabase/.branches/
+supabase/.temp/
 
 # --- Environment & local state ---
 .env
 .env.*
+!.env.example
+.mcp.json
 *.log
 .DS_Store
 Thumbs.db
