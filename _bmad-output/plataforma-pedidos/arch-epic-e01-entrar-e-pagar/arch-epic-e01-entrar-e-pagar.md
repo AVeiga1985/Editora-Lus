@@ -40,7 +40,7 @@ O épico abre o produto e não tem épico antes dele: o projeto Supabase do prod
 | --- | --- |
 | AD-1 — um monolito modular | um só deploy Next.js; o domínio vive em `lib/dominio` e as RPCs em `supabase/migrations` |
 | AD-2 — o Postgres é o dono do estado | nenhum estado de pedido em Route Handler, cookie ou cache do React; só a sessão do Supabase é transportada |
-| AD-3 — a situação é derivada | o filtro lê a vista `app.pedidos_operacao` do `arch-epic` de E05; não há coluna `situacao` |
+| AD-3 — a situação é derivada | a vista derivada de operação chama-se `app.pedidos_operacao` (AD-3 do `arch-spine`) e nasce no `arch-epic` de E05; não há coluna `situacao` e E01 não a cria |
 | AD-5 — RLS em todas as tabelas | três famílias de política (dono, admin, anónimo) por `auth.uid()`; nenhuma tabela fica fora |
 | AD-6 — o cliente escreve por RPC | a escrita do cliente passa por RPC `SECURITY DEFINER`, nunca por `insert` direto do browser |
 | AD-7 — o papel de admin é uma linha | `admins` com `ativo`; a semente vem de `ADMIN_INITIAL_EMAIL` no `.env.local` |
@@ -169,4 +169,4 @@ Deferido para `bmad-build` quando as histórias existirem: a listagem de ficheir
 - **Corte das histórias.** O épico está em órbita: nenhuma história é escrita em `tickets.toml`, e `bmad-build` não arranca sem uma. Quem decide: Sofia. Sugestão de corte, quatro histórias: fundação (migração, RLS, cron e semente), entrada (cadastro, Google e o aviso de pagamento), composição (checkout, total parcial e criação do pedido) e consulta (a lista "Serviços a consultar").
 - **Fronteira da service role key.** A chave existe no `.env.local`, mas a regra que impede a sua fuga não está escrita: só a rota do link público (E04) e o dispatcher da outbox (E05) a importam, por `lib/supabase/admin.ts`, e nenhum componente de cliente pode importar esse módulo. Quem decide: um check de lint a acrescentar quando houver CI, em `bmad-build`.
 - **Conta Google sem projeto OAuth.** O botão "Entrar com Google" fica visível e indisponível até haver credencial; já é um touch point do ticket.
-- **Expurgo das consultas atendidas.** A AD-16 manda expurgar pedidos sem pagamento; as consultas atendidas não estão nomeadas. Aqui decide-se a função; o prazo é a resposta ao OQ-7.
+- **Expurgo das consultas atendidas.** A AD-16 manda expurgar pedidos sem pagamento; as consultas atendidas não estão nomeadas. Aqui decide-se a função; a retenção de ficheiros ficou trancada a 2026-12-14: o comprovante de um pedido com pagamento confirmado nunca é apagado (E01-REQ-54, OQ-7 fechado) e o expurgo não ganha passo de storage.

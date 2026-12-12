@@ -226,7 +226,8 @@ Não aplicável. O sistema não usa LLM, RAG, agente ou modelo probabilístico: 
 - **Binds:** E01
 - **Prevents:** apagar cadastro com pagamento confirmado; expurgo manual esquecido; relógio no browser.
 - **Rule:** A migração ativa `pg_cron`, que chama `app.expurgar_sem_pagamento()` todos os dias. A função apaga só perfis sem qualquer pedido com `pagamento_confirmado_em` e criados há mais de 90 dias.
-- **Why:** INV-8 e INV-9; a retenção dos ficheiros fica no OQ-7, em E01.
+- **Why:** INV-8 e INV-9; a retenção dos ficheiros ficou decidida a 2026-12-14 (OQ-7 fechado): o comprovante de um pedido com pagamento confirmado nunca é apagado nem substituído (E01-REQ-54), o bucket `entregas` só recebe escrita em E05, depois da confirmação, e o expurgo não tem passo de storage — a cascata de `storage.objects` apaga o resto.
+- **Substituição:** a nota anterior dizia «a retenção dos ficheiros fica no OQ-7, em E01»; E01 fechou o OQ-7 a 2026-12-14.
 
 ### AD-17 — Os OKRs saem de datas e de três registos
 - **Binds:** E01, E02, E03, E04, E05
@@ -515,7 +516,7 @@ A lista de oito filtros de E05 não prevê `em_preenchimento`, `cancelado` nem `
 | Configuração dos nós n8n (o payload está fechado no `arch-epic` de E05) | E05 e Luís | primeira confirmação real |
 | Domínio, formato e base do link público | E04 | OQ-1, inception de E04 |
 | Leitura do comprovante pelo cliente (E01/F01) depois de anexado | E01 | decidido o anexo; falta desenhar onde o cliente revê o que enviou |
-| Retenção dos ficheiros de um pedido expurgado | E01 | OQ-7, inception de E01 |
+| Retenção dos ficheiros de um pedido expurgado | E01 | ~~OQ-7~~ — **fechado a 2026-12-14**: E01-REQ-54 e a cascata de `storage.objects` (AD-16) |
 | Provedor de e-mail e recuperação de senha | dono do produto | OQ-2, antes do primeiro cliente real |
 | Endereços de e-mail permanentes do admin | dono do produto | OQ-5, antes do primeiro release |
 | Registo da leitura do livro como evento, sem estado novo | E04 | `arch-epic` de E04 |
@@ -526,6 +527,7 @@ A lista de oito filtros de E05 não prevê `em_preenchimento`, `cancelado` nem `
 ## Open questions
 
 - ~~O PRD cita o projeto Supabase `uifnrksmcziljspqilbz` na tabela de costuras~~ — **resolvido a 2026-12-14**: o PRD passou a `cpofgqmkibkhulfmjrlm` e a costura n8n foi corrigida para os dois fluxos com Header Auth.
-- `admin@gmail.com` é provisório (OQ-5). Dono: produto, antes do primeiro release.
-- `em_preenchimento` passa a nono filtro em E05. Dono: Sofia, ao fatiar E05.
-- `cancelado` passa a nono estado e o painel precisa de um filtro próprio; E05 acrescenta-o ao lado dos outros oito. Dono: Sofia, ao fatiar E05.
+- ~~`admin@gmail.com` é provisório (OQ-5)~~ — continua em aberto como OQ-5: dono do produto, antes do primeiro release.
+- ~~`em_preenchimento` passa a nono filtro em E05~~ — **resolvido a 2026-12-14**: é o nono filtro da trilha (E05-REQ-47), na E05-S1.
+- ~~`cancelado` passa a nono estado e o painel precisa de um filtro próprio~~ — **resolvido a 2026-12-14**: `cancelado` é o décimo filtro (E05-REQ-48), na E05-S1, ao lado dos oito de etapa.
+- ~~a vista derivada dos pedidos tem dois nomes~~ — **resolvido a 2026-12-14**: é `app.pedidos_operacao` (AD-3); o `pedido_situacao` do `arch-epic` de E01 era lapso de escrita e ficou corrigido.

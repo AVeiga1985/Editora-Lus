@@ -46,6 +46,7 @@ O cliente autor cria conta ou entra, escolhe a língua e retoma o pedido pendent
 - **E01-REQ-33 — Expurgo aos 90 dias:** IF um perfil tiver 90 dias e nenhum pedido com pagamento confirmado, THEN a tarefa diária shall apagar esse perfil.
 - **E01-REQ-34 — Pagamento confirmado sobrevive:** O sistema shall nunca apagar um perfil com um pedido de pagamento confirmado.
 - **E01-REQ-35 — Expurgo silencioso:** WHEN um cliente expurgado tentar entrar, o sistema shall responder «Não encontramos um pedido em análise. Crie outro quando quiser.»
+- **E01-REQ-54 — Comprovante sem expurgo:** WHILE um pedido tem pagamento confirmado, o sistema shall recusar toda a escrita em `comprovantes` desse pedido.
 
 ## Invariants & Boundaries
 
@@ -82,6 +83,7 @@ O cliente autor cria conta ou entra, escolhe a língua e retoma o pedido pendent
 | E01-REQ-29 | `supabase db reset` com `.env.local` preenchido | Uma linha ativa em `admins` com o e-mail semeado, e o login dessa conta funciona | `supabase db reset` |
 | E01-REQ-30, E01-REQ-31 e E01-REQ-32 | Trocar de bandeira nas três línguas, com e sem sessão | Interface muda de língua, `profiles.idioma` grava a escolha e nenhum pedido de tradução aparece na rede | E2E + inspeção de rede |
 | E01-REQ-33 e E01-REQ-34 | Perfis com 89 e 90 dias, com e sem `pagamento_confirmado_em` | O de 90 dias sem pagamento desaparece; os outros três ficam | Função agendada chamada à mão na base local |
+| E01-REQ-54 | Cliente tenta anexar outro comprovante a um pedido com pagamento confirmado | A política de `comprovantes` recusa a escrita e o anexo original fica | Teste de RLS negativa |
 | E01-REQ-35 | Entrar com o e-mail do cliente expurgado | «Não encontramos um pedido em análise. Crie outro quando quiser.» e conta nova com o mesmo e-mail | E2E |
 **Verify:** Um cliente novo cria conta em `/entrar` e vê a composição vazia, troca de língua e é recusado no painel do admin; o admin semeado pelo `.env.local` entra; um cadastro com 90 dias sem pagamento some do banco e outro com pagamento confirmado fica.
 
