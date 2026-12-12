@@ -234,7 +234,7 @@
      primeiro envio", nunca a cada tecla). */
   .m-field__input:user-invalid {
     border-color: var(--signal);
-    border-width: 2px;
+    box-shadow: 0 0 0 1px var(--signal);
   }
 
   .m-field__hint,

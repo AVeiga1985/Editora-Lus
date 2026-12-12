@@ -159,6 +159,17 @@ context:
   - **`pg_cron` foi ligada no projeto** (`create extension pg_cron`, 1.6.4) porque a verificação exige a purga agendada; os jobs só existirão depois do `db push` do dono. O `pgtap` (1.3.3) também ficou instalado no projeto — é o que `npm run test:sql` usa.
   - **Verificação desta passagem:** `npm run verificar:migracao` **verde** (15 tabelas, vista, 29 políticas, `pg_cron` ligado, 2 jobs, 11+8 serviços, 5 RPCs públicas, 12 casos de telefone, expurgos e idempotência) e `npm run test:sql` **verde** (52/52); `npm run check` **verde** (lint, `tsc`, **51 testes**), `npm run build` **verde**, `npm run e2e` **verde** (**48 testes**). Nenhum destes comandos deixou rasto na base: tudo correu em transações desfeitas.
 
+- **2026-12-13 (quinta passagem — a revisão de código independente):**
+  - **Sessão e estado.** `criarConta`, `entrarNaConta`, `sairDaConta` e `sairDoComplemento` passaram a revalidar a raiz (`revalidatePath("/", "layout")`) depois de mexerem nos cookies: com `cacheComponents` a árvore em cache não sabia que a sessão mudou. Se a RPC do perfil falhar depois do `signUp`, a ação desfaz a sessão em vez de deixar meia conta aberta. `sair.tsx` espera pela ação e reativa o botão quando ela rebenta (antes o clique ficava preso em «A sair…»).
+  - **Língua.** `gravarIdioma` passou a ler a resposta `{ok}` da RPC — antes só olhava para o erro de rede — e, quando a gravação falha, repõe o cookie anterior em vez de o apagar (apagar deixava a página na língua errada).
+  - **Entrada.** `destinoValido` recusa também `/api` e `/api?…` (antes só `/api/…`); `?negado` é lido da mesma forma quando vem uma lista ou um valor único.
+  - **Migração.** `app.servico_criar` valida os três textos obrigatórios, o valor (positivo, obrigatório no catálogo) e o prazo; `app.normalizar_telefone` faz `btrim` à entrada e exige DDD `[1-9]{2}` (antes aceitava `0`); `app.conta_expurgada` compara o e-mail sem espaços; a política de comprovantes passa a reconhecer o pedido pelo segundo segmento do caminho, e não só por uma linha de `app.arquivos` (o anexo antes do registo era recusado); a `check` do telefone documenta só o telemóvel, que é o que já exigia.
+  - **Servidor.** `registarAcessoNegado` usa o cliente Supabase com `schema("app")` em vez de um `fetch` à mão, dentro de `try/catch`.
+  - **Ecrã.** `.m-field__input:user-invalid` passou de `border-width: 2px` a `box-shadow` (o erro já não empurra o layout); os dois logos usam `data-tema`, que é o que o CSS governa; `min-w-0` nos fieldsets e no formulário; o telefone do complemento e do perfil mostra a mensagem de campo curto; `dataDaEditora`/`horaDaEditora` devolvem `""` para datas inválidas em vez de «Invalid Date»; `entrar.erro.telefone.vazio` entrou na lista de chaves do formulário.
+  - **Scripts de base.** O TLS passou a ser decidido pelo anfitrião (local sem TLS, gerido com `no-verify`). A expressão como veio da revisão usava `connectionString`, que não existe naquele âmbito — os dois comandos rebentavam com `connectionString is not defined`; corrigido para `databaseUrl`. Também apaguei um `revalidatePath` duplicado em `criarConta`.
+  - **Testes novos** (seis ficheiros: `actions/entrada.test.ts`, `actions/idioma.test.ts`, `lib/auth/painel.test.ts`, `lib/auth/validacao.test.ts`, `lib/supabase/admin.test.ts`, `components/perfil/formulario.test.tsx`): **51 → 68**.
+  - **Verificação desta passagem:** `npm run check` **verde** (lint, `tsc`, **68 testes**), `npm run build` **verde**, `npm run e2e` **verde** (**48 testes**), `npm run verificar:migracao` **verde** e `npm run test:sql` **verde** (52/52) — os dois últimos contra o projeto gerido, em transações desfeitas.
+
 ## Matrix Test Audit
 **Resultado: passou.** O bloco congelado tem 16 linhas de matriz; todas têm um teste que correu e passou neste ambiente — as que não tocam na base nos degraus (b), as que tocam no degrau (c), contra o projeto gerido (migração + pgTAP dentro de transações com `rollback`).
 
@@ -226,7 +237,7 @@ Lente corrida: `quick` (`lenses_ran: [quick]`), 2026-12-13. Cada achado recebeu 
 | Degrau | Comando | Resultado |
 |---|---|---|
 | (a) SQL a sério | `npm run verificar:migracao` | **verde**: migração aplicada e desfeita; 15 tabelas, vista `security_invoker`, 29 políticas, `pg_cron` + 2 jobs, 11+8 serviços, 5 RPCs públicas, 12 casos de telefone, expurgos 89/90/91, idempotência |
-| (b) Código | `npm run check` | **verde**: lint limpo, `tsc --noEmit` limpo, **51 testes** |
+| (b) Código | `npm run check` | **verde**: lint limpo, `tsc --noEmit` limpo, **68 testes** |
 | (b) Build | `npm run build` | **verde**: `/` e `/_not-found` estáticos; `/entrar`, `/perfil`, `/completar-cadastro`, `/admin` em Partial Prerender |
 | (b) Ecrãs | `npm run e2e` | **verde**: **48 testes** (3 viewports): entrada, chrome, língua, montra, guarda das três rotas e aviso da negação |
 | (c) Base a sério | `npm run test:sql` | **verde**: **52/52** asserts pgTAP (isolamento A/B/admin, REQ-54 no `storage.objects`, RPCs como `authenticated`) |

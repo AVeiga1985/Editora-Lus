@@ -149,7 +149,7 @@ export default function FormularioDeEntrada({ textos, destino }: Props) {
     >
       <input type="hidden" name="destino" value={destino} />
 
-      <fieldset className="flex flex-col gap-4 border-0 p-0">
+      <fieldset className="flex min-w-0 flex-col gap-4 border-0 p-0">
         <legend className="m-label mb-2">{t(modoCriar ? "entrar.form.legenda" : "entrar.form.entrar")}</legend>
 
         {modoCriar ? (

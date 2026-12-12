@@ -96,8 +96,8 @@ create table if not exists app.profiles (
   ) stored,
   constraint profiles_email_minusculo check (email is null or email = lower(email)),
   constraint profiles_idioma_valido check (idioma in ('pt', 'en', 'es')),
-  -- E.164 brasileiro: +55 DDD (2) + telemóvel (9 dígitos começados por 9) ou
-  -- fixo (8 dígitos). A normalização vive em app.normalizar_telefone.
+  -- E.164 brasileiro: +55 DDD (2 dígitos [1-9]{2}) + telemóvel (9 dígitos
+  -- começados por 9). A normalização vive em app.normalizar_telefone.
   constraint profiles_telefone_e164 check (
     telefone = '' or telefone ~ '^\+55[1-9]{2}9[0-9]{8}$'
   )
@@ -638,6 +638,21 @@ begin
     return jsonb_build_object('ok', false, 'codigo', 'secao_invalida', 'chave_i18n', 'entrar.erro.sistema');
   end if;
 
+  if btrim(coalesce(p_nome_chave, '')) = ''
+     or btrim(coalesce(p_grupo_chave, '')) = ''
+     or btrim(coalesce(p_descricao_chave, '')) = '' then
+    return jsonb_build_object('ok', false, 'codigo', 'campos_obrigatorios', 'chave_i18n', 'entrar.erro.sistema');
+  end if;
+
+  if (p_secao = 'catalogo' and (p_valor_centavos is null or p_valor_centavos <= 0))
+     or (p_valor_centavos is not null and p_valor_centavos <= 0) then
+    return jsonb_build_object('ok', false, 'codigo', 'valor_invalido', 'chave_i18n', 'entrar.erro.sistema');
+  end if;
+
+  if p_prazo_horas is not null and p_prazo_horas <= 0 then
+    return jsonb_build_object('ok', false, 'codigo', 'prazo_invalido', 'chave_i18n', 'entrar.erro.sistema');
+  end if;
+
   insert into app.servicos (secao, nome_chave, grupo_chave, descricao_chave, valor_centavos, prazo_horas, ordem)
   values (p_secao, p_nome_chave, p_grupo_chave, p_descricao_chave, p_valor_centavos, p_prazo_horas, coalesce(p_ordem, 0))
   on conflict (secao, nome_chave) do nothing
@@ -737,7 +752,7 @@ immutable
 set search_path = ''
 as $$
 declare
-  v_bruto text := coalesce(p_entrada, '');
+  v_bruto text := btrim(coalesce(p_entrada, ''));
   v_digitos text;
   v_ddd text;
 begin
@@ -767,7 +782,7 @@ begin
   end if;
 
   v_ddd := substr(v_digitos, 1, 2);
-  if v_ddd like '0%' or substr(v_digitos, 3, 1) <> '9' then
+  if v_ddd !~ '^[1-9]{2}$' or substr(v_digitos, 3, 1) <> '9' then
     return null;
   end if;
 
@@ -1149,7 +1164,7 @@ as $$
   select exists (
     select 1
       from app.contas_expurgadas ce
-     where ce.email = lower(coalesce(p_email, ''))
+     where ce.email = lower(btrim(coalesce(p_email, '')))
   );
 $$;
 
@@ -1328,11 +1343,18 @@ create policy "comprovantes: dono anexa antes do pagamento" on storage.objects
     and (storage.foldername(name))[1] = (select auth.uid())::text
     and not exists (
       select 1
-        from app.arquivos a
-        join app.pedidos p on p.id = a.pedido_id
-       where a.nome_storage = storage.objects.name
-         and p.cliente_id = (select auth.uid())
+        from app.pedidos p
+       where p.cliente_id = (select auth.uid())
          and p.pagamento_confirmado_em is not null
+         and (
+           p.id::text = (storage.foldername(name))[2]
+           or exists (
+             select 1
+               from app.arquivos a
+              where a.pedido_id = p.id
+                and a.nome_storage = storage.objects.name
+           )
+         )
     )
   );
 

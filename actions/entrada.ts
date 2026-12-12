@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
 import { camposComErro, chaveDoErroDeAutenticacao, doFormulario, schemaDoCadastro, schemaDoLogin } from "@/lib/auth/validacao";
 import { destinoValido } from "@/lib/auth/destino";
@@ -42,7 +43,12 @@ export async function criarConta(
   // conta é criada na mesma (o e-mail já não existe), mas a resposta é a que a
   // experiência promete — "Não encontramos um pedido em análise" — em vez de
   // "conta criada".
-  const expurgada = await contaEstaExpurgada(email);
+  let expurgada = false;
+  try {
+    expurgada = await contaEstaExpurgada(email);
+  } catch {
+    return { ok: false, erros: {}, chave: "entrar.erro.sistema" };
+  }
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -68,13 +74,17 @@ export async function criarConta(
   });
 
   if (erroPerfil) {
+    await supabase.auth.signOut();
     return { ok: false, erros: {}, chave: "entrar.erro.sistema" };
   }
 
   const resposta = perfil as { ok?: boolean; chave_i18n?: string } | null;
   if (!resposta?.ok) {
+    await supabase.auth.signOut();
     return { ok: false, erros: {}, chave: resposta?.chave_i18n ?? "entrar.erro.sistema" };
   }
+
+  revalidatePath("/", "layout");
 
   // A nota é informativa: a conta está criada e a sessão aberta, por isso
   // continua a haver destino (a composição, quando ela existir no S2).
@@ -107,6 +117,7 @@ export async function entrarNaConta(
     return { ok: false, erros: {}, chave: chaveDoErroDeAutenticacao(error.message) };
   }
 
+  revalidatePath("/", "layout");
   const destino = destinoValido(dados.get("destino"));
   return { ok: true, destino: destino ?? "/entrar" };
 }
@@ -118,5 +129,6 @@ export async function entrarNaConta(
 export async function sairDaConta(): Promise<void> {
   const supabase = await criarClienteServidor();
   await supabase.auth.signOut();
+  revalidatePath("/", "layout");
   redirect("/entrar");
 }

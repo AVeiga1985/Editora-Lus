@@ -12,30 +12,6 @@ import { telefoneParaE164 } from "@/lib/dominio/telefone";
  * porque um formulário nunca é fonte de confiança. O telefone sai já em
  * E.164 — a única forma que o perfil e o n8n conhecem.
  */
-export const schemaDoCadastro = z.object({
-  nome: z.string().trim().min(1, "nome").max(80, "nome"),
-  sobrenome: z.string().trim().min(1, "sobrenome").max(120, "sobrenome"),
-  email: z.email("email").max(254, "email").transform((valor) => valor.toLowerCase()),
-  telefone: z
-    .string()
-    .trim()
-    .min(1, "telefone")
-    .transform((valor, contexto) => {
-      const e164 = telefoneParaE164(valor);
-      if (!e164) {
-        contexto.addIssue({ code: "custom", message: "telefone" });
-        return z.NEVER;
-      }
-      return e164;
-    }),
-  senha: z.string().min(8, "senha").max(200, "senha"),
-});
-
-export const schemaDoLogin = z.object({
-  email: z.email("email").max(254, "email").transform((valor) => valor.toLowerCase()),
-  senha: z.string().min(1, "senha").max(200, "senha"),
-});
-
 /** O WhatsApp como entra no perfil: a mesma regra do cadastro, E.164 à saída. */
 const telefoneDoPerfil = z
   .string()
@@ -52,6 +28,19 @@ const telefoneDoPerfil = z
 
 const nomeDoPerfil = z.string().trim().min(1, "nome").max(80, "nome");
 const sobrenomeDoPerfil = z.string().trim().min(1, "sobrenome").max(120, "sobrenome");
+
+export const schemaDoCadastro = z.object({
+  nome: nomeDoPerfil,
+  sobrenome: sobrenomeDoPerfil,
+  email: z.email("email").max(254, "email").transform((valor) => valor.toLowerCase()),
+  telefone: telefoneDoPerfil,
+  senha: z.string().min(8, "senha").max(200, "senha"),
+});
+
+export const schemaDoLogin = z.object({
+  email: z.email("email").max(254, "email").transform((valor) => valor.toLowerCase()),
+  senha: z.string().min(1, "senha").max(200, "senha"),
+});
 
 /**
  * `/completar-cadastro` (E01-REQ-45): os três campos, todos obrigatórios. O

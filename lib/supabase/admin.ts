@@ -76,28 +76,24 @@ export async function registarAcessoNegado(dados: {
   userAgent: string | null;
   ip: string | null;
 }) {
-  const { SUPABASE_URL, SUPABASE_ANON_KEY } = env();
-  const resposta = await fetch(`${SUPABASE_URL}/rest/v1/acessos_negados`, {
-    method: "POST",
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${lerServiceRole()}`,
-      "Content-Type": "application/json",
-      "Content-Profile": "app",
-      Prefer: "return=minimal",
-    },
-    body: JSON.stringify({
-      user_id: dados.userId,
-      email: dados.email,
-      caminho: dados.caminho,
-      user_agent: dados.userAgent,
-      ip: dados.ip,
-    }),
-  });
+  try {
+    const cliente = criarClienteAdmin();
+    const { error } = await cliente
+      .schema("app" as never)
+      .from("acessos_negados")
+      .insert({
+        user_id: dados.userId,
+        email: dados.email,
+        caminho: dados.caminho,
+        user_agent: dados.userAgent,
+        ip: dados.ip,
+      });
 
-  if (!resposta.ok) {
+    if (error) {
+      console.error(`Falha a registar o acesso negado: ${error.message}`);
+    }
+  } catch (err) {
     // A auditoria não pode derrubar a negação: o cliente já viu a resposta.
-    const detalhe = await resposta.text().catch(() => "");
-    console.error(`Falha a registar o acesso negado: ${resposta.status} ${detalhe.slice(0, 200)}`);
+    console.error("Falha a registar o acesso negado:", err);
   }
 }

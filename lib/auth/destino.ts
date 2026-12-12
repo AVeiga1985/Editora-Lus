@@ -24,7 +24,13 @@ export function destinoValido(valor: unknown): string | null {
   // `//host`, `/\host` e semelhantes: o browser os lê como outro sítio.
   if (!CAMINHO_INTERNO.test(destino) || destino.startsWith("//")) return null;
   if (destino.includes("://") || destino.includes("\\")) return null;
-  if (destino.startsWith("/api/")) return null;
+  if (
+    destino === "/api" ||
+    destino.startsWith("/api/") ||
+    destino.startsWith("/api?")
+  ) {
+    return null;
+  }
   if (PROIBIDOS.some((p) => destino === p || destino.startsWith(`${p}/`) || destino.startsWith(`${p}?`))) {
     return null;
   }

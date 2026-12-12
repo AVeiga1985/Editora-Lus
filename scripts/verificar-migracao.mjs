@@ -86,7 +86,10 @@ async function ligar(databaseUrl) {
   const client = new pg.default.Client({
     connectionString: databaseUrl,
     // A base gerida usa TLS; `no-verify` evita depender da CA local.
-    ssl: { rejectUnauthorized: false },
+    // TLS só quando o anfitrião não é local; `no-verify` evita depender da CA.
+    ssl: /localhost|127\.0\.0\.1/.test(databaseUrl) && !/sslmode=require/i.test(databaseUrl)
+      ? false
+      : { rejectUnauthorized: false },
     application_name: "verificar-migracao",
   });
   await client.connect();

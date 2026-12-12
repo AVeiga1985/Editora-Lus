@@ -1,0 +1,64 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const redirectMock = vi.fn((url: string) => {
+  throw new Error(`REDIRECT:${url}`);
+});
+const contaDoPedidoMock = vi.fn();
+const eAdminMock = vi.fn();
+const registarAcessoNegadoMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => redirectMock(url),
+}));
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "user-agent": "Vitest", "x-forwarded-for": "1.2.3.4" }),
+}));
+
+vi.mock("./guarda", () => ({
+  contaDoPedido: (...args: unknown[]) => contaDoPedidoMock(...args),
+  eAdmin: () => eAdminMock(),
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  registarAcessoNegado: (...args: unknown[]) => registarAcessoNegadoMock(...args),
+}));
+
+import { guardaDoPainel } from "./painel";
+
+describe("guardaDoPainel", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("regista acesso negado e redireciona quando utilizador autenticado não é admin (E01-REQ-28)", async () => {
+    contaDoPedidoMock.mockResolvedValueOnce({
+      sessao: { userId: "u-1", email: "cliente@exemplo.com" },
+      perfil: { id: "u-1" },
+    });
+    eAdminMock.mockResolvedValueOnce(false);
+    registarAcessoNegadoMock.mockResolvedValueOnce(undefined);
+
+    await expect(guardaDoPainel("/admin")).rejects.toThrow(
+      "REDIRECT:/entrar?destino=%2Fadmin&negado=1",
+    );
+
+    expect(registarAcessoNegadoMock).toHaveBeenCalledWith({
+      userId: "u-1",
+      email: "cliente@exemplo.com",
+      caminho: "/admin",
+      userAgent: "Vitest",
+      ip: "1.2.3.4",
+    });
+  });
+
+  it("devolve sessão e perfil quando utilizador é admin", async () => {
+    const conta = { sessao: { userId: "a-1", email: "admin@exemplo.com" }, perfil: { id: "a-1" } };
+    contaDoPedidoMock.mockResolvedValueOnce(conta);
+    eAdminMock.mockResolvedValueOnce(true);
+
+    const res = await guardaDoPainel("/admin");
+    expect(res).toEqual(conta);
+    expect(registarAcessoNegadoMock).not.toHaveBeenCalled();
+  });
+});

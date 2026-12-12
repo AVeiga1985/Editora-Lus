@@ -21,8 +21,8 @@ export const PREFIXO_BR = "+55";
 /** Dígitos do número nacional, sem o indicativo nem o zero de discagem. */
 export function digitosDoTelefone(entrada: string): string {
   let digitos = (entrada ?? "").replace(/\D/g, "");
-  if (digitos.length > 11 && digitos.startsWith("55")) digitos = digitos.slice(2);
   if (digitos.length > 11 && digitos.startsWith("0")) digitos = digitos.slice(1);
+  if (digitos.length > 11 && digitos.startsWith("55")) digitos = digitos.slice(2);
   return digitos;
 }
 
@@ -74,7 +74,6 @@ export type FalhaDoTelefone = "curto" | "invalido";
 export function diagnosticarTelefone(entrada: string): FalhaDoTelefone | null {
   if (telefoneValido(entrada)) return null;
   const digitos = digitosDoTelefone(entrada);
-  if (digitos.length === 0) return "curto";
   if (digitos.length < 10) return "curto";
   return "invalido";
 }

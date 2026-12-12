@@ -70,7 +70,10 @@ async function main() {
   const pg = await carregarPg();
   const client = new pg.Client({
     connectionString: databaseUrl,
-    ssl: { rejectUnauthorized: false },
+    // TLS só quando o anfitrião não é local; `no-verify` evita depender da CA.
+    ssl: /localhost|127\.0\.0\.1/.test(databaseUrl) && !/sslmode=require/i.test(databaseUrl)
+      ? false
+      : { rejectUnauthorized: false },
     application_name: "test-sql",
   });
   await client.connect();

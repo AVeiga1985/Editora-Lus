@@ -19,9 +19,13 @@ export default function SairDoChrome({ rotulo }: { rotulo: string }) {
     <button
       type="button"
       className="m-label bg-transparent hover:text-ink disabled:opacity-55"
-      onClick={() => {
+      onClick={async () => {
         setASair(true);
-        void sairDaConta();
+        try {
+          await sairDaConta();
+        } catch {
+          setASair(false);
+        }
       }}
       disabled={aSAIR}
     >

@@ -20,6 +20,7 @@ export async function gravarIdioma(idioma: "pt" | "en" | "es"): Promise<{ ok: bo
   }
 
   const jarro = await cookies();
+  const idiomaAnterior = jarro.get("lang")?.value;
   jarro.set("lang", idioma, {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
@@ -29,14 +30,23 @@ export async function gravarIdioma(idioma: "pt" | "en" | "es"): Promise<{ ok: bo
   const supabase = await criarClienteServidor();
   const { data } = await supabase.auth.getClaims();
   if (data?.claims?.sub) {
-    const { error } = await supabase.rpc("perfil_atualizar", {
+    const { data: res, error } = await supabase.rpc("perfil_atualizar", {
       p_nome: null,
       p_sobrenome: null,
       p_telefone: null,
       p_idioma: idioma,
     });
-    if (error) {
-      jarro.delete("lang");
+    const ok = (res as { ok?: boolean } | null)?.ok === true;
+    if (error || !ok) {
+      if (idiomaAnterior) {
+        jarro.set("lang", idiomaAnterior, {
+          path: "/",
+          maxAge: 60 * 60 * 24 * 365,
+          sameSite: "lax",
+        });
+      } else {
+        jarro.delete("lang");
+      }
       return { ok: false };
     }
   }

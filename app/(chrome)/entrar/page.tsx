@@ -51,7 +51,9 @@ async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametr
   const parametros = await searchParams;
   const bruto = parametros.destino;
   const destino = destinoValido(typeof bruto === "string" ? bruto : null) ?? "";
-  const negado = parametros.negado === "1" || parametros.negado?.[0] === "1";
+  const negado = Array.isArray(parametros.negado)
+    ? parametros.negado[0] === "1"
+    : parametros.negado === "1";
 
   const [sessao, cromo] = await Promise.all([sessaoAtual(), chavesDoCromo()]);
   const negacao = negado ? (chavesDaTela(cromo.locale, CHAVES_DA_NEGACAO)["admin.negado"] ?? null) : null;

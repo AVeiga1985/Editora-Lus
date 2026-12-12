@@ -156,11 +156,12 @@ export default function FormularioDoPerfil({
         valorInicial={telefoneInicial}
         obrigatorio
         erro={erroDe("telefone")}
+        mensagemCurto={t("entrar.erro.telefone.curto")}
         enterKeyHint="next"
         onValor={setTelefone}
       />
 
-      <fieldset className="m-field border-0 p-0">
+      <fieldset className="m-field min-w-0 border-0 p-0">
         <legend className="m-field__label mb-2">{t("perfil.form.idioma")}</legend>
         <div className="flex flex-wrap gap-2">
           {IDIOMAS.map(({ codigo, nome: nomeDoIdioma }) => (

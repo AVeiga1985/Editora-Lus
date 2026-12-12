@@ -63,5 +63,6 @@ export async function completarCadastro(
 export async function sairDoComplemento(): Promise<void> {
   const supabase = await criarClienteServidor();
   await supabase.auth.signOut();
+  revalidatePath("/", "layout");
   redirect("/entrar");
 }

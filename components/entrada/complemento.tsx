@@ -100,6 +100,7 @@ export default function FormularioDoComplemento({
         valorInicial={telefoneInicial}
         obrigatorio
         erro={erroDe("telefone")}
+        mensagemCurto={t("entrar.erro.telefone.curto")}
         enterKeyHint="send"
       />
 
@@ -113,11 +114,13 @@ export default function FormularioDoComplemento({
 
       {/* O ecrã não tem saída para o produto, mas não pode ser um beco: quem
           entrou com a conta errada sai e entra com a certa. */}
-      <form action={sairDoComplemento}>
-        <button type="submit" className="m-label bg-transparent hover:text-ink">
-          {t("chrome.sair")}
-        </button>
-      </form>
+      <button
+        type="button"
+        className="m-label bg-transparent hover:text-ink"
+        onClick={() => void sairDoComplemento()}
+      >
+        {t("chrome.sair")}
+      </button>
     </form>
   );
 }

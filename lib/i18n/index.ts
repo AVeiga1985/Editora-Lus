@@ -108,6 +108,7 @@ export const CHAVES_DO_FORMULARIO = [
   "entrar.erro.email.nao.confirmado",
   "entrar.erro.senha",
   "entrar.erro.senha.incorreta",
+  "entrar.erro.telefone.vazio",
   "entrar.erro.telefone",
   "entrar.erro.telefone.curto",
   "entrar.erro.limite",
@@ -275,6 +276,7 @@ export function preencher(texto: string, valores: Record<string, string | number
 /** Data/hora da editora (São Paulo), no formato de ficha: `11/12 · 09:24`. */
 export function dataDaEditora(instante: Date | string): string {
   const data = typeof instante === "string" ? new Date(instante) : instante;
+  if (Number.isNaN(data.getTime())) return "";
   const formatador = new Intl.DateTimeFormat("pt-BR", {
     timeZone: "America/Sao_Paulo",
     day: "2-digit",
@@ -292,6 +294,7 @@ export function dataDaEditora(instante: Date | string): string {
 /** Só a hora: `09:24`. */
 export function horaDaEditora(instante: Date | string): string {
   const data = typeof instante === "string" ? new Date(instante) : instante;
+  if (Number.isNaN(data.getTime())) return "";
   const formatador = new Intl.DateTimeFormat("pt-BR", {
     timeZone: "America/Sao_Paulo",
     hour: "2-digit",

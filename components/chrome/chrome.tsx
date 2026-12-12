@@ -32,7 +32,8 @@ export default function Chrome({ cromo, perfil }: { cromo: ChavesDoCromo; perfil
             width={1320}
             height={677}
             priority
-            className="h-[26px] w-auto dark:hidden sm:h-[30px]"
+            data-tema="escuro"
+            className="h-[26px] w-auto sm:h-[30px]"
           />
           <Image
             src="/logo-lus-escuro.png"
@@ -40,7 +41,8 @@ export default function Chrome({ cromo, perfil }: { cromo: ChavesDoCromo; perfil
             width={1320}
             height={677}
             priority
-            className="hidden h-[26px] w-auto dark:block sm:h-[30px]"
+            data-tema="claro"
+            className="h-[26px] w-auto sm:h-[30px]"
           />
         </Link>
 
