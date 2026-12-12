@@ -220,6 +220,24 @@ async function main() {
     ok(appRpcs[0].anon_pode === false, "anon não alcança app.perfil_completar");
     ok(appRpcs[0].norm_cliente === true && appRpcs[0].norm_anon === true, "normalizar_telefone serve a toda a gente", JSON.stringify(appRpcs[0]));
 
+    // As portas de serviço: `security definer`, e só a service role as executa.
+    const { rows: portas } = await client.query(
+      `select p.proname as nome,
+              p.prosecdef as definer,
+              has_function_privilege('service_role', p.oid, 'execute') as servico,
+              has_function_privilege('authenticated', p.oid, 'execute') as cliente,
+              has_function_privilege('anon', p.oid, 'execute') as anonimo
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.proname in ('acesso_negado_registar', 'admin_estado', 'admin_semear')`,
+    );
+    ok(portas.length === 3, `as 3 portas de serviço existem (${portas.length})`);
+    ok(
+      portas.every((f) => f.definer && f.servico && !f.cliente && !f.anonimo),
+      "as portas de serviço são definer e só a service role as executa",
+      JSON.stringify(portas),
+    );
+
     console.log("\npublic.normalizar_telefone()");
     const casos = [
       ["(11) 98765-4321", "+5511987654321"],
@@ -256,8 +274,12 @@ async function main() {
     `);
     ok(clientes.length === 2, "duas contas de cliente criadas");
 
+    // Só as duas contas do fixture: o projeto gerido pode já ter a conta do
+    // admin semeada (`npm run seed`), e essa linha não é da migração.
     const { rows: perfis } = await client.query(
-      "select user_id, nome, cadastro_completo from app.profiles order by user_id",
+      `select user_id, nome, cadastro_completo from app.profiles
+        where user_id in ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a2')
+        order by user_id`,
     );
     ok(perfis.length === 2, "o trigger criou uma linha de app.profiles por conta");
     ok(

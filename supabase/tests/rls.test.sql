@@ -21,7 +21,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(52);
+select plan(54);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -101,6 +101,16 @@ select throws_ok(
   'anon não tem GRANT de leitura em app.pedidos'
 );
 
+-- As portas de serviço (`acesso_negado_registar`, `admin_estado`,
+-- `admin_semear`) são `security definer` e só a service role as executa; sem
+-- isso, o schema `app` teria de estar exposto no PostgREST.
+select throws_ok(
+  'select public.admin_semear(gen_random_uuid())',
+  '42501',
+  null,
+  'anon não alcança a porta de serviço admin_semear'
+);
+
 reset role;
 
 -- -----------------------------------------------------------------------------
@@ -116,6 +126,14 @@ select is(
   (select count(*)::int from public.profiles),
   1,
   'cliente A vê um perfil: o próprio'
+);
+
+-- O cliente autenticado também não tem a porta: a service role é a única.
+select throws_ok(
+  'select public.acesso_negado_registar(null, null, ''/admin'', null, null)',
+  '42501',
+  null,
+  'authenticated não alcança a porta de serviço acesso_negado_registar'
 );
 
 select is(
@@ -317,8 +335,16 @@ select is(
   'o admin reconhece-se pela linha ativa em app.admins'
 );
 
+-- Só as três contas do fixture: a base gerida pode ter a conta do admin
+-- semeada, e essa linha não é desta transação. O que se prova é que o admin vê
+-- os três perfis do teste, incluindo o do cliente B.
 select is(
-  (select count(*)::int from public.profiles),
+  (select count(*)::int from public.profiles
+    where user_id in (
+      '00000000-0000-4000-8000-0000000000a1',
+      '00000000-0000-4000-8000-0000000000a2',
+      '00000000-0000-4000-8000-0000000000f1'
+    )),
   3,
   'o admin vê os três perfis'
 );

@@ -65,9 +65,10 @@ export async function contaEstaExpurgada(email: string): Promise<boolean> {
 /**
  * Nota de auditoria em `app.acessos_negados` (REQ-28).
  *
- * Não há vista pública de escrita, e não deve haver: a tabela é do admin. O
- * `insert` vai direto ao schema `app` pela API REST, que só o aceita porque a
- * chave usada é a service role — do browser, o mesmo pedido dá 401.
+ * O schema `app` **não** está exposto no PostgREST: quem escreve é
+ * `public.acesso_negado_registar`, uma função `security definer` cujo `execute`
+ * só a service role tem. Do browser, o mesmo pedido dá `42501` — e a chave
+ * nunca sai do servidor.
  */
 export async function registarAcessoNegado(dados: {
   userId: string | null;
@@ -78,16 +79,18 @@ export async function registarAcessoNegado(dados: {
 }) {
   try {
     const cliente = criarClienteAdmin();
-    const { error } = await cliente
-      .schema("app" as never)
-      .from("acessos_negados")
-      .insert({
-        user_id: dados.userId,
-        email: dados.email,
-        caminho: dados.caminho,
-        user_agent: dados.userAgent,
-        ip: dados.ip,
-      });
+    // Sem tipos gerados da base (`Database`), o cliente infere `rpc` sem
+    // argumentos; o cast fica aqui, num só sítio, em vez de espalhar `any`.
+    const { error } = await cliente.rpc(
+      "acesso_negado_registar",
+      {
+        p_user_id: dados.userId,
+        p_email: dados.email,
+        p_caminho: dados.caminho,
+        p_user_agent: dados.userAgent,
+        p_ip: dados.ip,
+      } as never,
+    );
 
     if (error) {
       console.error(`Falha a registar o acesso negado: ${error.message}`);

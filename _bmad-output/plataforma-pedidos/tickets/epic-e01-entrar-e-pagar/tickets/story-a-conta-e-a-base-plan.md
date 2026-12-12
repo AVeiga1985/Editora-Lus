@@ -1,4 +1,4 @@
----
+﻿---
 title: 'A conta e a base — migração, RLS, admin semeado, catálogo i18n e expurgo'
 type: feature
 ticket: '1'
@@ -170,6 +170,14 @@ context:
   - **Testes novos** (seis ficheiros: `actions/entrada.test.ts`, `actions/idioma.test.ts`, `lib/auth/painel.test.ts`, `lib/auth/validacao.test.ts`, `lib/supabase/admin.test.ts`, `components/perfil/formulario.test.tsx`): **51 → 68**.
   - **Verificação desta passagem:** `npm run check` **verde** (lint, `tsc`, **68 testes**), `npm run build` **verde**, `npm run e2e` **verde** (**48 testes**), `npm run verificar:migracao` **verde** e `npm run test:sql` **verde** (52/52) — os dois últimos contra o projeto gerido, em transações desfeitas.
 
+- **2026-12-13 (sexta passagem — publicado no projeto gerido, e a superfície que a base desmentiu):**
+  - **`db push` feito pelo dono do produto**, pela *session pooler* (`supabase db push --db-url`), com as duas migrações aplicadas: `20261214000000_buckets` e `20261215000000_fundacao`. O historico ficou em `supabase_migrations.schema_migrations` (2 linhas).
+  - **O que a base desmentiu: o schema `app` não está exposto no PostgREST do projeto gerido.** `npm run seed` criou a conta (GoTrue) mas falhou a seguir com `Invalid schema: app`; o mesmo aconteceria à nota de auditoria da negação de `/admin` (`registarAcessoNegado`), que falhava em silêncio. O README afirmava que `app` se expunha em *Settings → API → Exposed schemas*; a decisão revista foi **não expor**: `app` tem 15 tabelas (mais a vista `pedido_itens_prazo`) e 29 políticas e não precisa de porta.
+  - **Migração nova `20261216000000_portas_de_servico.sql`**: três funções `public.*` `security definer` com `execute` reservado à service role — `acesso_negado_registar(...)`, `admin_estado(uuid)` e `admin_semear(uuid)`. `registarAcessoNegado` passou a chamá-la por `rpc`; `scripts/seed-admin.mjs` conta o catálogo pela vista `public.servicos` e lê/escreve o admin por essas portas. `supabase/config.toml` passou a `schemas = ["public"]` e o `README` diz a verdade sobre a superfície.
+  - **Provas contra a base a sério:** service role escreve em `app.acessos_negados` pela porta, `anon` recebe `42501`, `admin_estado` devolve `true` para o admin semeado, `app.admins` tem 1 linha e `npm run seed` é idempotente (segunda corrida diz «já existe e está ativa»).
+  - **Dois ajustes de fixture que a conta semeada obrigou** (a base deixou de estar vazia): `verificar-migracao.mjs` conta os perfis só das duas contas do teste e `rls.test.sql` conta os três perfis do fixture por `user_id` — a asserção continua a provar que o admin vê o perfil do cliente B, sem depender de quantas contas reais existam.
+  - **Verificação desta passagem:** `npm run check` **verde** (69 testes), `npm run build` **verde**, `npm run verificar:migracao` **verde**, `npm run test:sql` **verde** (**54/54** — dois asserts novos para as portas de serviço).
+
 ## Matrix Test Audit
 **Resultado: passou.** O bloco congelado tem 16 linhas de matriz; todas têm um teste que correu e passou neste ambiente — as que não tocam na base nos degraus (b), as que tocam no degrau (c), contra o projeto gerido (migração + pgTAP dentro de transações com `rollback`).
 
@@ -237,20 +245,21 @@ Lente corrida: `quick` (`lenses_ran: [quick]`), 2026-12-13. Cada achado recebeu 
 | Degrau | Comando | Resultado |
 |---|---|---|
 | (a) SQL a sério | `npm run verificar:migracao` | **verde**: migração aplicada e desfeita; 15 tabelas, vista `security_invoker`, 29 políticas, `pg_cron` + 2 jobs, 11+8 serviços, 5 RPCs públicas, 12 casos de telefone, expurgos 89/90/91, idempotência |
-| (b) Código | `npm run check` | **verde**: lint limpo, `tsc --noEmit` limpo, **68 testes** |
+| (b) Código | `npm run check` | **verde**: lint limpo, `tsc --noEmit` limpo, **69 testes** |
 | (b) Build | `npm run build` | **verde**: `/` e `/_not-found` estáticos; `/entrar`, `/perfil`, `/completar-cadastro`, `/admin` em Partial Prerender |
 | (b) Ecrãs | `npm run e2e` | **verde**: **48 testes** (3 viewports): entrada, chrome, língua, montra, guarda das três rotas e aviso da negação |
-| (c) Base a sério | `npm run test:sql` | **verde**: **52/52** asserts pgTAP (isolamento A/B/admin, REQ-54 no `storage.objects`, RPCs como `authenticated`) |
-| (c) Sessão real | criar conta, entrar, sair, completar cadastro, gravar perfil, abrir `/admin` como admin | **não corrido** — precisa de um browser com a sessão do Supabase e do `npm run seed` com o service role do ambiente |
+| (c) Base a sério | `npm run test:sql` | **verde**: **54/54** asserts pgTAP (isolamento A/B/admin, REQ-54 no `storage.objects`, RPCs como `authenticated`, portas de serviço fechadas ao `anon` e ao `authenticated`) |
+| (c) Publicação | `supabase db push` + `npm run seed` | **feito** (2026-12-13) pela *session pooler*: 3 migrações no histórico, 15 tabelas e a vista `pedido_itens_prazo` em `app`, catálogo 11+8, 2 jobs de `pg_cron`, admin semeado (`app.admins` = 1) e `seed` idempotente |
+| (c) Sessão real | criar conta, entrar, sair, completar cadastro, gravar perfil, abrir `/admin` como admin | **não corrido** — precisa de um browser com a sessão do Supabase |
 
-`supabase db reset` é **impossível aqui** (sem Docker). Os dois comandos de base aplicam a migração numa transação e desfazem tudo (`verificar:migracao` sempre; `test:sql` à volta da suíte), por isso a base de produção continua exatamente como estava: o `db push` é o passo do dono, descrito em `supabase/README.md`, sem credenciais no repositório.
+`supabase db reset` é **impossível aqui** (sem Docker). Os dois comandos de base aplicam as migrações numa transação e desfazem tudo (`verificar:migracao` sempre; `test:sql` à volta da suíte), por isso os dados de teste nunca persistem. O `db push` já foi corrido (2026-12-13), sem credenciais no repositório: a ligação usou a *session pooler* e o `SUPABASE_DB_URL` do `.env.local`.
 
 **Por ecrã — o que os testes aqui provam e o que não provam:**
-- `/entrar` — provado sem base: campos, máscara, `autocomplete`, Google desabilitado, destino, chrome, língua, tema. **Não provado**: criar conta e entrar a sério (precisa do `npm run seed` e de uma sessão real).
+- `/entrar` — provado sem base: campos, máscara, `autocomplete`, Google desabilitado, destino, chrome, língua, tema. **Não provado**: criar conta e entrar a sério num browser.
 - `/completar-cadastro` — provado sem sessão: a guarda manda à entrada (sem `?destino`); provado por pgTAP que `public.perfil_completar` grava como `authenticated`. **Não provado**: o perfil real de um utilizador Google no browser.
 - `/perfil` — provado sem sessão: a guarda manda à entrada com `?destino=/perfil`; provado por pgTAP que `public.perfil_atualizar` grava só na linha da sessão e nunca toca no e-mail. **Não provado**: o aviso de 4 s num browser com sessão.
-- `/admin` — provado sem sessão: a guarda manda à entrada com `?destino=/admin`; a entrada mostra o aviso da negação em `?negado=1`. **Não provado**: a linha em `app.acessos_negados` escrita pelo servidor a um não-admin (a política e a GRANT estão provadas no pgTAP).
+- `/admin` — provado sem sessão: a guarda manda à entrada com `?destino=/admin`; a entrada mostra o aviso da negação em `?negado=1`; a porta `acesso_negado_registar` foi exercida contra o projeto gerido (service role escreve, `anon` leva `42501`). **Não provado**: a linha escrita pelo servidor no fluxo real de um não-admin, num browser.
 
-**Páginas que não podem renderizar aqui com dados:** `/perfil`, `/completar-cadastro`, `/admin` (existem e a base está provada; falta uma sessão de browser com `npm run seed`) e `/pedido/{id}` (S2, não existe).
+**Páginas que não podem renderizar aqui com dados:** `/perfil`, `/completar-cadastro`, `/admin` (existem e a base está publicada; falta uma sessão de browser) e `/pedido/{id}` (S2, não existe).
 
 **Manual:** `01b-e01-entrada-form.png` a 1440/390 — coluna de 720 px, um vermelho, erro sob o campo.

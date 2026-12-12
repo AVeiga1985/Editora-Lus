@@ -6,30 +6,26 @@ enums, 15 tabelas, a vista `pedido_itens_prazo`, os helpers e as RPCs de perfil,
 as 29 políticas de RLS, as funções de purga com `pg_cron` e a semente do
 catálogo (11 vendáveis + 8 a consultar).
 
-O schema `app` é onde vive a verdade e **é alcançável pela API**, por duas vias
-que não se substituem:
+O schema `app` é onde vive a verdade e **não está exposto na API**: o PostgREST
+serve só `public`. É em `public` que a migração cria:
 
-- **Local**: `config.toml` já o expõe (`[api] schemas = ["public", "app"]`), por
-  isso `supabase start` levanta a API com os dois schemas.
-- **Gerido**: é uma definição de projeto, não de ficheiro. No painel, *Settings →
-  API → Exposed schemas* tem de listar `app` além de `public`; sem isso o
-  PostgREST responde «Invalid schema» e `npm run seed` diz o mesmo. Não há
-  migração que o faça por si.
-- **`public`**: é a superfície de conveniência, a que documentação, exemplos e
-  queries de exploração usam. A migração cria lá:
+- quatro vistas de leitura `security_invoker` (`profiles`, `servicos`,
+  `pedidos`, `pedido_itens`), que a RLS de `app` filtra como filtraria as
+  tabelas;
+- as RPCs `perfil_completar`, `perfil_atualizar`, `servico_criar`,
+  `servico_atualizar`, `normalizar_telefone` e `conta_expurgada`, vistas finas
+  sobre as de `app.*`, que continuam a ser as únicas com lógica e
+  `security definer`;
+- as três **portas de serviço** (`20261216000000_portas_de_servico.sql`), com
+  `execute` reservado à service role: `acesso_negado_registar` (a nota de
+  auditoria da negação de `/admin`) e `admin_estado` / `admin_semear` (o
+  `npm run seed`).
 
-  - quatro vistas de leitura `security_invoker` (`profiles`, `servicos`,
-    `pedidos`, `pedido_itens`), que a RLS de `app` filtra como filtraria as
-    tabelas;
-  - as RPCs `perfil_completar`, `perfil_atualizar`, `servico_criar`,
-    `servico_atualizar`, `normalizar_telefone` e `conta_expurgada`, vistas finas
-    sobre as de `app.*`, que continuam a ser as únicas com lógica e
-    `security definer`.
-
-Expor `app` não abre nada que a RLS não decida: as GRANTs a `anon` e
-`authenticated` são as que a migração escreve, e as políticas filtram linha a
-linha. O que expor `app` permite é a aplicação falar diretamente com as tabelas
-(por exemplo `admin.schema("app").from("admins")`, em `scripts/seed-admin.mjs`).
+`public` não tem tabelas: quem escreve continua a ser a RPC de `app.*`, chamada
+por uma função fina. Expor `app` seria a alternativa e não é precisa — dava ao
+`anon` e ao `authenticated` uma porta a mais para tentar 16 tabelas, e uma
+superfície mínima é mais fácil de provar. `supabase/config.toml` acompanha
+(`[api] schemas = ["public"]`).
 
 ## Aplicar (procedimento do dono)
 
@@ -54,9 +50,8 @@ base a sério; `pg_cron` tem os dois jobs agendados (a migração agenda-os quan
 extensão está ligada e passa sem eles quando não está — ligá-la é um passo de
 projeto: `create extension pg_cron`, que o dono da base pode correr por SQL);
 o catálogo tem 19 linhas. Depois do passo 3 a API demora alguns segundos a ver as
-tabelas novas (reinício do PostgREST) — `seed:check` diz «schema `app` não
-responde» enquanto isso durar, e o mesmo acontece enquanto `app` não estiver em
-*Settings → API → Exposed schemas*.
+funções novas (reinício do PostgREST) — `seed:check` falha com «PGRST202» enquanto
+isso durar.
 
 Projeto local (precisa de Docker):
 

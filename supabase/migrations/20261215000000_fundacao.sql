@@ -9,11 +9,12 @@
 --   * Idempotente: pode correr duas vezes sem duplicar objetos, políticas ou
 --     sementes (as migrations do Supabase CLI correm uma vez por projeto, mas a
 --     idempotência é exigida para reaplicar em ambientes já semeados).
---   * Nenhuma tabela vive em `public`. O schema da aplicação é `app`, exposto
---     na API REST, por isso o cliente fala com ele por `Accept-Profile: app` /
---     `Content-Profile: app`. A exposição é configurada onde se configuraria
---     `public`: em `supabase/config.toml` (`[api] schemas`, local) e, no projeto
---     gerido, em Settings → API → Exposed schemas. As RLS são a única porta.
+--   * Nenhuma tabela vive em `public`. O schema da aplicação é `app` e **não**
+--     está exposto na API REST: o que o browser e o servidor chamam vive em
+--     `public` — as quatro vistas `security_invoker` e as RPCs finas. As duas
+--     operações que só a service role faz (semear o admin e registar a negação
+--     de `/admin`) ganharam portas em `public` com `execute` reservado à service
+--     role; ver `20261216000000_portas_de_servico.sql`.
 --   * Nenhuma função com `security definer` sem `set search_path = ''` e
 --     referências qualificadas (`app.*`, `auth.*`).
 --   * Nada de `UPDATE`/`INSERT` direto do cliente em `profiles`: as escritas de

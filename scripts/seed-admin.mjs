@@ -19,15 +19,14 @@ import { carregarEnvLocal } from "./_env.mjs";
 
 const CONTAGEM_CATALOGO = { catalogo: 11, consulta: 8 };
 
-/** Erro do PostgREST quando uma tabela do schema `app` ainda não existe. */
-const SCHEMA_NAO_RESPONDE = /PGRST205|Invalid schema/i;
+/** Erro do PostgREST quando a migração (funções/vistas) ainda não chegou. */
+const SCHEMA_NAO_RESPONDE = /PGRST20[25]|does not exist|Invalid schema/i;
 
 async function contarServicos(admin) {
-  const { data, error } = await admin
-    .schema("app")
-    .from("servicos")
-    .select("secao");
-  if (error) throw new Error(`Ler app.servicos falhou: ${error.message}`);
+  // A vista `public.servicos` é a mesma que o browser lê: o schema `app` não
+  // está exposto no PostgREST (as escritas de serviço vivem em public.*).
+  const { data, error } = await admin.from("servicos").select("secao");
+  if (error) throw new Error(`Ler public.servicos falhou: ${error.message}`);
   const contagem = { catalogo: 0, consulta: 0 };
   for (const linha of data ?? []) contagem[linha.secao] += 1;
   return contagem;
@@ -117,15 +116,12 @@ async function main() {
     return;
   }
 
-  const { data: linha, error: erroLinha } = await admin
-    .schema("app")
-    .from("admins")
-    .select("user_id, ativo")
-    .eq("user_id", conta.id)
-    .maybeSingle();
+  const { data: estado, error: erroLinha } = await admin.rpc("admin_estado", {
+    p_user_id: conta.id,
+  });
   if (erroLinha) throw new Error(`Ler app.admins falhou: ${erroLinha.message}`);
 
-  if (linha?.ativo) {
+  if (estado === true) {
     console.log("Admin: linha em app.admins já existe e está ativa.");
     return;
   }
@@ -137,11 +133,11 @@ async function main() {
   // `senha_trocada_em` fica de fora de propósito: se a linha já existe, é
   // porque alguém a criou — e uma data de troca já gravada não se reescreve
   // porque se voltou a correr a semente.
-  const { error: erroEscrita } = await admin
-    .schema("app")
-    .from("admins")
-    .upsert({ user_id: conta.id, ativo: true }, { onConflict: "user_id" });
+  const { data: resultado, error: erroEscrita } = await admin.rpc("admin_semear", {
+    p_user_id: conta.id,
+  });
   if (erroEscrita) throw new Error(`Escrever app.admins falhou: ${erroEscrita.message}`);
+  if (resultado !== "ok") throw new Error(`Escrever app.admins falhou: ${resultado}`);
   console.log("Admin: linha em app.admins gravada e ativa.");
 }
 
