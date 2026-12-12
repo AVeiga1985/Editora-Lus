@@ -433,8 +433,8 @@ As quatro histórias seguem a costura que já está em `tickets.toml` e no `arch
 | E05-REQ-35 | S2 |
 | E05-REQ-36 | S2 |
 | E05-REQ-37 | S2 |
-| E05-REQ-38 | S2 |
-| E05-REQ-39 | S2 |
+| E05-REQ-38 | S1 |
+| E05-REQ-39 | S1 |
 | E05-REQ-40 | S4 |
 | E05-REQ-41 | S4 |
 | E05-REQ-42 | S4 |

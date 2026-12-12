@@ -11,7 +11,7 @@ companions:
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e05-operar-o-pedido/ux-epic-e05-operar-o-pedido.md
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e05-operar-o-pedido/EXPERIENCE.md
 after: ["epic-e01-entrar-e-pagar"]
-refined: false
+refined: true
 risk: "high"
 ---
 
@@ -95,5 +95,6 @@ O administrador abre o painel e sabe, numa tela, o que espera por ele e o que j�
 - Decision: 2026-12-11 — o admin recebe as consultas de serviços no painel e por WhatsApp, e edita o catálogo no painel (AD-22, AD-23).
 - Decision: 2026-12-11 — cancelar é ato exclusivo do cliente; o painel não oferece botão de cancelar e só mostra o pedido cancelado com o valor que não entrou.
 - Decision: 2026-12-11 — os serviços complementares têm passo manual de entrega no painel; o prazo de cada um começa na confirmação do pagamento, e os que não declaram prazo aparecem sem data-limite.
+- Decision: 2026-12-14 — fatiamento fechado em quatro histórias, na ordem de build S1 → S2 → S3 → S4: S1 (o painel, a trilha de dez filtros e a confirmação do pagamento), S2 (o upload assinado do blueprint e do livro, a entrega dos serviços), S3 (o relatório do mês com os cinco OKRs e o primeiro aviso de atraso) e S4 (consultas, catálogo e administradores). Os `covers` das quatro seguem a tabela de cobertura do PRD de E05, e `app.pedidos_operacao` é a vista de operação (OQ-6).
 - Open question: OQ-5 — endereços de e-mail permanentes da editora para o admin; owner dono do produto.
 
