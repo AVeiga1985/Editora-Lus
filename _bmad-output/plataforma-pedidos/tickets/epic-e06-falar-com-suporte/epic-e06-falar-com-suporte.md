@@ -13,7 +13,7 @@ companions:
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e06-falar-com-suporte/ux-epic-e06-falar-com-suporte.md
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e06-falar-com-suporte/EXPERIENCE.md
 after: ["epic-e01-entrar-e-pagar"]
-refined: false
+refined: true
 risk: "high"
 ---
 
@@ -77,4 +77,5 @@ O cliente escreve para a editora dentro da plataforma e tem resposta no painel d
 - Decision: 2026-12-13 — E06 depende de E01 (conta, painel do cliente e modelo de pedido) e corre em paralelo com E05, sem depender dele; a entrada «Suporte» na trilha de E05 é uma linha de navegação, e as RPCs funcionam sem ela.
 - Decision: 2026-12-13 — CAP-10 entrou na Capabilities Matrix do pai com «OKRs Moved: OKR-5» (fonte de plataforma do denominador, E06-REQ-27); a linha do OKR-5 no pai ficou como estava.
 - Open question: E06-OQ-7 — fechado nesta adoção: entrada no epic map, no `tickets.toml` e ticket próprio criados; fatiamento em duas histórias feito.
-- Deferred: SP-E06-1 — quatro linhas do `arch-spine` atualizadas pela Sofia nesta passagem (Contract index, Capability map, contagem de tabelas, AD-17); nenhuma outra linha do spine foi tocada.
+- Decision: 2026-12-14 — épico refinado: as duas histórias ficaram com requisitos em EARS, `Verify:` e tabela de verificação, e `refined: true`. A S1 traz a migração de suporte, as duas tabelas, as três RPCs do cliente, as duas vistas e a fonte do OKR-5; a S2 traz as duas RPCs do admin, a contagem quente da trilha e o encerrar. A ordem da `tickets.toml` é a ordem de build.
+- Deferred: SP-E06-1 — três linhas do `arch-spine` ficam atrás do `arch-epic` de E06 (a linha «Suporte em plataforma» da secção de dados, a linha do épico no mapa e a AD-17, cujo denominador de OKR-5 lê também `app.conversas`); nenhuma contradiz uma decisão, são adições para o Winston na revisão seguinte.
