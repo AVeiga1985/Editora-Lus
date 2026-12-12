@@ -4,6 +4,10 @@ import { z } from "zod";
  * Factos de ambiente lidos uma única vez, com falha rápida se faltarem.
  * `.env.local` é a fonte única e está fora do índice do git: os nomes aqui
  * são os que o projeto declara, nunca valores de credencial.
+ *
+ * Só entram chaves que o browser ou o servidor *podem* ver. A service role
+ * nunca passa por este módulo — vive em `lib/supabase/admin.ts`, que é
+ * `server-only` e só o lê no momento em que precisa.
  */
 const schema = z.object({
   SUPABASE_URL: z.url(),
@@ -35,3 +39,6 @@ export function env(): Env {
   cached ??= read();
   return cached;
 }
+
+/** Texto por omissão quando `N8N_*` ou `PRECO_CENTAVOS` ainda não existem. */
+export const PRECO_POR_OMISSAO_CENTAVOS = 14790;

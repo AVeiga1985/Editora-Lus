@@ -117,7 +117,8 @@ A **landing** — onde o catálogo passa a ser público — não é superfície 
 
 **Onde vive.** Entre a conta e o Pix, na mesma página, dentro do mesmo filete. Não é rota nem modal. A conta vem antes porque o pedido precisa de dono — não porque o preço seja segredo.
 
-**O catálogo é público desde a v1.** A landing mostra os **12 itens vendáveis em seis grupos** — dez serviços, a criação do livro e o pacote — cada um com nome, uma linha de descrição e o preço em mono; as **oito entradas sem preço** aparecem com a etiqueta **a consultar** e apontam para `/consultar`, não para uma caixa. O visitante lê tudo antes de ter conta. A entrada não repete a vitrine: mostra só os vendáveis com caixas de seleção, e é isso que a conta desbloqueia.
+**O catálogo é público desde a v1.** A landing mostra os **11 itens vendáveis em seis grupos** — a criação do livro como base, dez serviços e o pacote — cada um com nome, uma linha de descrição e o preço em mono; as **oito entradas sem preço** aparecem com a etiqueta **a consultar** e apontam para `/consultar`, não para uma caixa. O visitante lê tudo antes de ter conta. A entrada não repete a vitrine: mostra só os vendáveis com caixas de seleção, e é isso que a conta desbloqueia.
+<!-- Contagem corrigida a 2026-12-13: eram "12 itens" contando a criação do livro como linha do catálogo; a semente tem 11 vendáveis e a base é preço, não linha (S1-AS-1, AD-19). -->
 
 **Os três momentos.**
 

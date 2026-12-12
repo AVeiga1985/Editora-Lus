@@ -8,6 +8,20 @@
 :root {
   color-scheme: light dark;
 
+  /*
+   * O <meta name="color-scheme"> é uma dica de apresentação: qualquer
+   * `color-scheme` em CSS vence-o. O alternador de tema escreve no <meta> e
+   * este par de regras devolve a decisão à cascata. Sem JS o <meta> fica
+   * `light dark` e o sítio segue o sistema — nada quebra.
+   */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
   /* Papel e tinta */
   --paper: light-dark(#f7f4ed, #14161a);
   --paper-2: light-dark(#efeae0, #1e2126);
@@ -87,5 +101,326 @@
     line-height: 1.5;
     text-transform: uppercase;
     color: var(--ink-3);
+  }
+
+  /* Foco visível de 2px em tudo o que recebe foco, inclusive no escuro. */
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+   * button (DESIGN.md §components.button): mono maiúsculo 10.5px, raio 2px,
+   * alvo >= 44px. Primário enche com `--accent-fill` e levanta −1px com sombra
+   * dura 3px; secundário tem filete de tinta; quieto tem filete `--rule-2`.
+   * Desabilitado: opacidade 55%, nunca cinza novo.
+   */
+  .m-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 13px 16px;
+    border: 1px solid var(--rule-2);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sys);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease,
+      transform 90ms ease,
+      box-shadow 90ms ease;
+  }
+
+  .m-button:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .m-button--primary {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--accent-ink);
+    width: 100%;
+  }
+
+  .m-button--primary:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .m-button--quiet {
+    min-height: 36px;
+    padding: 8px 12px;
+    border-color: var(--rule-2);
+    color: var(--ink-2);
+  }
+
+  .m-button:disabled,
+  .m-button[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /*
+   * field (DESIGN.md §components.field): fundo papel um tom abaixo do entorno,
+   * filete de tinta, foco com filete 2px vermelho, rótulo visível sempre,
+   * dica em mono fora do campo.
+   */
+  .m-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .m-field__label {
+    font-family: var(--font-sys);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .m-field__input {
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 12px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-voice);
+    font-size: 16px;
+    line-height: 1.4;
+    transition: border-color 120ms ease;
+  }
+
+  .m-field__input:focus-visible {
+    border-color: var(--signal);
+    outline-offset: 1px;
+  }
+
+  .m-field__input:disabled,
+  .m-field__input[readonly] {
+    border-color: var(--rule-2);
+    background: var(--paper-2);
+    color: var(--ink-2);
+  }
+
+  /* Erro só depois da interação: o browser só pinta `:user-invalid` após o
+     blur, o que é exatamente a regra do EXPERIENCE ("validar depois do
+     primeiro envio", nunca a cada tecla). */
+  .m-field__input:user-invalid {
+    border-color: var(--signal);
+    border-width: 2px;
+  }
+
+  .m-field__hint,
+  .m-field__erro {
+    font-family: var(--font-sys);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+
+  .m-field__erro {
+    color: var(--signal-text);
+  }
+
+  /* Uma intervenção de aviso: filete esquerdo de 3px (DESIGN §alert). */
+  .m-alert {
+    border-left: 3px solid var(--rule-2);
+    padding: 10px 0 10px 14px;
+    color: var(--ink-2);
+  }
+
+  .m-alert--acao {
+    border-left-color: var(--signal);
+  }
+
+  /* A confirmação usa o vermelho de sinal num filete, como o erro: no MESA há
+     um só acento, e o que distingue os dois é a frase, não a cor. */
+  .m-alert--ok {
+    border-left-color: var(--signal);
+    color: var(--ink);
+  }
+
+  /* O `+55` do WhatsApp: mono, fora do campo, alinhado com o texto do input. */
+  .m-field__prefixo {
+    font-family: var(--font-sys);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  /* E-mail da conta em leitura (perfil e complemento): parece campo, mas não é
+     — filete tracejado e papel um tom abaixo, para não haver dúvida. */
+  .m-field__trancado {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 12px;
+    border: 1px dashed var(--rule-2);
+    border-radius: var(--radius-sm);
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-family: var(--font-voice);
+    font-size: 16px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  /* As línguas do perfil: um rádio por cartão, o escolhido com filete de tinta.
+     O cartão é a etiqueta inteira, para o alvo ser >= 44px. */
+  .m-button--bandeira {
+    cursor: pointer;
+    color: var(--ink-2);
+  }
+
+  .m-button--bandeira[data-escolhida="sim"] {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .m-button--bandeira[data-escolhida="sim"]::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--signal);
+  }
+
+  .m-button--bandeira:has(input:focus-visible) {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  /*
+   * Alternador de tema: os dois rótulos estão no markup; só um aparece, o do
+   * tema pintado. Segue o <meta> quando há escolha e cai na media query
+   * quando não há — o mesmo que o `light-dark()` faz.
+   */
+  [data-tema="claro"] {
+    display: none;
+  }
+
+  [data-tema="escuro"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) [data-tema="claro"] {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    :root:not(:has(> head > meta[name="color-scheme"][content="light"])) [data-tema="escuro"] {
+      display: none;
+    }
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) [data-tema="claro"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) [data-tema="escuro"] {
+    display: none;
+  }
+
+  /*
+   * lang-pick (DESIGN §components.lang-pick): bandeira como imagem decorativa
+   * (alt vazio) e o código mono; o nome acessível do botão nomeia a língua.
+   * A escolhida ganha fundo de tinta e `aria-pressed`.
+   */
+  .m-lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .m-lang__botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 34px;
+    min-height: 26px;
+    padding: 2px 4px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-sys);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .m-lang__botao:hover {
+    border-color: var(--rule-2);
+  }
+
+  .m-lang__botao[aria-pressed="true"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .m-lang__bandeira {
+    display: inline-flex;
+    width: 16px;
+    height: 11px;
+    border: 1px solid currentColor;
+  }
+
+  /* Filete vertical entre o rótulo de superfície e o resto do chrome. */
+  .m-chrome__filete {
+    width: 1px;
+    height: 22px;
+    background: var(--rule);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 1ms !important;
+      animation-duration: 1ms !important;
+    }
   }
 }

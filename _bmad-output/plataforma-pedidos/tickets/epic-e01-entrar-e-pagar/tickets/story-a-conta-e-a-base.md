@@ -97,6 +97,6 @@ O cliente autor cria conta ou entra, escolhe a língua e retoma o pedido pendent
 
 ## Notes
 
-- Assumption: a semente grava onze linhas vendáveis em `servicos` (dez serviços e o pacote de R$ 247,00) e oito a consultar; a criação do livro é o preço base e não uma linha do catálogo (AD-19).
+- Assumption (S1-AS-1): a semente grava **onze** linhas vendáveis em `servicos` (dez serviços e o pacote de três plataformas a R$ 247,00) e oito a consultar; a criação do livro é o preço base e não uma linha do catálogo (AD-19). O `arch-epic` de E01 dizia 12 vendáveis: a contagem certa é esta, e o `arch-epic` ficou marcado como desatualizado em 2026-12-13.
 - Assumption: o cadastro usa e-mail e senha com confirmação desligada, porque a `E01-REQ-01` mostra a composição na mesma página logo depois de criar a conta.
 - Decision: 2026-12-13 — a migração que abre o produto é uma só, por isso cria todas as tabelas do arch-spine, incluindo `pedidos`, `pedido_itens`, `consultas` e `consulta_itens`; as RPCs e os ecrãs chegam nas S2 e S3.

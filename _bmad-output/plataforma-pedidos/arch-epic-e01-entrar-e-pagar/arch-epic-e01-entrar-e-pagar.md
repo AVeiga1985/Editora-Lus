@@ -105,9 +105,11 @@ Uma migração inicial, `supabase/migrations/<timestamp>_fundacao.sql`, aplicada
 | 13 | vistas | `pedido_itens_prazo`, com `security_invoker`; a vista de operação é do `arch-epic` de E05 |
 | 14 | RLS | políticas de dono, admin e anónimo em todas as tabelas da migração (AD-5) |
 | 15 | cron | `app.expurgar_sem_pagamento()` e `app.expurgar_consultas_atendidas()`; a de storage fica em E04 |
-| 16 | semente | os 12 vendáveis e as 8 consultas do guia, por SQL idempotente |
+| 16 | semente | os 11 vendáveis e as 8 consultas do guia, por SQL idempotente |
 
 A semente tem de ser idempotente: `supabase db reset` corre-a de novo, e um `insert` repetido deixaria o catálogo duplicado. A chave natural do serviço é `(secao, nome_chave)`.
+
+> **Correção de 2026-12-13 — a contagem de 12 estava desatualizada.** O guia (`doc/servicos_complementares_legendary_book.pdf`) anuncia "2 opções de conceito visual" e "Pacote com 3 plataformas: R$ 247,00", e a história cortou o catálogo pelo que tem preço fechado: **11 vendáveis** — 10 serviços, entre eles o **pacote de três plataformas a R$ 247,00** como linha própria, e a **criação do livro como preço base (R$ 147,90)**, e não uma linha da secção `catalogo` (AD-19). As **8 a consultar** são sinopse e descrição comercial, materiais de divulgação, áudio trailer, audiobook, tradução e os três pacotes a definir. O registo canónico desta contagem é a história S1 (S1-AS-1) e a `Assumption` de 2026-12-13 do ticket E01; onde este documento ainda disser 12, vale 11.
 
 ## Component and state flows
 Este épico não tem estado próprio: a entrada lê e escreve as tabelas e a máquina de estados é a do spine, secção "Máquina de estados e situação derivada". O que aqui se fecha é a ordem em que a entrada pode escrever, e o que a vista mostra a cada passo.
@@ -142,7 +144,7 @@ O spine levou as AD-1 a AD-23. Este épico não acrescenta decisões: as que a e
 | Isolamento da escrita | um cliente a tentar `pedido_cancelar` do pedido de outro falha | INV-2, INV-3 |
 | Autoridade do admin | um cliente a abrir `/admin` é recusado e a tentativa fica em `acessos_negados` | INV-4 |
 | Total igual nos dois ecrãs | E2E compara o total da composição com o do Pix e com a linha em `pedidos` | OKR-3 |
-| Catálogo público | leitura anónima da secção `catalogo` devolve os 12 sem erro; a `consulta` devolve os 8 | AD-19, AD-22 |
+| Catálogo público | leitura anónima da secção `catalogo` devolve os 11 sem erro; a `consulta` devolve os 8 | AD-19, AD-22 |
 | Expurgo | linhas com 89 e 90 dias, com e sem pagamento confirmado | INV-8, INV-9 |
 
 O desvio deliberado em OKR-4: aqui só se regista o numerador (pagamento confirmado); o denominador só existe em E02. O rádio fecha em E02, não em E01.
@@ -156,7 +158,7 @@ Este épico fixa o stack: não há `package.json` e nada está instalado. As ver
 | Contrato com o spine | Ação |
 | --- | --- |
 | "Esquema, RLS, vistas e bucket" | registar em E01, com o caminho `supabase/migrations/` |
-| "Preço e serviços" | registar a semente do catálogo (12 vendáveis, 8 a consultar) |
+| "Preço e serviços" | registar a semente do catálogo (11 vendáveis, 8 a consultar) |
 | "Consulta de serviços" | a parte de dados fecha aqui; a fila e o dispatcher são de E05 |
 | "Catálogo editável" | as tabelas nascem aqui; as RPCs, em E05 |
 

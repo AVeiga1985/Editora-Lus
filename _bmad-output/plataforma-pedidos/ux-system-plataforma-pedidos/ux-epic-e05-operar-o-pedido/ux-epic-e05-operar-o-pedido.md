@@ -159,9 +159,9 @@ A trilha não é um menu de etapas inventadas: cada item é a expressão da vist
 
 | Faixa | Conteúdo |
 |---|---|
-| Cabeçalho | "Catálogo" · "12 vendáveis · 8 a consultar · a alteração vale a partir de agora" · "Novo serviço" |
+| Cabeçalho | "Catálogo" · "11 vendáveis · 8 a consultar · a alteração vale a partir de agora" · "Novo serviço" |
 | Aviso | "Editar nunca reescreve o passado. Cada pedido guarda o nome, o valor e o prazo do serviço no momento da criação. Desativar tira o serviço do checkout e da consulta sem excluir nada; excluir só é possível a quem nunca foi usado." |
-| Secção "Vendáveis · vão ao checkout" | 12 linhas: serviço, descrição, preço, prazo, ordem, estado e ações. Preço é a coluna que o admin procura primeiro |
+| Secção "Vendáveis · vão ao checkout" | 11 linhas: serviço, descrição, preço, prazo, ordem, estado e ações. Preço é a coluna que o admin procura primeiro |
 | Secção "A consultar · sem preço, nunca no checkout" | 8 linhas: serviço, descrição, "sob consulta" no lugar do preço, ordem, estado e ações |
 | Linha | Nome e descrição; "EDITAR" e "APAGAR"; quando desativado, a pílula "DESATIVADO" e "REATIVAR" ao lado de editar |
 
@@ -295,7 +295,7 @@ Protagonista: **Luís**, às 9h40, entre um pagamento e um blueprint.
 
 | # | Luís vê | Luís faz | O que o sistema garante |
 |---|---|---|---|
-| 1 | Catálogo com 12 vendáveis e 8 a consultar | Clica "Novo serviço" | O formulário abre num dialog de um nível |
+| 1 | Catálogo com 11 vendáveis e 8 a consultar | Clica "Novo serviço" | O formulário abre num dialog de um nível |
 | 2 | Secção, nome, descrição, preço, prazo e ordem | Escolhe "A consultar" e escreve "Revisão de prova" | O preço desabilita e esvazia; não há valor a inventar |
 | 3 | **Climax:** a linha nova em "A consultar" | Guarda | A linha aparece com "sob consulta"; o checkout só a vê na próxima carga |
 | 4 | Um serviço usado em 6 pedidos e 1 consulta | Clica "Excluir" | O sistema recusa e mostra as contagens; a saída é "Desativar em vez de excluir" |

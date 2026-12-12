@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, IBM_Plex_Mono } from "next/font/google";
+
+import { SCRIPT_DO_TEMA } from "@/components/chrome/tema";
+
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -30,6 +33,16 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${fraunces.variable} ${plexMono.variable}`}>
+      <head>
+        {/*
+         * O tema vive no <meta name="color-scheme">, e o CSS de globals.css
+         * mapeia-o para a propriedade `color-scheme`. O script entrega o valor
+         * guardado antes da primeira pintura (evita o flash do tema errado);
+         * sem JS o <meta> fica "light dark" e o sítio segue o sistema.
+         */}
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_DO_TEMA }} />
+      </head>
       <body className="min-h-dvh bg-paper text-ink antialiased">{children}</body>
     </html>
   );
