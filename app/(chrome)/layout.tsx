@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { Suspense } from "react";
 
 import Chrome from "@/components/chrome/chrome";
@@ -12,6 +13,13 @@ import { chavesDoCromo, chavesDoCromoEm, type ChavesDoCromo } from "@/lib/i18n";
  * pré-render da rota (Next: `blocking-prerender-dynamic`). Por isso os rótulos
  * (já na língua, ver `chavesDoCromo`) e a identidade chegam em `<Suspense>`:
  * a moldura aparece no primeiro pixel e só o nome espera pelo servidor.
+ *
+ * O `await io()` antes de cada leitura diz o mesmo ao Next.js 16.3+: durante o
+ * pré-render, a secção espera pelo pedido em vez de ler o relógio. Sem ele o
+ * servidor de desenvolvimento aborta o pré-render com `blocking-prerender-
+ * current-time` — uma leitura de `Date.now()` dentro de `perfilAtual()`
+ * (`@supabase/ssr` a falar com o GoTrue) não é capturável num documento que
+ * pode ser servido outra vez a outro visitante.
  *
  * O chrome não é guarda: cada página do grupo decide (a entrada e o perfil têm
  * regra própria; ver `lib/auth/guarda.ts`).
@@ -33,11 +41,13 @@ export default function LayoutDoChrome({ children }: { children: React.ReactNode
 }
 
 async function ChromeDoPedido() {
+  await io();
   const [cromo, perfil] = await Promise.all([chavesDoCromo(), perfilAtual()]);
   return <Chrome cromo={cromo} perfil={perfil} />;
 }
 
 async function RodapeDoPedido() {
+  await io();
   return <Rodape cromo={await chavesDoCromo()} />;
 }
 

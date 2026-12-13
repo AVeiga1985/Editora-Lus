@@ -5,13 +5,13 @@ import { z } from "zod";
  * `.env.local` é a fonte única e está fora do índice do git: os nomes aqui
  * são os que o projeto declara, nunca valores de credencial.
  *
- * Só entram chaves que o browser ou o servidor *podem* ver. A service role
+ * Só entram chaves que o browser ou o servidor *podem* ver. A chave secreta
  * nunca passa por este módulo — vive em `lib/supabase/admin.ts`, que é
  * `server-only` e só o lê no momento em que precisa.
  */
 const schema = z.object({
   SUPABASE_URL: z.url(),
-  SUPABASE_ANON_KEY: z.string().min(1),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   N8N_BASE_URL: z.url().optional(),
   PRECO_CENTAVOS: z.coerce.number().int().positive().optional(),
 });
@@ -32,8 +32,8 @@ function read(): Env {
 let cached: Env | undefined;
 
 /**
- * Ambiente do servidor. `SUPABASE_URL` e `SUPABASE_ANON_KEY` são factos
- * públicos (a chave anon é para o browser); a service role nunca passa por aqui.
+ * Ambiente do servidor. `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` são factos
+ * públicos (a chave publishable é para o browser); a chave secreta nunca passa por aqui.
  */
 export function env(): Env {
   cached ??= read();

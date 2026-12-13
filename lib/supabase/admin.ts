@@ -6,7 +6,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
 
 /**
- * Cliente com a service role: contorna a RLS.
+ * Cliente com a chave secreta: contorna a RLS.
  *
  * Regra dura do projeto (AD-7): esta chave só existe no servidor e só é
  * importada nos pontos que a spine autoriza —
@@ -21,10 +21,10 @@ import { env } from "@/lib/env";
  * é uma RPC `public.*` que qualquer sessão pode chamar e que só devolve um
  * booleano. Vive aqui por ser a mesma consulta à "linha de admin".
  */
-function lerServiceRole() {
-  const chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
+function lerChaveSecreta() {
+  const chave = process.env.SUPABASE_SECRET_KEY;
   if (!chave) {
-    throw new Error("SUPABASE_SERVICE_ROLE_KEY ausente do ambiente do servidor.");
+    throw new Error("SUPABASE_SECRET_KEY ausente do ambiente do servidor.");
   }
   return chave;
 }
@@ -33,7 +33,7 @@ let cached: ReturnType<typeof createClient> | undefined;
 
 /** Cliente administrador. Memoizado: uma instância por processo do servidor. */
 export function criarClienteAdmin() {
-  cached ??= createClient(env().SUPABASE_URL, lerServiceRole(), {
+  cached ??= createClient(env().SUPABASE_URL, lerChaveSecreta(), {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

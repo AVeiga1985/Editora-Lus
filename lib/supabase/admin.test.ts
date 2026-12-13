@@ -11,7 +11,7 @@ vi.mock("@supabase/supabase-js", () => ({
 vi.mock("@/lib/env", () => ({
   env: () => ({
     SUPABASE_URL: "https://exemplo.supabase.co",
-    SUPABASE_ANON_KEY: "anon-key",
+    SUPABASE_PUBLISHABLE_KEY: "publishable-key",
   }),
 }));
 
@@ -20,11 +20,11 @@ import { registarAcessoNegado } from "./admin";
 describe("registarAcessoNegado", () => {
   afterEach(() => {
     vi.clearAllMocks();
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.SUPABASE_SECRET_KEY;
   });
 
   it("chama a porta de serviço em public, nunca o schema app", async () => {
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.SUPABASE_SECRET_KEY = "secret-key";
     rpcMock.mockResolvedValueOnce({ error: null });
 
     await registarAcessoNegado({
@@ -45,7 +45,7 @@ describe("registarAcessoNegado", () => {
   });
 
   it("não lança exceção quando a escrita falha ou rejeita", async () => {
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.SUPABASE_SECRET_KEY = "secret-key";
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     rpcMock.mockRejectedValueOnce(new Error("network timeout"));
 
@@ -64,7 +64,7 @@ describe("registarAcessoNegado", () => {
   });
 
   it("regista o erro devolvido pela RPC sem rebentar a negação", async () => {
-    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
+    process.env.SUPABASE_SECRET_KEY = "secret-key";
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     rpcMock.mockResolvedValueOnce({ error: { message: "permission denied" } });
 

@@ -51,9 +51,9 @@ async function main() {
   const email = env.ADMIN_INITIAL_EMAIL?.trim().toLowerCase();
   const password = env.ADMIN_INITIAL_PASSWORD;
 
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
     throw new Error(
-      "Faltam SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY no .env.local — a semente do admin corre no servidor, com a service role.",
+      "Faltam SUPABASE_URL e SUPABASE_SECRET_KEY no .env.local — a semente do admin corre no servidor, com a chave secreta.",
     );
   }
   if (!email || !password) {
@@ -63,7 +63,7 @@ async function main() {
     throw new Error("ADMIN_INITIAL_PASSWORD tem menos de 8 caracteres: o GoTrue recusa.");
   }
 
-  const admin = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+  const admin = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 

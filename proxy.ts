@@ -19,8 +19,8 @@ export default async function proxy(request: NextRequest) {
 
   try {
     const { createServerClient } = await import("@supabase/ssr");
-    const { SUPABASE_URL, SUPABASE_ANON_KEY } = env();
-    const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = env();
+    const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
       cookies: {
         getAll() {
           return request.cookies.getAll();

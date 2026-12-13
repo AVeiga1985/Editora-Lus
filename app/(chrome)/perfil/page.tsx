@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 
 import FormularioDoPerfil from "@/components/perfil/formulario";
@@ -35,6 +36,7 @@ export default function PaginaDoPerfil() {
 }
 
 async function PerfilDoPedido() {
+  await io();
   const conta = await guardaDeConta("/perfil");
   const chaves = chavesDoEcra(conta.perfil.idioma, CHAVES_DO_PERFIL);
   return <ColunaDoPerfil chaves={chaves} conta={conta.perfil} />;

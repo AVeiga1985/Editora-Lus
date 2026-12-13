@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { ROTA_DO_COMPLEMENTO } from "@/lib/auth/cadastro";
@@ -37,6 +38,7 @@ export default function PaginaDoComplemento() {
 }
 
 async function ComplementoDoPedido() {
+  await io();
   const conta = await contaDoPedido(ROTA_DO_COMPLEMENTO);
   if (conta.perfil.cadastroCompleto) {
     const { redirect } = await import("next/navigation");

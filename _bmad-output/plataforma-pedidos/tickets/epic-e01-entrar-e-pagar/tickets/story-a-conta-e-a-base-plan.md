@@ -1,4 +1,4 @@
-﻿---
+---
 title: 'A conta e a base — migração, RLS, admin semeado, catálogo i18n e expurgo'
 type: feature
 ticket: '1'
@@ -178,25 +178,36 @@ context:
   - **Dois ajustes de fixture que a conta semeada obrigou** (a base deixou de estar vazia): `verificar-migracao.mjs` conta os perfis só das duas contas do teste e `rls.test.sql` conta os três perfis do fixture por `user_id` — a asserção continua a provar que o admin vê o perfil do cliente B, sem depender de quantas contas reais existam.
   - **Verificação desta passagem:** `npm run check` **verde** (69 testes), `npm run build` **verde**, `npm run verificar:migracao` **verde**, `npm run test:sql` **verde** (**54/54** — dois asserts novos para as portas de serviço).
 
-## Matrix Test Audit
-**Resultado: passou.** O bloco congelado tem 16 linhas de matriz; todas têm um teste que correu e passou neste ambiente — as que não tocam na base nos degraus (b), as que tocam no degrau (c), contra o projeto gerido (migração + pgTAP dentro de transações com `rollback`).
+- **2026-12-13 (sétima passagem — a sessão real num browser, contra o projeto gerido):**
+  - **O segredo versionado não existe.** Um varrimento de todos os 63 commits e de cada blob (`git rev-list --all` + `git show` ficheiro a ficheiro) à procura das chaves do `.env.local` (`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_SECRET`) devolveu **zero** ocorrências. Não houve — nem é precisa — reescrita de histórico.
+  - **Chaves novas, chaves velhas.** Nesta data o código lia `SUPABASE_ANON_KEY` (browser/servidor) e `SUPABASE_SERVICE_ROLE_KEY` (só `lib/supabase/admin.ts`), embora o `.env.local` já tivesse `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`. Durante a passagem o dono trocou o código para as chaves novas (`lib/env.ts`, `lib/supabase/admin.ts` — `lerServiceRole()` passou a `lerChaveSecreta()` —, `server.ts`, `proxy.ts`, `scripts/seed-admin.mjs`, `components/chrome/sair.tsx`, `.env.example`); esta passagem verificou a troca (`npm run check` verde, prova 15/15 e 48/48 e2e a correr por cima dela) mas não a escreveu.
+  - **`npm run dev` na porta 3000 contra o projeto gerido** (o `.env.local` é a fonte de tudo) e um percurso conduzido por CDP numa janela de Chrome com `--remote-debugging-port=9222`: **15/15 passos verdes** — cadastro novo («Conta criada», perfil nascido completo, WhatsApp em `+5511987654321`, zero pedidos), `/admin` negado com `?negado=1` **e** a linha nova em `app.acessos_negados` (`caminho = /admin`), bandeira sem sessão (pt→en), `profiles.idioma` gravado **com** sessão (REQ-32), `/perfil` com «Guardar alterações» desligado até haver alteração, aviso «Suas alterações foram guardadas.», nome novo na base, e-mail em leitura (`#perfil-email`, nenhum `input[name=email]`), «Sair» com zero cookies de sessão, senha errada com a frase própria, e-mail repetido a pedir a senha com o foco no campo, e `ADMIN_INITIAL_*` a chegar ao painel em esqueleto (REQ-29).
+  - **`/completar-cadastro` (REQ-44/45) não foi exercitado num browser.** Não há credencial Google (REQ-03), por isso uma conta incompleta só nasce pela Admin API (`email_confirm: false` põe `cadastro_completo = false`). A regra continua provada em unit (`cadastro.test.ts`) e a RPC em pgTAP.
+  - **A conta de teste e o seu rasto foram apagados** (`auth.admin.deleteUser` + `delete from app.acessos_negados` das linhas `prova-e2e-%@elus-teste.local`); a base ficou como estava: 1 conta (`admin@gmail.com`), 1 perfil, 0 pedidos, `app.admins` = 1, 0 linhas de auditoria.
+  - **Achado, com origem provada e corrigido — `Date.now()` durante o pré-render.** O `next dev` abortava o pré-render de `/entrar`, `/perfil` e `/admin` com `blocking-prerender-current-time` (Next.js 16.3+ «Instant Navigations»). **Nenhum ficheiro do repositório chama `Date.now()` ou `new Date()` sem argumento**: é o `@supabase/auth-js`, por dentro de `sessaoAtual()`/`perfilAtual()` e das guardas, a ler o relógio do JWT (`expires_at * 1000 - Date.now()`), em código que o `<Suspense>` do grupo `(chrome)` deixava correr durante o pré-render. **Correção:** `await io()` (`next/cache`) na primeira linha de cada componente assíncrono que lê o pedido — as duas secções de `app/(chrome)/layout.tsx`, `app/(chrome)/entrar/page.tsx`, `app/(chrome)/perfil/page.tsx`, `app/admin/page.tsx` e `app/completar-cadastro/page.tsx`. É a receita do guia (`[dynamic] … calling await io() before this read inside a parent <Suspense>`): o documento pré-renderizado deixou de carregar o resultado da sessão do visitante. **Verificado:** os quatro ecrãs abrem com **zero** erros de consola, a prova de browser voltou **15/15** em duas rondas e `npm run check` ficou verde (69 testes).
+  - **Não se acrescentou nenhum spec à suite.** Um teste e2e que cria contas no projeto gerido para correr em cada `npm run e2e` (3 viewports, CI) contradiria o que o `conta.spec.ts` diz: «o que só se prova com uma base a sério … está no relatório da história como **não corrido aqui**». A suite continua sem base.
+  - **Os 48 testes e2e também correram contra o projeto gerido** (2026-12-13, `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000` e um config sem `webServer`, porque o Next.js 16.5 recusa uma segunda instância de `next dev` no mesmo diretório), incluindo limite de pedidos da GoTrue e os `Suspense` obrigatórios: **48/48 verdes**. A base ficou intacta — o e2e não escreve.
+  - **Correções ao que este documento dizia de si mesmo:** o §Matrix Test Audit tinha envelhecido — `rls.test.sql` são **54/54** (os 52 eram anteriores aos dois asserts das portas de serviço) e o REQ-29 constava como «não corrido». Ficou corrigido nos dois pontos.
 
-- E01-REQ-01/02 (conta criada, e-mail usado): RTL (`formulario.test.tsx`) para a mensagem e o foco; o trigger `on_auth_user_created` e o backfill provados em `verificar:migracao` (duas contas de teste, duas linhas em `app.profiles`, nome copiado do metadata).
+## Matrix Test Audit
+**Resultado: passou.** O bloco congelado tem 16 linhas de matriz; todas têm um teste que correu e passou neste ambiente — as que não tocam na base nos degraus (b), as que tocam no degrau (c), contra o projeto gerido (migração + pgTAP dentro de transações com `rollback`) e, desde 2026-12-13, o percurso de browser da história (REQ-01, 02, 05, 08, 09, 28, 29, 30..32, 48..50) contra o projeto gerido.
+
+- E01-REQ-01/02 (conta criada, e-mail usado): RTL (`formulario.test.tsx`) para a mensagem e o foco; o trigger `on_auth_user_created` e o backfill provados em `verificar:migracao` (duas contas de teste, duas linhas em `app.profiles`, nome copiado do metadata); **browser** (2026-12-13): conta criada, perfil completo na base e o e-mail repetido a pedir a senha com o foco no campo.
 - E01-REQ-03 (`/entrar` monta o formulário, Google desabilitado): RTL + e2e.
 - E01-REQ-04 (painel «Esqueci minha senha»): RTL (abre, foca, fecha com Escape).
 - E01-REQ-05..07 (destino guardado, externo descartado, guarda das três rotas): unit (`destino.test.ts`) + e2e (`conta.spec.ts`).
 - E01-REQ-08 (`/entrar` com sessão retoma): unit + e2e.
-- E01-REQ-09 (Sair): `sair.tsx` chama a action; e2e sem sessão prova que o botão não aparece.
-- E01-REQ-25..27 (isolamento A/B/admin): `rls.test.sql` 52/52 — A vê dois pedidos e um perfil, B vê um e um, o admin vê três e a revisão não publicada, e as escritas cruzadas dão `42501`.
-- E01-REQ-28 (`/admin`): e2e da negação sem sessão + pgTAP da RLS de `app.acessos_negados` (admin lê a fila, cliente vê zero).
-- E01-REQ-29 (`npm run seed`): **não corrido** — precisa do service role real do ambiente; a tabela `app.admins` e a política `app.e_admin()` são provadas no pgTAP.
-- E01-REQ-30..32 (língua e cookie): unit (`textos.test.ts`) + e2e (`idioma.spec.ts`).
+- E01-REQ-09 (Sair): `sair.tsx` chama a action; e2e sem sessão prova que o botão não aparece; **browser** (2026-12-13, a única verificação que ainda não corria em nenhum degrau): o clique com sessão ativa devolve a entrada com **zero** cookies `auth-token` e a página da entrada a renderizar.
+- E01-REQ-25..27 (isolamento A/B/admin): `rls.test.sql` (54/54, inclui o fixture A/B/admin e as escritas cruzadas com `42501` — a contagem antiga de 52 era a anterior aos dois asserts das portas de serviço).
+- E01-REQ-28 (`/admin`): e2e da negação sem sessão + pgTAP da RLS de `app.acessos_negados` (admin lê a fila, cliente vê zero); **browser** (2026-12-13): um não-admin abriu `/admin`, foi negado e o servidor escreveu a linha (`caminho = /admin`) pela porta de serviço.
+- E01-REQ-29 (`npm run seed`): **corrido em 2026-12-13** contra o projeto gerido (idempotente; segunda corrida diz «já existe e está ativa») e o admin de `ADMIN_INITIAL_*` entrou e abriu o painel em esqueleto num browser.
+- E01-REQ-30..32 (língua e cookie): unit (`textos.test.ts`) + e2e (`idioma.spec.ts`); **browser** (2026-12-13): a bandeira trocou a entrada para `Your order starts here` e, com sessão, gravou `profiles.idioma = 'en'` (REQ-32).
 - E01-REQ-33/34 (expurgo de 90 dias): `verificar:migracao` — 89 fica, 90 e 91 sem pagamento saem, 91 com pagamento fica.
 - E01-REQ-35 (rasto do expurgo): `verificar:migracao` — os dois e-mails apagados em `app.contas_expurgadas`; e `public.conta_expurgada` é o que `criarConta` consulta.
-- E01-REQ-43..50 (perfil/complemento): RTL da guarda e dos campos + pgTAP das RPCs como `authenticated` (grava, normaliza E.164, recusa nome vazio e telefone inválido, nunca toca no e-mail).
+- E01-REQ-43..50 (perfil/complemento): RTL da guarda e dos campos + pgTAP das RPCs como `authenticated` (grava, normaliza E.164, recusa nome vazio e telefone inválido, nunca toca no e-mail); **browser** (2026-12-13): `/perfil` com «Guardar alterações» desligado até haver alteração, o aviso de gravação e o nome novo na base. `/completar-cadastro` sem credencial Google continua provado só por unit + pgTAP.
 - E01-REQ-54 (comprovante de pedido pago): pgTAP — `insert` em `storage.objects` do pedido pendente passa, o do pedido pago é recusado (`42501`) e o `delete` não tem política.
 
-O que continua por provar é só o que não é teste automatizável aqui: uma sessão real no browser (cookie do Supabase), o `npm run seed` contra o ambiente e o deploy (`db push`), que é o procedimento do dono em `supabase/README.md`.
+O que continua por provar é só o que não é teste automatizável aqui: a recuperação de senha (OQ-2, não existe provedor de e-mail), o botão Google (REQ-03, desabilitado de propósito) e o deploy contínuo — os passos do dono estão em `supabase/README.md`. O `npm run seed` correu em 2026-12-13 (idempotente) e um percurso de browser completo contra o projeto gerido à mesma data (Change Log, sétima passagem).
 
 ## Review Triage Log
 
@@ -250,16 +261,16 @@ Lente corrida: `quick` (`lenses_ran: [quick]`), 2026-12-13. Cada achado recebeu 
 | (b) Ecrãs | `npm run e2e` | **verde**: **48 testes** (3 viewports): entrada, chrome, língua, montra, guarda das três rotas e aviso da negação |
 | (c) Base a sério | `npm run test:sql` | **verde**: **54/54** asserts pgTAP (isolamento A/B/admin, REQ-54 no `storage.objects`, RPCs como `authenticated`, portas de serviço fechadas ao `anon` e ao `authenticated`) |
 | (c) Publicação | `supabase db push` + `npm run seed` | **feito** (2026-12-13) pela *session pooler*: 3 migrações no histórico, 15 tabelas e a vista `pedido_itens_prazo` em `app`, catálogo 11+8, 2 jobs de `pg_cron`, admin semeado (`app.admins` = 1) e `seed` idempotente |
-| (c) Sessão real | criar conta, entrar, sair, completar cadastro, gravar perfil, abrir `/admin` como admin | **não corrido** — precisa de um browser com a sessão do Supabase |
+| (c) Sessão real | criar conta, entrar, sair, gravar perfil, `/admin` negado e registado, admin no painel | **verde** (2026-12-13): **15/15 passos** num Chrome real por CDP, `npm run dev` na porta 3000 contra o projeto gerido — conta de teste e rasto apagados no fim |
 
 `supabase db reset` é **impossível aqui** (sem Docker). Os dois comandos de base aplicam as migrações numa transação e desfazem tudo (`verificar:migracao` sempre; `test:sql` à volta da suíte), por isso os dados de teste nunca persistem. O `db push` já foi corrido (2026-12-13), sem credenciais no repositório: a ligação usou a *session pooler* e o `SUPABASE_DB_URL` do `.env.local`.
 
 **Por ecrã — o que os testes aqui provam e o que não provam:**
-- `/entrar` — provado sem base: campos, máscara, `autocomplete`, Google desabilitado, destino, chrome, língua, tema. **Não provado**: criar conta e entrar a sério num browser.
-- `/completar-cadastro` — provado sem sessão: a guarda manda à entrada (sem `?destino`); provado por pgTAP que `public.perfil_completar` grava como `authenticated`. **Não provado**: o perfil real de um utilizador Google no browser.
-- `/perfil` — provado sem sessão: a guarda manda à entrada com `?destino=/perfil`; provado por pgTAP que `public.perfil_atualizar` grava só na linha da sessão e nunca toca no e-mail. **Não provado**: o aviso de 4 s num browser com sessão.
-- `/admin` — provado sem sessão: a guarda manda à entrada com `?destino=/admin`; a entrada mostra o aviso da negação em `?negado=1`; a porta `acesso_negado_registar` foi exercida contra o projeto gerido (service role escreve, `anon` leva `42501`). **Não provado**: a linha escrita pelo servidor no fluxo real de um não-admin, num browser.
+- `/entrar` — provado sem base: campos, máscara, `autocomplete`, Google desabilitado, destino, chrome, língua, tema. **Provado num browser** (2026-12-13): criar conta, senha errada, e-mail repetido com foco na senha e entrar.
+- `/completar-cadastro` — provado sem sessão: a guarda manda à entrada (sem `?destino`); provado por pgTAP que `public.perfil_completar` grava como `authenticated`. **Não provado**: o perfil real de um utilizador Google no browser (sem credencial Google, REQ-03).
+- `/perfil` — provado sem sessão: a guarda manda à entrada com `?destino=/perfil`; provado por pgTAP que `public.perfil_atualizar` grava só na linha da sessão e nunca toca no e-mail. **Provado num browser** (2026-12-13): o botão desligado até haver alteração, o aviso de gravação e o nome novo na base.
+- `/admin` — provado sem sessão: a guarda manda à entrada com `?destino=/admin`; a entrada mostra o aviso da negação em `?negado=1`; a porta `acesso_negado_registar` foi exercida contra o projeto gerido (service role escreve, `anon` leva `42501`). **Provado num browser** (2026-12-13): o fluxo real de um não-admin escreveu a linha em `app.acessos_negados`, e o admin semeado abriu o painel.
 
-**Páginas que não podem renderizar aqui com dados:** `/perfil`, `/completar-cadastro`, `/admin` (existem e a base está publicada; falta uma sessão de browser) e `/pedido/{id}` (S2, não existe).
+**Páginas que não podem renderizar aqui com dados:** `/pedido/{id}` (S2, não existe). As outras três renderizam e foram exercitadas num browser com sessão a 2026-12-13.
 
 **Manual:** `01b-e01-entrada-form.png` a 1440/390 — coluna de 720 px, um vermelho, erro sob o campo.

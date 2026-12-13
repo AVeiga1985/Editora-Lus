@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { guardaDoPainel } from "@/lib/auth/painel";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
  * papel nunca vê nem o placeholder.
  *
  * A coluna é uma secção em `<Suspense>` pela mesma razão que as outras: a
- * língua só existe no pedido.
+ * língua só existe no pedido, e o `await io()` marca o começo do pedido.
  */
 export default function PaginaDoPainel() {
   return (
@@ -31,6 +32,7 @@ export default function PaginaDoPainel() {
 }
 
 async function PainelDoPedido() {
+  await io();
   const { perfil } = await guardaDoPainel("/admin");
   return <PortaDoPainel chaves={chavesDoEcra(perfil.idioma, CHAVES_DO_PAINEL)} />;
 }

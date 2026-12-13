@@ -9,7 +9,7 @@ import { sairDaConta } from "@/actions/entrada";
  *
  * A sessão termina no servidor, pela Server Action `sairDaConta()`, que apaga
  * os cookies e redireciona para `/entrar`. Não se cria aqui um cliente
- * Supabase: um módulo de cliente não vê `SUPABASE_URL`/`SUPABASE_ANON_KEY`
+ * Supabase: um módulo de cliente não vê `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY`
  * (não são `NEXT_PUBLIC_`), e a leitura rebentava antes do `signOut()`.
  */
 export default function SairDoChrome({ rotulo }: { rotulo: string }) {

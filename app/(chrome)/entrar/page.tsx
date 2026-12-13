@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 
 import FormularioDeEntrada from "@/components/entrada/formulario";
@@ -48,6 +49,7 @@ type Consulta = {
 const VAZIA: Consulta = { destino: "", sessao: null, negacao: null };
 
 async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametros> }) {
+  await io();
   const parametros = await searchParams;
   const bruto = parametros.destino;
   const destino = destinoValido(typeof bruto === "string" ? bruto : null) ?? "";
