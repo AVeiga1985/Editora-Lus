@@ -17,11 +17,16 @@ begin;
 --   admin      (auth.uid() = ⬦f1, com linha ativa em app.admins)
 -- O papel Postgres é o de `authenticated` em todas — é isso que prova a RLS:
 -- as GRANTs são de `authenticated`, a diferença entre ver e não ver é a política.
+--
+-- As secções 6 e 7 (S2 — a composição e o Pix) provam as RPCs do pedido: o
+-- segundo pendente recusado (REQ-19), o cancelamento antes/depois do pagamento
+-- (AD-20), o pacote somado uma vez (REQ-23), o total relido no servidor (AD-19)
+-- e o isolamento entre clientes (INV-1).
 -- =============================================================================
 
 create extension if not exists pgtap;
 
-select plan(54);
+select plan(117);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -63,6 +68,35 @@ on conflict (id) do nothing;
 insert into app.revisoes (pedido_id, cliente_id, nota, comentario)
 values ('10000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a1', 5, 'Revisão do cliente A')
 on conflict (pedido_id) do nothing;
+
+-- O cliente A é o das secções 2 e 6, e a secção 6 cria pedidos. Os totais que
+-- as secções anteriores comparam ficam em GUCs de sessão, medidos aqui, para a
+-- suíte não ficar presa a números que a composição passa a mudar — e para não
+-- depender do que já está no banco (um rasto de acesso negado, por exemplo).
+-- O `set_config` devolve o valor que gravou, e o runner conta cada linha de
+-- resultado: os quatro vão por um `do`, que não devolve linha nenhuma.
+do $$
+begin
+  perform set_config('testes.pedidos_a', (
+    select count(*)::text from app.pedidos where cliente_id = '00000000-0000-4000-8000-0000000000a1'
+  ), true);
+  perform set_config('testes.itens_a', (
+    select count(*)::text from app.pedido_itens i
+      join app.pedidos p on p.id = i.pedido_id
+     where p.cliente_id = '00000000-0000-4000-8000-0000000000a1'
+  ), true);
+  perform set_config('testes.acessos_negados', (
+    select count(*)::text from app.acessos_negados
+  ), true);
+
+  -- O preço da criação do livro, como a composição o expõe: vai para um GUC de
+  -- sessão porque o `authenticated` que corre as provas não lê
+  -- `app.configuracao` — `public.preco_centavos` é o caminho, e é o mesmo que a
+  -- página usa. A chamada é do dono da ligação, antes de trocar de papel.
+  perform set_config('testes.base', (select public.preco_centavos()::text), true);
+
+end;
+$$;
 
 -- -----------------------------------------------------------------------------
 -- 1. O papel anónimo (AD-19, AD-22)
@@ -147,7 +181,7 @@ select is(
 -- do cliente B.
 select is(
   (select count(*)::int from public.pedidos),
-  2,
+  current_setting('testes.pedidos_a')::int,
   'cliente A vê os seus dois pedidos'
 );
 
@@ -165,7 +199,7 @@ select is(
 
 select is(
   (select count(*)::int from public.pedido_itens),
-  1,
+  current_setting('testes.itens_a')::int,
   'cliente A vê um item: o do seu pedido'
 );
 
@@ -192,6 +226,9 @@ select is(
 
 -- A GRANT existe (o admin tem de conseguir ler a fila), mas a única política da
 -- tabela é `app.e_admin()`: o cliente recebe zero linhas, não um erro.
+-- A GRANT existe (o admin tem de conseguir ler a fila), mas a única política da
+-- tabela é `app.e_admin()`: o cliente recebe zero linhas, não um erro — e o
+-- número não é o da tabela, é zero.
 select is(
   (select count(*)::int from app.acessos_negados),
   0,
@@ -369,8 +406,8 @@ select is(
 
 select is(
   (select count(*)::int from app.acessos_negados),
-  0,
-  'o admin lê app.acessos_negados (vazia nesta transação)'
+  current_setting('testes.acessos_negados')::int,
+  'o admin lê app.acessos_negados (nada é escrito nesta transação)'
 );
 
 select throws_ok(
@@ -489,6 +526,683 @@ select is(
   (select app.e_admin()),
   false,
   'o cliente B não herda a autoridade do admin'
+);
+
+-- -----------------------------------------------------------------------------
+-- 6. RPCs do pedido (S2 — a composição e o Pix, REQ-13..23, 51/52)
+-- -----------------------------------------------------------------------------
+-- O fixture deixa o cliente A com os pedidos `…a1` (concluído e pago) e `…a3`
+-- (pendente); B com o `…a2` pendente. Tudo o que aqui se cria é desfeito no
+-- `rollback` do fim, como o resto.
+--
+-- O estado depois de cada RPC é lido pelo JSON que a RPC devolve: o cliente
+-- tem GRANT de `select` em `app.pedidos`, mas a ficha de `pedido_resumo` é a
+-- forma que a página `/pedido/{id}` vê, e é essa que se prova aqui.
+--
+-- A secção 2 deixou privilégios de administração dentro da própria secção:
+-- volta-se ao papel de dono e ao `authenticated` limpo para que as provas do
+-- anónimo abaixo sejam mesmo do anónimo (`set local role anon` não tira o que
+-- já foi posto por cima).
+reset role;
+set local role anon;
+
+select throws_ok(
+  'select public.pedido_simular(true, ''{}''::uuid[])',
+  '42501',
+  null,
+  'anon não executa public.pedido_simular (a composição exige sessão)'
+);
+
+select throws_ok(
+  'select public.pedido_criar(true, ''{}''::uuid[], null)',
+  '42501',
+  null,
+  'anon não executa public.pedido_criar'
+);
+
+select throws_ok(
+  'select public.pedido_cancelar(gen_random_uuid())',
+  '42501',
+  null,
+  'anon não executa public.pedido_cancelar'
+);
+
+select throws_ok(
+  'select public.pedido_avisar_pagamento(gen_random_uuid())',
+  '42501',
+  null,
+  'anon não executa public.pedido_avisar_pagamento'
+);
+
+select throws_ok(
+  'select public.configuracao_semear(1, ''x'', ''y'', ''z'')',
+  '42501',
+  null,
+  'anon não alcança a porta de serviço configuracao_semear'
+);
+
+reset role;
+set local role authenticated;
+
+-- B tenta cancelar o pedido pendente de A. A RPC distingue "não é seu" de
+-- "não existe" no código; para o cliente, nada muda.
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a2","role":"authenticated"}';
+
+select is(
+  (public.pedido_cancelar('10000000-0000-4000-8000-0000000000a3') ->> 'codigo'),
+  'sem_permissao',
+  'o cliente B não cancela o pedido do cliente A (INV-1)'
+);
+
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
+
+select is(
+  (public.pedido_resumo('10000000-0000-4000-8000-0000000000a3') ->> 'estado'),
+  'pendente',
+  'o pedido do cliente A ficou pendente depois da tentativa do B'
+);
+
+-- A composição: a base configurada e os dois serviços somam no servidor, com
+-- os preços relidos do catálogo (AD-6, AD-19). O serviço da consulta (cujo
+-- preço não está no catálogo) entra como controlo negativo na prova seguinte.
+select is(
+  (
+    public.pedido_simular(
+      true,
+      array[
+        (select id from public.servicos where nome_chave = 'design_capa_contracapa'),
+        (select id from public.servicos where nome_chave = 'isbn')
+      ]
+    ) ->> 'total_centavos'
+  )::int,
+  (select sum(valor_centavos)::int from public.servicos
+    where nome_chave in ('design_capa_contracapa', 'isbn'))
+    + current_setting('testes.base')::int,
+  'public.pedido_simular soma a base configurada e os dois serviços'
+);
+
+select is(
+  (
+    public.pedido_simular(
+      false,
+      array[(select id from public.servicos where secao = 'consulta' order by ordem limit 1)]
+    ) ->> 'total_centavos'
+  )::int,
+  0,
+  'um serviço da consulta não entra no total (REQ-14)'
+);
+
+select is(
+  (
+    public.pedido_simular(
+      true,
+      array[
+        (select id from public.servicos where nome_chave = 'pacote_publicacao_tres_plataformas'),
+        (select id from public.servicos where nome_chave = 'publicacao_amazon')
+      ]
+    ) ->> 'total_centavos'
+  )::int,
+  (select valor_centavos from public.servicos where nome_chave = 'pacote_publicacao_tres_plataformas')
+    + current_setting('testes.base')::int,
+  'o pacote soma uma linha e não o serviço que ele agrupa (REQ-23)'
+);
+
+select is(
+  (public.pedido_resumo('10000000-0000-4000-8000-0000000000a3') ->> 'estado'),
+  'pendente',
+  'simular não muda o estado do pedido pendente (REQ-11)'
+);
+
+-- A criação: A já tem um pendente, por isso a segunda não nasce.
+select is(
+  (
+    public.pedido_criar(
+      true,
+      array[(select id from public.servicos where nome_chave = 'isbn')],
+      null
+    ) ->> 'codigo'
+  ),
+  'pedido_pendente_existente',
+  'o cliente com um pedido pendente não cria outro (REQ-19)'
+);
+
+select is(
+  (
+    public.pedido_criar(true, array[(select id from public.servicos where nome_chave = 'isbn')], null)
+      -> 'pedido' ->> 'id'
+  ),
+  '10000000-0000-4000-8000-0000000000a3',
+  'a recusa traz a ficha do pedido pendente que já existia (decisão 2)'
+);
+
+-- O cancelamento (REQ-21) e a recusa depois do pagamento (REQ-22, AD-20).
+select is(
+  (public.pedido_cancelar('10000000-0000-4000-8000-0000000000a1') ->> 'codigo'),
+  'pedido_pagamento_confirmado',
+  'o pedido com pagamento confirmado não se cancela (REQ-22)'
+);
+
+select is(
+  (public.pedido_cancelar('10000000-0000-4000-8000-0000000000a3') ->> 'codigo'),
+  'pedido_cancelado',
+  'o dono cancela o pedido antes do pagamento (REQ-21)'
+);
+
+select is(
+  jsonb_array_length(public.pedido_resumo('10000000-0000-4000-8000-0000000000a3') -> 'itens'),
+  0,
+  'o pedido cancelado mantém a sua ficha (sem itens, neste fixture)'
+);
+
+select is(
+  (public.pedido_cancelar('10000000-0000-4000-8000-0000000000a3') ->> 'codigo'),
+  'pedido_ja_cancelado',
+  'cancelar duas vezes é recusado'
+);
+
+select is(
+  (public.pedido_avisar_pagamento('10000000-0000-4000-8000-0000000000a3') ->> 'codigo'),
+  'pedido_ja_cancelado',
+  'um pedido cancelado não aceita aviso de pagamento'
+);
+
+-- Depois do cancelamento A já não tem pendente: a composição seguinte nasce,
+-- com o total relido do catálogo e não o que o browser mandou (AD-6, AD-19).
+select is(
+  (public.pedido_criar(false, '{}'::uuid[], null) ->> 'codigo'),
+  'total_vazio',
+  'sem base e sem serviço não há pedido (REQ-13)'
+);
+
+select ok(
+  public.preco_centavos() > 0,
+  'authenticated lê public.preco_centavos() sem erro de permissão'
+);
+
+-- servico_indisponivel: serviço de consulta com p_inclui_criacao = true e false (REQ-15)
+select is(
+  (public.pedido_criar(
+    true,
+    array[
+      (select id from public.servicos where nome_chave = 'isbn'),
+      (select id from app.servicos where secao = 'consulta' limit 1)
+    ],
+    null
+  ) ->> 'codigo'),
+  'servico_indisponivel',
+  'pedido_criar recusa serviço de consulta com servico_indisponivel (REQ-15)'
+);
+
+select is(
+  (public.pedido_criar(
+    true,
+    array[
+      (select id from public.servicos where nome_chave = 'isbn'),
+      (select id from app.servicos where secao = 'consulta' limit 1)
+    ],
+    null
+  ) ->> 'total_centavos')::int,
+  (select valor_centavos from public.servicos where nome_chave = 'isbn')
+    + current_setting('testes.base')::int,
+  'servico_indisponivel recalcula total com base quando p_inclui_criacao = true (REQ-15)'
+);
+
+select is(
+  (public.pedido_criar(
+    false,
+    array[
+      (select id from public.servicos where nome_chave = 'isbn'),
+      (select id from app.servicos where secao = 'consulta' limit 1)
+    ],
+    null
+  ) ->> 'total_centavos')::int,
+  (select valor_centavos from public.servicos where nome_chave = 'isbn'),
+  'servico_indisponivel não soma base quando p_inclui_criacao = false (REQ-15)'
+);
+
+select is(
+  (public.pedido_criar(
+    false,
+    array[
+      (select id from public.servicos where nome_chave = 'isbn'),
+      (select id from app.servicos where secao = 'consulta' limit 1)
+    ],
+    null
+  ) ->> 'nome_chave'),
+  (select nome_chave from app.servicos where secao = 'consulta' limit 1),
+  'servico_indisponivel devolve nome_chave do serviço indisponível (REQ-15)'
+);
+
+-- O id do pedido novo fica num GUC: `public.pedidos` é do cliente, mas é a
+-- ficha devolvida por `pedido_criar` que a página usa. As secções seguintes
+-- usam o mesmo GUC. (O `set_config` devolve o valor que gravou, e o runner
+-- conta cada linha de resultado: a chamada passa por um `do`, que não devolve
+-- linha nenhuma.)
+do $$
+declare
+  v_resp jsonb;
+begin
+  v_resp := public.pedido_criar(
+    true,
+    array[
+      (select id from public.servicos where nome_chave = 'design_capa_contracapa'),
+      (select id from public.servicos where nome_chave = 'isbn')
+    ],
+    100
+  );
+  perform set_config('testes.pedido_novo', v_resp -> 'pedido' ->> 'id', true);
+  perform set_config('testes.pedido_divergente', (v_resp ->> 'divergente'), true);
+end;
+$$;
+
+select is(
+  current_setting('testes.pedido_divergente')::boolean,
+  true,
+  'pedido_criar sinaliza divergente = true quando total previsto difere (REQ-18)'
+);
+
+select is(
+  (public.pedido_resumo(current_setting('testes.pedido_novo')::uuid) ->> 'valor_total_centavos')::int,
+  (select valor_centavos from public.servicos where nome_chave = 'design_capa_contracapa')
+    + (select valor_centavos from public.servicos where nome_chave = 'isbn')
+    + current_setting('testes.base')::int,
+  'public.pedido_criar grava o total relido, não o do browser (REQ-16)'
+);
+
+select is(
+  jsonb_array_length(public.pedido_resumo(current_setting('testes.pedido_novo')::uuid) -> 'itens'),
+  2,
+  'o pedido novo traz a ficha com os itens escolhidos'
+);
+
+select is(
+  (public.pedido_criar(true, '{}'::uuid[], null) ->> 'codigo'),
+  'pedido_pendente_existente',
+  'o pedido recém-criado trava um segundo pendente do mesmo cliente (REQ-19)'
+);
+
+select is(
+  (
+    public.pedido_criar(true, '{}'::uuid[], null) -> 'pedido' ->> 'id'
+  ),
+  current_setting('testes.pedido_novo'),
+  'a recusa traz a ficha do pedido pendente, com o id'
+);
+
+select is(
+  (
+    public.pedido_criar(true, array[gen_random_uuid()], null) ->> 'codigo'
+  ),
+  'pedido_pendente_existente',
+  'com um pendente vivo, o segundo pedido é recusado antes de olhar os serviços (REQ-19)'
+);
+
+-- O comprovante: o dono anexa o do pedido que acabou de pedir mais um serviço
+-- (sem pagamento confirmado). O bloqueio depois do pagamento e o isolamento de
+-- leitura são as provas da secção 2.
+select lives_ok(
+  format(
+    'insert into storage.objects (bucket_id, name, metadata) values (%L, %L, %L)',
+    'comprovantes',
+    format(
+      '%s/%s/comprovante-s2.pdf',
+      '00000000-0000-4000-8000-0000000000a1',
+      current_setting('testes.pedido_novo')::uuid
+    ),
+    -- O tamanho é o da Storage: é ele que a porta copia para `arquivos`.
+    jsonb_build_object('size', 2048)::text
+  ),
+  'o dono anexa o comprovante do seu pedido pendente'
+);
+
+select is(
+  (
+    select count(*)::int
+      from storage.objects
+     where bucket_id = 'comprovantes'
+       and name = format(
+         '%s/%s/comprovante-s2.pdf',
+         '00000000-0000-4000-8000-0000000000a1',
+         current_setting('testes.pedido_novo')::uuid
+       )
+  ),
+  1,
+  'o dono lê o próprio comprovante em storage.objects (REQ-51, INV-1)'
+);
+
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a2","role":"authenticated"}';
+
+select is(
+  (
+    select count(*)::int
+      from storage.objects
+     where bucket_id = 'comprovantes'
+       and name = format(
+         '%s/%s/comprovante-s2.pdf',
+         '00000000-0000-4000-8000-0000000000a1',
+         current_setting('testes.pedido_novo')::uuid
+       )
+  ),
+  0,
+  'o cliente B não lê o comprovante de A em storage.objects (INV-3)'
+);
+
+select is(
+  (public.pedido_avisar_pagamento('10000000-0000-4000-8000-0000000000a3') ->> 'codigo'),
+  'pedido_ausente',
+  'o cliente B não avisa o pagamento do pedido de A (INV-1)'
+);
+
+select is(
+  (public.pedido_resumo(current_setting('testes.pedido_novo')::uuid)::text),
+  null,
+  'o cliente B não lê a ficha do pedido de A (notFound em /pedido/{id})'
+);
+
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
+
+select is(
+  (
+    public.pedido_avisar_pagamento(current_setting('testes.pedido_novo')::uuid) -> 'pedido' ->> 'estado'
+  ),
+  'em_analise',
+  'o aviso do dono passa o pedido a em_analise (REQ-20)'
+);
+
+-- Cancelamento preserva itens e valor_total_centavos (REQ-21)
+do $$
+declare
+  v_id uuid;
+begin
+  v_id := public.pedido_criar(
+    true,
+    array[(select id from public.servicos where nome_chave = 'isbn')],
+    null
+  ) -> 'pedido' ->> 'id';
+  perform set_config('testes.pedido_cancelado_com_itens', v_id::text, true);
+  perform public.pedido_cancelar(v_id);
+end;
+$$;
+
+select is(
+  jsonb_array_length(public.pedido_resumo(current_setting('testes.pedido_cancelado_com_itens')::uuid) -> 'itens'),
+  1,
+  'pedido_cancelar mantém os itens em pedido_itens (REQ-21)'
+);
+
+select is(
+  (public.pedido_resumo(current_setting('testes.pedido_cancelado_com_itens')::uuid) ->> 'valor_total_centavos')::int,
+  (select valor_centavos from public.servicos where nome_chave = 'isbn')
+    + current_setting('testes.base')::int,
+  'pedido_cancelar mantém valor_total_centavos congelado (REQ-21)'
+);
+
+select is(
+  (
+    public.pedido_avisar_pagamento(current_setting('testes.pedido_novo')::uuid) ->> 'codigo'
+  ),
+  'pedido_aviso_repetido',
+  'avisar outra vez não duplica o evento e diz que já estava (REQ-52)'
+);
+
+-- -----------------------------------------------------------------------------
+-- 7. As portas do Pix e do comprovante (decisão 1, REQ-17, REQ-51..54)
+-- -----------------------------------------------------------------------------
+-- Estas três funções são `security definer` e só a service role as executa: a
+-- chave que recebe o dinheiro e a linha em `app.arquivos` nunca são alcançadas
+-- pelo browser. Prova-se aqui que o cliente **não** as executa e que o servidor
+-- tem um caminho que recusa o que não devia entrar.
+select throws_ok(
+  'select public.configuracao_pix()',
+  '42501',
+  null,
+  'authenticated não lê a chave Pix (a chave nunca vai ao browser)'
+);
+
+select throws_ok(
+  'select public.pedido_pix_gravar(gen_random_uuid(), ''000201'')',
+  '42501',
+  null,
+  'authenticated não grava o BR Code do pedido'
+);
+
+select throws_ok(
+  'select public.arquivos_registar(gen_random_uuid(), ''x'', ''pdf'', 1024, null)',
+  '42501',
+  null,
+  'authenticated não registra um comprovante (a linha é escrita pela service role)'
+);
+
+reset role;
+-- A semente do Pix: sem ela não há chave para montar um BR Code. A porta é a
+-- que o `npm run seed` usa, e o `ja_semeada` do fim prova que não reescreve.
+select is(
+  public.configuracao_semear(
+    current_setting('testes.base')::int, '18996289263', 'EDITORA LUS', 'BRADESCO'
+  ),
+  'ok',
+  'o servidor semeia a chave Pix pela porta de serviço (decisão 1)'
+);
+
+select is(
+  public.configuracao_semear(1, '00000000000', 'OUTRO', 'OUTRO BANCO'),
+  'ja_semeada',
+  'semear outra vez não reescreve a chave já gravada (decisão 1)'
+);
+
+-- Uma linha com a chave e sem o nome não está semeada: um BR Code sem
+-- favorecido é um Pix que ninguém sabe a quem pagar. A porta preenche o que
+-- falta em vez de dizer que está tudo.
+update app.configuracao set pix_nome = null where id;
+select is(
+  public.configuracao_semear(1, '00000000000', 'EDITORA LUS', 'OUTRO BANCO'),
+  'ok',
+  'uma configuração pela metade é completada, não dada por semeada'
+);
+select is(
+  (public.configuracao_pix() ->> 'pix_nome'),
+  'EDITORA LUS',
+  'o favorecido que faltava ficou gravado, e a chave não mudou'
+);
+
+-- Do lado do servidor: a configuração do Pix dá a chave e o favorecido, e nada
+-- mais (nem o preço, nem o banco).
+select is(
+  (public.configuracao_pix() - 'pix_chave' - 'pix_nome'),
+  '{}'::jsonb,
+  'public.configuracao_pix devolve só a chave e o favorecido'
+);
+
+select is(
+  (public.configuracao_pix() ->> 'pix_chave'),
+  '18996289263',
+  'a chave que ficou gravada é a primeira que se semeou'
+);
+
+-- Um BR Code cujo campo 54 (o valor) não é o total gravado não entra (REQ-17):
+-- a porta lê o valor do próprio código e compara-o com a coluna congelada,
+-- nunca com o que o cliente disse.
+select is(
+  public.pedido_pix_gravar(
+    current_setting('testes.pedido_novo')::uuid,
+    '00020126330014BR.GOV.BCB.PIX0111189962892635204000053039865406147.905802BR62070503***630485E9'
+  ),
+  'dados_invalidos',
+  'um Pix de outro valor não é gravado no pedido (REQ-17)'
+);
+
+-- Um código truncado no meio de um campo também não entra: a porta lê a
+-- estrutura (campo, tamanho, valor), não procura o valor por substring.
+select is(
+  public.pedido_pix_gravar(
+    current_setting('testes.pedido_novo')::uuid,
+    '00020126330014BR.GOV.BCB.PIX0111189962892635204000053039865406341.90'
+  ),
+  'dados_invalidos',
+  'um Pix truncado não é gravado (o CRC e os campos têm de fechar)'
+);
+
+select is(
+  public.pedido_pix_gravar(
+    current_setting('testes.pedido_novo')::uuid,
+    '00020126330014BR.GOV.BCB.PIX0111189962892635204000053039865406341.905802BR62070503***630422BC'
+  ),
+  'ok',
+  'o Pix do total gravado é aceite'
+);
+
+select is(
+  public.pedido_pix_gravar(
+    current_setting('testes.pedido_novo')::uuid,
+    '00020126330014BR.GOV.BCB.PIX0111189962892635204000053039865406341.905802BR62070503***630422BC'
+  ),
+  'ja_gravado',
+  'o BR Code só é escrito uma vez (decisão 1)'
+);
+
+select isnt(
+  (select pix_codigo from app.pedidos where id = current_setting('testes.pedido_novo')::uuid),
+  null,
+  'o código do Pix ficou gravado no pedido'
+);
+
+-- O comprovante: só entra um objeto que existe mesmo no bucket e no prefixo do
+-- dono; um caminho que não existe não se registra, e o mesmo objeto não se
+-- registra duas vezes. O objeto `comprovante-s2.pdf` foi enviado pelo cliente A
+-- na secção 6, pelo caminho que a política do bucket permite.
+select is(
+  (
+    public.arquivos_registar(
+      current_setting('testes.pedido_novo')::uuid,
+      format('%s/%s/comprovante/inexistente.pdf', '00000000-0000-4000-8000-0000000000a1', current_setting('testes.pedido_novo')),
+      'pdf',
+      2048,
+      'recibo.pdf'
+    )
+  ),
+  'objeto_ausente',
+  'um comprovante que não foi enviado ao bucket não entra em app.arquivos (REQ-51)'
+);
+
+select is(
+  (
+    public.arquivos_registar(
+      current_setting('testes.pedido_novo')::uuid,
+      format('%s/%s/comprovante-s2.pdf', '00000000-0000-4000-8000-0000000000a1', current_setting('testes.pedido_novo')),
+      'pdf',
+      2048,
+      'recibo.pdf'
+    )
+  ),
+  'ok',
+  'o comprovante enviado é registado em app.arquivos'
+);
+
+select is(
+  (
+    public.arquivos_registar(
+      current_setting('testes.pedido_novo')::uuid,
+      format('%s/%s/comprovante-s2.pdf', '00000000-0000-4000-8000-0000000000a1', current_setting('testes.pedido_novo')),
+      'pdf',
+      2048,
+      'recibo.pdf'
+    )
+  ),
+  'ja_registado',
+  'o mesmo comprovante não é registado duas vezes'
+);
+
+select is(
+  (
+    select count(*)::int from app.arquivos
+     where pedido_id = current_setting('testes.pedido_novo')::uuid and tipo = 'comprovante'
+  ),
+  1,
+  'o pedido ficou com uma linha de comprovante, não com duas'
+);
+
+-- O comprovante que a porta acabou de registar usa o nome do objeto na Storage
+-- e o tamanho do objeto — não o nome do ficheiro nem o tamanho que o browser
+-- disse. O que se lê vai para GUCs de sessão dentro de um `do` (que não devolve
+-- linha): um `is` cujo `want` venha de uma query sem linhas fica sem
+-- resultado, e a verificação seguinte rebenta.
+do $$
+begin
+  perform set_config('testes.comprovante_s2', coalesce((
+    select o.name from storage.objects o
+     where o.bucket_id = 'comprovantes'
+       and o.name like format('%s/%s/%%', '00000000-0000-4000-8000-0000000000a1', current_setting('testes.pedido_novo'))
+  ), 'ausente'), true);
+  perform set_config('testes.comprovante_s2_bytes', coalesce((
+    select (o.metadata ->> 'size')
+      from storage.objects o
+     where o.bucket_id = 'comprovantes'
+       and o.name like format('%s/%s/%%', '00000000-0000-4000-8000-0000000000a1', current_setting('testes.pedido_novo'))
+  ), 'ausente'), true);
+  perform set_config('testes.arquivo_nome', coalesce((
+    select a.nome_storage from app.arquivos a
+     where a.pedido_id = current_setting('testes.pedido_novo')::uuid and a.tipo = 'comprovante'
+  ), 'ausente'), true);
+  perform set_config('testes.arquivo_bytes', coalesce((
+    select a.tamanho_bytes::text from app.arquivos a
+     where a.pedido_id = current_setting('testes.pedido_novo')::uuid and a.tipo = 'comprovante'
+  ), 'ausente'), true);
+end;
+$$;
+
+select isnt(
+  current_setting('testes.comprovante_s2'),
+  'ausente',
+  'a Storage tem o objeto do comprovante que a porta registou'
+);
+
+select is(
+  current_setting('testes.arquivo_nome'),
+  current_setting('testes.comprovante_s2'),
+  'nome_storage casa com storage.objects.name, como a política do comprovante espera'
+);
+
+select isnt(
+  current_setting('testes.arquivo_bytes'),
+  'ausente',
+  'a linha do comprovante ficou com tamanho'
+);
+
+select is(
+  current_setting('testes.arquivo_bytes'),
+  current_setting('testes.comprovante_s2_bytes'),
+  'o tamanho gravado é o do objeto no bucket, não o que o browser disse'
+);
+
+-- Um comprovante da pasta do pedido pendente não entra no `…a1`, que já tem o
+-- pagamento confirmado: o pagamento confirmado é recusado antes do caminho
+-- (REQ-54, AD-20).
+select is(
+  (
+    public.arquivos_registar(
+      '10000000-0000-4000-8000-0000000000a1',
+      format('%s/%s/comprovante-s2.pdf', '00000000-0000-4000-8000-0000000000a1', current_setting('testes.pedido_novo')),
+      'pdf',
+      2048,
+      'recibo.pdf'
+    )
+  ),
+  'pedido_pagamento_confirmado',
+  'um comprovante da pasta de outro pedido não entra neste (REQ-54)'
+);
+
+select is(
+  (
+    public.arquivos_registar(
+      current_setting('testes.pedido_novo')::uuid,
+      format('%s/%s/comprovante-s2.pdf', '00000000-0000-4000-8000-0000000000a1', current_setting('testes.pedido_novo')),
+      'docx',
+      2048,
+      null
+    )
+  ),
+  'dados_invalidos',
+  'um formato fora de PDF/JPG/PNG é recusado antes de gravar (REQ-53)'
 );
 
 reset role;

@@ -415,6 +415,262 @@
     background: var(--rule);
   }
 
+  /*
+   * compor (EXPERIENCE §`compor`): um fieldset de linhas de ficha, sem cartão
+   * nem sombra. Cada serviço é um `<label>` com alvo de 44px; o preço fica em
+   * mono tabular à direita para os números alinharem em coluna.
+   */
+  .m-servico {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+    cursor: pointer;
+  }
+
+  .m-servico:last-of-type {
+    border-bottom: 0;
+  }
+
+  .m-servico__caixa {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 3px;
+    accent-color: var(--signal);
+  }
+
+  .m-servico__texto {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .m-servico__nome {
+    color: var(--ink);
+    line-height: 1.35;
+  }
+
+  .m-servico:has(.m-servico__caixa:checked) .m-servico__nome {
+    font-weight: 500;
+  }
+
+  .m-servico__desc {
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .m-servico__preco {
+    flex: none;
+    font-family: var(--font-sys);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    padding-top: 2px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .m-servico--base {
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .m-servico:focus-within {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  /* O grupo do catálogo: rótulo mono discreto antes das linhas. */
+  .m-grupo__rotulo {
+    margin-top: 20px;
+    margin-bottom: 2px;
+  }
+
+  /*
+   * total-parcial: filete de 2px acima, valor em Fraunces com `tabular-nums` e
+   * selo mono à direita. O número troca uma vez por resposta, sem animação.
+   */
+  .m-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 2px solid var(--ink);
+  }
+
+  .m-total__valor {
+    font-family: var(--font-voice);
+    font-size: 28px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .m-total__selo {
+    font-family: var(--font-sys);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .m-total__nota {
+    flex-basis: 100%;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+
+  /* A ponte para a consulta: uma faixa, não um serviço. */
+  .m-ponte {
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+  }
+
+  /*
+   * ficha do pedido (EXPERIENCE §`pedido-new`): as linhas congeladas do que se
+   * comprou, sem affordance de edição.
+   */
+  .m-ficha {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 18px 0;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .m-ficha__linha {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+  }
+
+  .m-ficha__valor {
+    font-family: var(--font-sys);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .m-ficha__total .m-ficha__valor {
+    color: var(--ink);
+  }
+
+  /*
+   * pix (DESIGN §components.pix): a chave e o código copia e cola em mono
+   * pequeno, com barra de deslocamento própria — a string tem 100+ caracteres e
+   * não pode empurrar a coluna.
+   */
+  .m-pix {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .m-pix__valor {
+    font-family: var(--font-sys);
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .m-pix__chave {
+    font-family: var(--font-sys);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .m-pix__codigo {
+    display: block;
+    width: 100%;
+    max-height: 96px;
+    overflow: auto;
+    padding: 10px 12px;
+    border: 1px dashed var(--rule-2);
+    border-radius: var(--radius-sm);
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-family: var(--font-sys);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: all;
+  }
+
+  /*
+   * copy-button: o copiar fica ao lado da chave; o estado "Copiado" é o próprio
+   * rótulo por 1,6s, sem toast (EXPERIENCE §Interaction Primitives).
+   */
+  .m-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .m-copy__alvo {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .m-copy__botao[data-copiado="sim"] {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  /* Etiqueta mono tracejada ("pacote", o estado do pedido). */
+  .m-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 1px 6px;
+    border: 1px dashed var(--rule-2);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sys);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .m-tag--estado {
+    border-style: solid;
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  /* A faixa de composição acima do Pix: base, serviços e total, em mono. */
+  .m-composicao {
+    font-family: var(--font-sys);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-3);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

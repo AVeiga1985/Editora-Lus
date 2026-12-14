@@ -9,7 +9,7 @@
  * O que prova:
  *   1. a migração aplica do zero, na ordem, sem erro de sintaxe nem de
  *      dependência entre objetos;
- *   2. as 15 tabelas, as vistas (`pedido_itens_prazo` em `app` e as quatro
+ *   2. as 17 tabelas, as vistas (`pedido_itens_prazo` em `app` e as quatro
  *      de leitura em `public`, todas `security_invoker`), as políticas e os
  *      dois jobs do `cron` ficam criados — `pg_cron` tem de estar ligado, e
  *      um projeto sem ele **falha** aqui em vez de passar com zero jobs —, e a
@@ -24,7 +24,12 @@
  *   6. as RPCs `public.*` correm como `authenticated` a sério (o papel muda, a
  *      sessão é a do JWT): a escrita de perfil chega ao fim e o e-mail de
  *      `app.contas_expurgadas` só responde a quem pergunta pelo seu;
- *   7. reaplicar a migração é idempotente (segunda passagem sem erro) e não
+ *   7. as RPCs do pedido (`pedido_simular`, `pedido_criar`,
+ *      `pedido_avisar_pagamento`) somam a base e os serviços relidos no
+ *      servidor, somam o pacote uma vez, congelam o total, recusam o segundo
+ *      pendente, o cancelamento depois do pagamento e o pedido de outro
+ *      cliente;
+ *   8. reaplicar a migração é idempotente (segunda passagem sem erro) e não
  *      reescreve um catálogo já editado.
  *
  * Uso:
@@ -50,6 +55,7 @@ const TABELAS = [
   "admins",
   "arquivos",
   "avisos_atraso_vistos",
+  "configuracao",
   "consulta_itens",
   "consultas",
   "contas_expurgadas",
@@ -60,8 +66,43 @@ const TABELAS = [
   "profiles",
   "respostas",
   "revisoes",
+  "servico_pacote_itens",
   "servicos",
 ];
+
+/** As wrappers de escrita que o browser chama (`security invoker`). */
+const RPCS_PUBLICAS = [
+  "perfil_completar",
+  "perfil_atualizar",
+  "servico_criar",
+  "servico_atualizar",
+  "normalizar_telefone",
+  // O pedido (S2): todas leem e escrevem por RPC (AD-2, AD-6).
+  "pedido_simular",
+  "pedido_criar",
+  "pedido_cancelar",
+  "pedido_avisar_pagamento",
+  "pedido_resumo",
+  "preco_centavos",
+];
+
+/**
+ * As portas que só a service role executa (`security definer`): o que corre no
+ * servidor do Next e nunca no browser — a chave que recebe dinheiro e as
+ * linhas de `app.arquivos`.
+ */
+const PORTAS_DE_SERVICO = [
+  "acesso_negado_registar",
+  "admin_estado",
+  "admin_semear",
+  "configuracao_semear",
+  "configuracao_pix",
+  "pedido_pix_gravar",
+  "arquivos_registar",
+];
+
+/** `'a', 'b', 'c'` — para a lista entrar no `in (…)` do SQL. */
+const listaSql = (valores) => valores.map((v) => `'${v}'`).join(", ");
 
 const falhas = [];
 const ok = (condicao, descricao, detalhe) => {
@@ -140,7 +181,7 @@ async function main() {
     const nomes = tabelas.map((r) => r.table_name);
     ok(
       TABELAS.every((t) => nomes.includes(t)),
-      `15 tabelas em app (${nomes.length} encontradas)`,
+      `${TABELAS.length} tabelas em app (${nomes.length} encontradas)`,
       TABELAS.filter((t) => !nomes.includes(t)).join(", ") || undefined,
     );
 
@@ -190,18 +231,51 @@ async function main() {
     ok(porSecao.catalogo === 11, `11 vendáveis semeados (${porSecao.catalogo ?? 0})`);
     ok(porSecao.consulta === 8, `8 a consultar semeados (${porSecao.consulta ?? 0})`);
 
+    console.log("\nConfiguração e pacotes (REQ-23, decisão 1)");
+    const { rows: config } = await client.query(
+      "select preco_centavos, pix_chave from app.configuracao",
+    );
+    ok(
+      config.length === 1 && config[0].preco_centavos === 14790,
+      "app.configuracao tem uma linha com a criação do livro a R$ 147,90",
+      JSON.stringify(config),
+    );
+    ok(
+      config.length === 1 && config[0].pix_chave === null,
+      "o Pix nasce vazio: a chave vem de npm run seed, não da migração",
+      JSON.stringify(config[0] ?? null),
+    );
+    const { rows: pacote } = await client.query(
+      `select count(*)::int as n
+         from app.servico_pacote_itens pi
+         join app.servicos p on p.id = pi.pacote_id
+        where p.secao = 'catalogo' and p.nome_chave = 'pacote_publicacao_tres_plataformas'`,
+    );
+    ok(pacote[0].n === 2, `o pacote declara os 2 serviços que agrupa (${pacote[0].n})`);
+    const { rows: pendenteUnico } = await client.query(
+      `select count(*)::int as n from pg_indexes
+        where schemaname = 'app' and indexname = 'pedidos_um_pendente_por_cliente'`,
+    );
+    ok(pendenteUnico[0].n === 1, "o índice parcial de um só pedido pendente existe (REQ-19)");
+
     console.log("\nSuperfície pública (public.*)");
     const { rows: superficie } = await client.query(
       `select p.proname as nome, p.prosecdef as definer
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public'
-          and p.proname in ('perfil_completar', 'perfil_atualizar', 'servico_criar', 'servico_atualizar', 'normalizar_telefone')`,
+          and p.prokind = 'f'
+          and p.proname in (${listaSql(RPCS_PUBLICAS)})`,
     );
-    ok(superficie.length === 5, `as 5 RPCs públicas existem (${superficie.length})`);
+    const nomesRpcs = new Set(superficie.map((f) => f.nome));
+    ok(
+      RPCS_PUBLICAS.every((nome) => nomesRpcs.has(nome)),
+      `as ${RPCS_PUBLICAS.length} RPCs públicas existem (${nomesRpcs.size})`,
+      RPCS_PUBLICAS.filter((nome) => !nomesRpcs.has(nome)).join(", ") || undefined,
+    );
     ok(
       superficie.every((f) => f.definer === false),
       "as RPCs públicas são security invoker (o corpo em app.* é que é definer)",
-      JSON.stringify(superficie),
+      JSON.stringify(superficie.filter((f) => f.definer)),
     );
 
     // As wrappers são `security invoker`: o `grant` tem de estar em `app.*`
@@ -220,6 +294,38 @@ async function main() {
     ok(appRpcs[0].anon_pode === false, "anon não alcança app.perfil_completar");
     ok(appRpcs[0].norm_cliente === true && appRpcs[0].norm_anon === true, "normalizar_telefone serve a toda a gente", JSON.stringify(appRpcs[0]));
 
+    // As RPCs do pedido: `authenticated` alcança o corpo em `app.*` (a wrapper
+    // é invoker) e o anónimo não alcança nenhum dos dois lados.
+    const { rows: pedidoRpcs } = await client.query(
+      `select
+         has_function_privilege('authenticated', 'app.pedido_simular(boolean,uuid[])', 'execute') as sim_cliente,
+         has_function_privilege('anon', 'app.pedido_simular(boolean,uuid[])', 'execute') as sim_anon,
+         has_function_privilege('authenticated', 'app.pedido_criar(boolean,uuid[],integer)', 'execute') as criar_cliente,
+         has_function_privilege('anon', 'public.pedido_criar(boolean,uuid[],integer)', 'execute') as criar_anon,
+         has_function_privilege('authenticated', 'app.pedido_cancelar(uuid)', 'execute') as cancelar_cliente,
+         has_function_privilege('authenticated', 'app.pedido_avisar_pagamento(uuid)', 'execute') as avisar_cliente,
+         has_function_privilege('anon', 'public.pedido_avisar_pagamento(uuid)', 'execute') as avisar_anon,
+         has_function_privilege('anon', 'public.pedido_resumo(uuid)', 'execute') as resumo_anon,
+         has_function_privilege('anon', 'public.preco_centavos()', 'execute') as preco_anon`,
+    );
+    ok(
+      pedidoRpcs[0].sim_cliente &&
+        pedidoRpcs[0].criar_cliente &&
+        pedidoRpcs[0].cancelar_cliente &&
+        pedidoRpcs[0].avisar_cliente,
+      "authenticated alcança as quatro RPCs do pedido (a wrapper invoker precisa disso)",
+      JSON.stringify(pedidoRpcs[0]),
+    );
+    ok(
+      !pedidoRpcs[0].sim_anon &&
+        !pedidoRpcs[0].criar_anon &&
+        !pedidoRpcs[0].avisar_anon &&
+        !pedidoRpcs[0].resumo_anon &&
+        !pedidoRpcs[0].preco_anon,
+      "anon não alcança nenhuma RPC do pedido (REQ-10: o catálogo é o que ele lê)",
+      JSON.stringify(pedidoRpcs[0]),
+    );
+
     // As portas de serviço: `security definer`, e só a service role as executa.
     const { rows: portas } = await client.query(
       `select p.proname as nome,
@@ -229,13 +335,18 @@ async function main() {
               has_function_privilege('anon', p.oid, 'execute') as anonimo
          from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public'
-          and p.proname in ('acesso_negado_registar', 'admin_estado', 'admin_semear')`,
+          and p.prokind = 'f'
+          and p.proname in (${listaSql(PORTAS_DE_SERVICO)})`,
     );
-    ok(portas.length === 3, `as 3 portas de serviço existem (${portas.length})`);
     ok(
-      portas.every((f) => f.definer && f.servico && !f.cliente && !f.anonimo),
+      PORTAS_DE_SERVICO.every((nome) => portas.some((p) => p.nome === nome)),
+      `as ${PORTAS_DE_SERVICO.length} portas de serviço existem (${portas.length})`,
+      PORTAS_DE_SERVICO.filter((n) => !portas.some((p) => p.nome === n)).join(", ") || undefined,
+    );
+    ok(
+      portas.length > 0 && portas.every((f) => f.definer && f.servico && !f.cliente && !f.anonimo),
       "as portas de serviço são definer e só a service role as executa",
-      JSON.stringify(portas),
+      JSON.stringify(portas.filter((f) => !(f.definer && f.servico && !f.cliente && !f.anonimo))),
     );
 
     console.log("\npublic.normalizar_telefone()");
@@ -300,11 +411,15 @@ async function main() {
       "select id from app.servicos where secao = 'catalogo' order by ordem limit 1",
     );
     const cliente = clientes[0].id;
+    // Só um pedido pode estar `pendente` por cliente (índice parcial
+    // `pedidos_um_pendente_por_cliente`, REQ-19): os fixtures de 91 e 90 dias
+    // nascem já com o pagamento confirmado, porque o que a purga olha é
+    // `pagamento_confirmado_em`, e não o estado.
     const { rows: pedidos } = await client.query(
       `insert into app.pedidos (id, cliente_id, estado, valor_total_centavos, criado_em, pagamento_solicitado_em, pagamento_confirmado_em)
        values
-         ('10000000-0000-4000-8000-000000000001', $1::uuid, 'pendente',   9700, $2::timestamptz, null, null),
-         ('10000000-0000-4000-8000-000000000002', $1::uuid, 'pendente',   9700, $3::timestamptz, null, null),
+         ('10000000-0000-4000-8000-000000000001', $1::uuid, 'em_analise', 9700, $2::timestamptz, $2::timestamptz, $2::timestamptz),
+         ('10000000-0000-4000-8000-000000000002', $1::uuid, 'em_analise', 9700, $3::timestamptz, $3::timestamptz, $3::timestamptz),
          ('10000000-0000-4000-8000-000000000003', $1::uuid, 'em_analise', 9700, $4::timestamptz, $3::timestamptz, $3::timestamptz),
          ('10000000-0000-4000-8000-000000000004', $1::uuid, 'pendente',   9700, $5::timestamptz, null, null)
        returning id`,
@@ -439,7 +554,7 @@ async function main() {
     ok(emails.includes("recente-sem-pagamento@teste.local"), "o perfil recente fica");
 
     const { rows: rasto } = await client.query(
-      "select email from app.contas_expurgadas order by email",
+      "select email from app.contas_expurgadas where email like '%@teste.local' order by email",
     );
     ok(
       rasto.length === 2 &&
@@ -508,6 +623,230 @@ async function main() {
     ok(
       rastoNegado,
       "o cliente não lê app.contas_expurgadas (sem GRANT): o rasto é só do servidor",
+    );
+
+    console.log("\nRPCs do pedido, a correr como `authenticated` (REQ-13..23)");
+    // O cliente A do fixture ainda tem o pedido `…004` pendente (o índice
+    // parcial só permitiria um). Cancela-se primeiro, para que a composição
+    // seguinte possa nascer — e é o próprio `pedido_cancelar` que o prova.
+    const { rows: cancelado } = await client.query(
+      "select public.pedido_cancelar('10000000-0000-4000-8000-000000000004') as resposta",
+    );
+    ok(
+      cancelado[0].resposta?.codigo === "pedido_cancelado" &&
+        cancelado[0].resposta?.pedido?.estado === "cancelado",
+      "o dono cancela o pedido pendente antes do pagamento (REQ-21)",
+      JSON.stringify(cancelado[0].resposta),
+    );
+    const { rows: eventosCancelar } = await client.query(
+      "select count(*)::int as n from app.pedido_eventos where pedido_id = '10000000-0000-4000-8000-000000000004' and chave_i18n = 'pedido.evento.cancelado'",
+    );
+    ok(
+      eventosCancelar[0].n === 1,
+      "o cancelamento gravou uma linha em pedido_eventos (AD-2)",
+    );
+
+    const { rows: canceladoDeNovo } = await client.query(
+      "select public.pedido_cancelar('10000000-0000-4000-8000-000000000004') as resposta",
+    );
+    ok(
+      canceladoDeNovo[0].resposta?.codigo === "pedido_ja_cancelado",
+      "cancelar outra vez é recusado com pedido_ja_cancelado",
+      JSON.stringify(canceladoDeNovo[0].resposta),
+    );
+
+    const { rows: pagoA } = await client.query(
+      "select public.pedido_cancelar('10000000-0000-4000-8000-000000000001') as resposta",
+    );
+    ok(
+      pagoA[0].resposta?.codigo === "pedido_pagamento_confirmado",
+      "o pedido com pagamento confirmado não se cancela (REQ-22, AD-20)",
+      JSON.stringify(pagoA[0].resposta),
+    );
+    const { rows: pedidoIntacto } = await client.query(
+      "select estado, valor_total_centavos from app.pedidos where id = '10000000-0000-4000-8000-000000000001'",
+    );
+    ok(
+      pedidoIntacto[0].estado === "em_analise" && pedidoIntacto[0].valor_total_centavos === 9700,
+      "o pedido pago ficou inalterado",
+      JSON.stringify(pedidoIntacto[0]),
+    );
+
+    // O preço e os ids reais do catálogo, para a composição de teste. A
+    // leitura é feita como dono da ligação: `authenticated` não lê
+    // `app.servicos` (lê `public.servicos`), e as RPCs releem sozinhas.
+    await client.query("reset role");
+    const { rows: precos } = await client.query(
+      `select secao, nome_chave, id::text as id, valor_centavos
+         from app.servicos
+        where secao = 'catalogo'
+          and nome_chave in (
+            'design_capa_contracapa',
+            'isbn',
+            'pacote_publicacao_tres_plataformas',
+            'publicacao_amazon',
+            'publicacao_outras_plataformas'
+          )
+        order by nome_chave`,
+    );
+    const { rows: consultaSrv } = await client.query(
+      "select id::text as id from app.servicos where secao = 'consulta' order by ordem limit 1",
+    );
+    const porNome = Object.fromEntries(precos.map((p) => [p.nome_chave, p]));
+    const ids = (nomes) => `{${nomes.map((n) => porNome[n].id).join(",")}}`;
+    await client.query("set local role authenticated");
+
+    const { rows: vazio } = await client.query(
+      "select public.pedido_simular(false, '{}'::uuid[]) as r",
+    );
+    ok(
+      vazio[0].r?.total_centavos === 0 && vazio[0].r?.ok === true,
+      "simular sem nada devolve R$ 0,00 (REQ-13)",
+      JSON.stringify(vazio[0].r),
+    );
+
+    const { rows: simulacao } = await client.query(
+      "select public.pedido_simular(true, $1::uuid[]) as r",
+      [ids(["design_capa_contracapa", "isbn"])],
+    );
+    const esperadoSimulacao =
+      14790 + porNome.design_capa_contracapa.valor_centavos + porNome.isbn.valor_centavos;
+    ok(
+      simulacao[0].r?.total_centavos === esperadoSimulacao,
+      `simular base + 2 serviços soma no servidor (${simulacao[0].r?.total_centavos} = ${esperadoSimulacao})`,
+      JSON.stringify(simulacao[0].r),
+    );
+
+    const { rows: comConsulta } = await client.query(
+      "select public.pedido_simular(false, $1::uuid[]) as r",
+      [`{${consultaSrv[0].id}}`],
+    );
+    ok(
+      comConsulta[0].r?.total_centavos === 0 && (comConsulta[0].r?.removidos ?? []).length === 1,
+      "um serviço da consulta sai da composição e do total (REQ-14)",
+      JSON.stringify(comConsulta[0].r),
+    );
+
+    const { rows: comPacote } = await client.query(
+      "select public.pedido_simular(true, $1::uuid[]) as r",
+      [ids(["pacote_publicacao_tres_plataformas", "design_capa_contracapa"])],
+    );
+    const esperadoPacote =
+      14790 +
+      porNome.pacote_publicacao_tres_plataformas.valor_centavos +
+      porNome.design_capa_contracapa.valor_centavos;
+    const { rows: duplicado } = await client.query(
+      "select public.pedido_simular(true, $1::uuid[]) as r",
+      [ids(["pacote_publicacao_tres_plataformas", "design_capa_contracapa", "isbn"])],
+    );
+    ok(
+      comPacote[0].r?.total_centavos === esperadoPacote,
+      `o pacote soma uma vez (${comPacote[0].r?.total_centavos} = ${esperadoPacote})`,
+      JSON.stringify(comPacote[0].r),
+    );
+    ok(
+      duplicado[0].r?.total_centavos === esperadoPacote + porNome.isbn.valor_centavos,
+      "três linhas escolhidas somam três linhas (sem pacote no meio)",
+      JSON.stringify(duplicado[0].r),
+    );
+    const { rows: comOTresPlataformas } = await client.query(
+      "select public.pedido_simular(true, $1::uuid[]) as r",
+      [ids(["pacote_publicacao_tres_plataformas", "publicacao_amazon", "publicacao_outras_plataformas"])],
+    );
+    const esperadoTresPlataformas =
+      14790 + porNome.pacote_publicacao_tres_plataformas.valor_centavos;
+    ok(
+      comOTresPlataformas[0].r?.total_centavos === esperadoTresPlataformas &&
+        (comOTresPlataformas[0].r?.cobertos ?? []).length === 2,
+      "os serviços que o pacote agrupa ficam fora da soma e vêm em `cobertos` (REQ-23)",
+      JSON.stringify(comOTresPlataformas[0].r),
+    );
+
+    const { rows: criado } = await client.query(
+      "select public.pedido_criar(true, $1::uuid[], $2::int) as r",
+      [ids(["design_capa_contracapa", "isbn"]), esperadoSimulacao],
+    );
+    const novoPedido = criado[0].r?.pedido;
+    ok(
+      criado[0].r?.codigo === "pedido_criado" &&
+        novoPedido?.valor_total_centavos === esperadoSimulacao,
+      "pedido_criar congela o total relido do catálogo (REQ-16)",
+      JSON.stringify(criado[0].r),
+    );
+    ok(
+      (novoPedido?.itens ?? []).length === 2 &&
+        novoPedido?.inclui_criacao === true &&
+        novoPedido?.valor_base_centavos === 14790 &&
+        novoPedido?.pix_codigo === null,
+      "o pedido nasce com a base, dois itens e o pix_codigo nulo (decisão 1)",
+      JSON.stringify(novoPedido),
+    );
+    ok(
+      criado[0].r?.divergente === false,
+      "o total previsto igual ao gravado não marca divergência (REQ-18)",
+      JSON.stringify(criado[0].r),
+    );
+    const { rows: eventosCriar } = await client.query(
+      "select count(*)::int as n from app.pedido_eventos where pedido_id = $1::uuid and chave_i18n = 'pedido.evento.criado'",
+      [novoPedido?.id],
+    );
+    ok(eventosCriar[0].n === 1, "a criação gravou uma linha em pedido_eventos (AD-2)");
+
+    const { rows: segundo } = await client.query(
+      "select public.pedido_criar(true, '{}'::uuid[], null) as r",
+    );
+    ok(
+      segundo[0].r?.codigo === "pedido_pendente_existente" &&
+        segundo[0].r?.pedido?.id === novoPedido?.id,
+      "o segundo pedido pendente é recusado e a resposta traz o existente (REQ-19)",
+      JSON.stringify(segundo[0].r),
+    );
+
+    const { rows: aviso } = await client.query(
+      "select public.pedido_avisar_pagamento($1::uuid) as r",
+      [novoPedido?.id],
+    );
+    ok(
+      aviso[0].r?.codigo === "pedido_aviso_registado" &&
+        aviso[0].r?.pedido?.estado === "em_analise" &&
+        aviso[0].r?.pedido?.pagamento_solicitado_em !== null,
+      "o aviso passa o pedido a em_analise com a data gravada (REQ-20)",
+      JSON.stringify(aviso[0].r),
+    );
+    const { rows: eventosAviso } = await client.query(
+      "select count(*)::int as n from app.pedido_eventos where pedido_id = $1::uuid and chave_i18n = 'pedido.evento.aviso'",
+      [novoPedido?.id],
+    );
+    ok(eventosAviso[0].n === 1, "o aviso sem comprovante grava um só evento (REQ-52)");
+    const { rows: avisoOutra } = await client.query(
+      "select public.pedido_avisar_pagamento($1::uuid) as r",
+      [novoPedido?.id],
+    );
+    ok(
+      avisoOutra[0].r?.codigo === "pedido_aviso_repetido" && avisoOutra[0].r?.ok === false,
+      "avisar outra vez não duplica o evento e não responde `ok`",
+      JSON.stringify(avisoOutra[0].r),
+    );
+
+    // O cliente B não cancela, não avisa nem lê a ficha do pedido de A.
+    await client.query(
+      `select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a2","role":"authenticated"}', true)`,
+    );
+    const { rows: alheio } = await client.query(
+      "select public.pedido_cancelar('10000000-0000-4000-8000-000000000004') as r",
+    );
+    ok(
+      alheio[0].r?.codigo === "sem_permissao",
+      "o cliente B não cancela o pedido do cliente A (INV-1)",
+      JSON.stringify(alheio[0].r),
+    );
+    const { rows: resumoAlheio } = await client.query(
+      "select public.pedido_resumo('10000000-0000-4000-8000-000000000004') as r",
+    );
+    ok(
+      resumoAlheio[0].r === null,
+      "o cliente B não lê a ficha do pedido de A (notFound em /pedido/{id})",
+      JSON.stringify(resumoAlheio[0].r),
     );
     await client.query("reset role");
 

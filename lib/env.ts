@@ -14,6 +14,12 @@ const schema = z.object({
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   N8N_BASE_URL: z.url().optional(),
   PRECO_CENTAVOS: z.coerce.number().int().positive().optional(),
+  // O Pix do `.env.local`: a chave que recebe o dinheiro e o favorecido. Só o
+  // `npm run seed` os lê, para semear `app.configuracao` uma vez — a partir daí
+  // a base é a fonte canónica (decisão 1) e a aplicação lê-os da base.
+  PIX_KEY: z.string().min(1).optional(),
+  PIX_NOME: z.string().min(1).optional(),
+  PIX_BANCO: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -42,3 +48,20 @@ export function env(): Env {
 
 /** Texto por omissão quando `N8N_*` ou `PRECO_CENTAVOS` ainda não existem. */
 export const PRECO_POR_OMISSAO_CENTAVOS = 14790;
+
+/**
+ * O Pix do `.env.local`, para o `npm run seed` — e só para ele.
+ *
+ * Devolve `null` enquanto faltar um dos três valores: a semente recusa semear
+ * uma configuração incompleta em vez de gravar meia chave. Depois da primeira
+ * semente, mudar estas variáveis não muda nada: a base é a fonte canónica
+ * (decisão 1 do party mode).
+ */
+export function pixDoAmbiente(): { chave: string; nome: string; banco: string } | null {
+  const { PIX_KEY, PIX_NOME, PIX_BANCO } = env();
+  const chave = PIX_KEY?.trim();
+  const nome = PIX_NOME?.trim();
+  const banco = PIX_BANCO?.trim();
+  if (!chave || !nome || !banco) return null;
+  return { chave, nome, banco };
+}

@@ -202,7 +202,12 @@ describe("FormularioDeEntrada", () => {
     // O modo vira consequência da resposta: sem nome, sem sobrenome, sem WhatsApp.
     expect(screen.queryByRole("textbox", { name: "Nome" })).toBeNull();
     expect(screen.queryByLabelText("WhatsApp")).toBeNull();
-    expect(screen.getByText(TEXTOS["entrar.erro.email.usado"] as string)).toBeInTheDocument();
+    // O aviso chega no mesmo envio que o foco, mas o render não é o relógio:
+    // sob carga do vitest em paralelo, o `toHaveFocus` pode voltar antes da
+    // árvore se redesenhar. O aviso é o que se espera, não o foco.
+    await waitFor(() =>
+      expect(screen.getByText(TEXTOS["entrar.erro.email.usado"] as string)).toBeInTheDocument(),
+    );
 
     // A tentativa seguinte já é a entrada, e o e-mail continua escrito.
     resposta.entrar = { ok: false, erros: {}, chave: "entrar.erro.senha.incorreta" };
@@ -210,7 +215,9 @@ describe("FormularioDeEntrada", () => {
     enviar(container.querySelector("form") as HTMLFormElement);
 
     await waitFor(() => expect(resposta.entrarChamado).toBe(1));
-    expect(screen.getByText(TEXTOS["entrar.erro.senha.incorreta"] as string)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText(TEXTOS["entrar.erro.senha.incorreta"] as string)).toBeInTheDocument(),
+    );
   });
 
   it("segue o destino guardado quando a conta nasce ou a sessão começa", async () => {

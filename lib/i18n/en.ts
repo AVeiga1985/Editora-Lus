@@ -120,7 +120,63 @@ export const en: Textos = {
   "compor.ponte.rotulo": "Services on request",
   "compor.ponte.texto":
     "Synopsis, marketing material, audio, audiobook, translation and the three packages have no list price. Ask for a separate quote — they don't go into this order.",
-  "compor.ponte.link": "See the eight services and ask for a quote →",
+
+  "compor.erro.pendente": "You already have a pending order. Continue with it?",
+  "compor.erro.disponivel":
+    "One of the services is no longer available and left your choice.",
+  "compor.erro.recalcular":
+    "We couldn't recalculate the total now. The previous amount stays on screen and the order will use the recorded amount.",
+  "compor.selo.falhou": "not recalculated — the order uses the recorded amount",
+  "compor.removidos": "Removed from your choice: {nomes}.",
+  "compor.cobertos": "Already included in the chosen pack: {nomes}.",
+  "compor.atalho": "Continue with it",
+  "compor.etiqueta.pacote": "pack",
+  "compor.sem_conexao":
+    "No connection. Your choice stays here and the total is confirmed when you're back.",
+  "compor.catalogo.nota":
+    "Sign in to see the total and create the order. Prices and what each service includes stay on view.",
+  "compor.catalogo.entrar": "Sign in and continue the order",
+
+  "compor.grupo.capa": "Cover and design",
+  "compor.grupo.registro": "Registration and documentation",
+  "compor.grupo.publicacao": "Publication",
+  "compor.grupo.producao": "Editorial production",
+  "compor.grupo.copy": "Copy and positioning",
+  "compor.grupo.marketing": "Marketing and launch",
+  "compor.grupo.pacotes": "Packs",
+  "compor.grupo.outros": "Other services",
+
+  "servico.design_capa_contracapa": "Cover and back cover design",
+  "servico.design_capa_contracapa.desc":
+    "2 visual concepts to choose from, final art in PDF, PNG and JPG, and 1 round of changes.",
+  "servico.registro_cbl": "CBL bibliographic registration",
+  "servico.registro_cbl.desc":
+    "Catalog card, CDD/CDU classification and technical cataloguing data.",
+  "servico.isbn": "ISBN purchase and registration",
+  "servico.isbn.desc": "The ISBN from the official agency, with the work's data registered.",
+  "servico.publicacao_amazon": "Amazon publication",
+  "servico.publicacao_amazon.desc":
+    "Upload, metadata, price and sales link on Kindle Direct Publishing.",
+  "servico.publicacao_outras_plataformas": "Publication on other platforms",
+  "servico.publicacao_outras_plataformas.desc":
+    "Clube de Autores, UICLAP and Fábrica do Livro, with basic formatting included.",
+  "servico.impressao_sob_demanda": "Print-on-demand setup",
+  "servico.impressao_sob_demanda.desc":
+    "Final art in the printer's standard, platform setup and price definition.",
+  "servico.diagramacao": "Book layout",
+  "servico.diagramacao.desc": "Margins, styles, page numbering and exporting the final file.",
+  "servico.revisao_ortografica": "Spelling and grammar review",
+  "servico.revisao_ortografica.desc":
+    "Full correction up to 30,000 words, style standardisation and a change report.",
+  "servico.biografia_autor": "Author biography",
+  "servico.biografia_autor.desc": "A short and a long version, in the tone of the work.",
+  "servico.roteiro_trailer": "Book trailer script",
+  "servico.roteiro_trailer.desc": "Three-act structure, creative direction and scene suggestions.",
+  "servico.pacote_publicacao_tres_plataformas": "Publication on three platforms",
+  "servico.pacote_publicacao_tres_plataformas.desc":
+    "Clube de Autores, UICLAP and Fábrica do Livro in a single line. The discount is already in the price.",
+  "servico.secao.catalogo": "Priced services",
+  "servico.secao.consulta": "Services by quote",
 
   "pedido.titulo": "Order {numero}",
   "pedido.clickaAqui": "Your order hasn't been created yet.",
@@ -130,6 +186,7 @@ export const en: Textos = {
   "pedido.aguardando.nota":
     "Copy the key, pay in your bank and come back here to let us know. The team checks it against the statement.",
   "pedido.aviso": "I've paid",
+  "pedido.aviso.enviando": "Recording the notice…",
   "pedido.semPermissao": "We couldn't find this order. Sign in again.",
   "pedido.pix.titulo": "Payment · Pix",
   "pedido.pix.valor": "Amount",
@@ -140,6 +197,78 @@ export const en: Textos = {
   "pedido.pix.nota": "The Pix amount is the one recorded when the order was created.",
   "pedido.pix.escaneie": "Scan it in your bank app",
   "pedido.pix.favorecido": "Payee",
+
+  "pedido.pix.gravado": "Amount recorded at creation · it doesn't change later",
+  "pedido.pix.sem_chave":
+    "The Pix key isn't configured on this installation yet. Talk to the team before paying.",
+
+  "pedido.ficha.criacao": "Book creation",
+  "pedido.ficha.criacao.nota":
+    "The 22 questions, the blueprint and the book in PDF, EPUB and DOCX.",
+  "pedido.ficha.sem_criacao": "Book creation — not included",
+  "pedido.ficha.sem_criacao.nota": "No book creation: no 22-question form and no blueprint.",
+  "pedido.ficha.servicos": "Services",
+  "pedido.ficha.total": "Total",
+  "pedido.ficha.uma_linha": "Book creation",
+  "pedido.ficha.uma_linha.servico": "1 service",
+  "pedido.ficha.uma_linha.servicos": "{n} services",
+  "pedido.ficha.uma_linha.sem_livro": "Services, without book creation",
+  "pedido.ficha.gravado_em": "{total} recorded on {data}",
+  "pedido.ficha.numero": "#{numero}",
+
+  "pedido.estado.pendente": "Waiting for payment",
+  "pedido.estado.em_analise": "Under review",
+  "pedido.estado.em_producao": "In production",
+  "pedido.estado.concluido": "Completed",
+  "pedido.estado.cancelado": "Cancelled",
+
+  "pedido.em_analise.titulo": "We got your notice.",
+  "pedido.em_analise.nota":
+    "The team checks the payment against the statement and continues the order here.",
+  "pedido.aviso.registado": "Notice recorded. The team will check the payment.",
+  "pedido.aviso.jaRegistado": "This notice was already recorded.",
+  "pedido.aviso.enviado_em": "Notice sent on {data}",
+
+  "pedido.cancelar": "Cancel this order",
+  "pedido.cancelando": "Cancelling…",
+  "pedido.cancelado.titulo": "Order cancelled",
+  "pedido.cancelado.nota":
+    "Nothing was charged. What was recorded stays only in your history and the team won't charge for it.",
+  "pedido.cancelado.outro": "Start another order",
+  "pedido.cancelar.recusado":
+    "This order's payment is already confirmed and it can't be cancelled. Talk to the team if something needs to change.",
+  "pedido.cancelar.jaCancelado": "This order was already cancelled.",
+  "pedido.cancelar.confirmar":
+    "Cancel the order? It stops waiting for payment and can't be resumed.",
+
+  "pedido.divergente.titulo": "The recorded total is different",
+  "pedido.divergente.nota": "The total came to R$ {novo} instead of R$ {visto}.",
+  "pedido.divergente.seguir": "Continue with this total",
+  "pedido.divergente.cancelar": "Cancel this order",
+
+  "pedido.comprovante.titulo": "Receipt (optional)",
+  "pedido.comprovante.nota":
+    "Attach the Pix receipt as PDF, JPG or PNG, up to 10 MB. Without an attachment, the notice still counts.",
+  "pedido.comprovante.escolher": "Choose a file",
+  "pedido.comprovante.escolhido": "Chosen: {nome}",
+  "pedido.comprovante.enviando": "Sending the receipt…",
+  "pedido.comprovante.enviado": "Receipt sent.",
+  "pedido.comprovante.confirmado":
+    "Payment for this order is already confirmed — there's no need to send the receipt.",
+  "pedido.comprovante.falhou":
+    "The receipt didn't go through. The notice was recorded; send the attachment again from the order.",
+  "pedido.comprovante.tipo": "The receipt must be a PDF, JPG or PNG.",
+  "pedido.comprovante.tamanho": "The receipt is over 10 MB. Send a smaller file.",
+  "pedido.comprovante.reenviar": "Send the receipt again",
+
+  "pedido.erro.sistema":
+    "We couldn't record your notice now. Try again — your payment wasn't affected.",
+  "pedido.erro.cancelar": "We couldn't cancel it now. Try again.",
+  "pedido.aguardando.cancelado": "This order was cancelled.",
+  "pedido.outro": "Need another service? Cancel this order and create another one.",
+  "pedido.evento.criado": "Order created",
+  "pedido.evento.aviso": "Payment notice",
+  "pedido.evento.cancelado": "Order cancelled",
 
   "comum.erro.rede": "We couldn't reach the server. Try again.",
   "comum.erro.sessao": "Your session ended. Sign in again.",

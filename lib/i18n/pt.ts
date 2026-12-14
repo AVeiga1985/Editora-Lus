@@ -132,7 +132,63 @@ export const pt = {
   "compor.ponte.rotulo": "Serviços a consultar",
   "compor.ponte.texto":
     "Sinopse, materiais, áudio, audiobook, tradução e os três pacotes não têm preço de tabela. Peça um orçamento à parte — não entram neste pedido.",
-  "compor.ponte.link": "Ver os oito serviços e fazer consulta →",
+
+  "compor.erro.pendente": "Você já tem um pedido pendente. Seguir com ele?",
+  "compor.erro.disponivel": "Um dos serviços deixou de estar disponível e saiu da sua escolha.",
+  "compor.erro.recalcular":
+    "Não conseguimos recalcular o total agora. O valor anterior continua na tela e o pedido usa o valor gravado.",
+  "compor.selo.falhou": "não recalculado — o pedido usa o valor gravado",
+  "compor.removidos": "Saiu da sua escolha: {nomes}.",
+  "compor.cobertos": "Já incluído no pacote escolhido: {nomes}.",
+  "compor.atalho": "Seguir com ele",
+  "compor.etiqueta.pacote": "pacote",
+  "compor.sem_conexao":
+    "Sem conexão. Sua escolha continua aqui e o total se confirma quando voltar.",
+  "compor.catalogo.nota":
+    "Entre na sua conta para ver o total e criar o pedido. Os preços e o que cada serviço inclui ficam à vista.",
+  "compor.catalogo.entrar": "Entrar e continuar o pedido",
+
+  "compor.grupo.capa": "Capa e design",
+  "compor.grupo.registro": "Registro e documentação",
+  "compor.grupo.publicacao": "Publicação",
+  "compor.grupo.producao": "Produção editorial",
+  "compor.grupo.copy": "Copy e posicionamento",
+  "compor.grupo.marketing": "Marketing e lançamento",
+  "compor.grupo.pacotes": "Pacotes",
+  "compor.grupo.outros": "Outros serviços",
+
+  "servico.design_capa_contracapa": "Design de capa e contracapa",
+  "servico.design_capa_contracapa.desc":
+    "2 opções de conceito visual, arte final em PDF, PNG e JPG, e 1 rodada de ajustes.",
+  "servico.registro_cbl": "Registro bibliográfico na CBL",
+  "servico.registro_cbl.desc":
+    "Ficha catalográfica, classificação CDD/CDU e dados técnicos de catalogação.",
+  "servico.isbn": "Compra e registro do ISBN",
+  "servico.isbn.desc": "O ISBN junto à agência oficial, com o registro dos dados da obra.",
+  "servico.publicacao_amazon": "Publicação na Amazon",
+  "servico.publicacao_amazon.desc":
+    "Subida, metadados, preço e link de venda no Kindle Direct Publishing.",
+  "servico.publicacao_outras_plataformas": "Publicação em outras plataformas",
+  "servico.publicacao_outras_plataformas.desc":
+    "Clube de Autores, UICLAP e Fábrica do Livro, com a formatação básica incluída.",
+  "servico.impressao_sob_demanda": "Configuração de impressão sob demanda",
+  "servico.impressao_sob_demanda.desc":
+    "Arte final no padrão da gráfica, configuração nas plataformas e definição de preço.",
+  "servico.diagramacao": "Diagramação do livro",
+  "servico.diagramacao.desc":
+    "Margens, estilos, numeração de páginas e exportação do arquivo final.",
+  "servico.revisao_ortografica": "Revisão ortográfica e gramatical",
+  "servico.revisao_ortografica.desc":
+    "Correção completa até 30.000 palavras, uniformização de estilo e relatório de mudanças.",
+  "servico.biografia_autor": "Biografia do autor",
+  "servico.biografia_autor.desc": "Versão curta e versão longa, no tom da obra.",
+  "servico.roteiro_trailer": "Roteiro para o trailer do livro",
+  "servico.roteiro_trailer.desc": "Estrutura em 3 atos, direção criativa e proposta de cenas.",
+  "servico.pacote_publicacao_tres_plataformas": "Publicação em três plataformas",
+  "servico.pacote_publicacao_tres_plataformas.desc":
+    "Clube de Autores, UICLAP e Fábrica do Livro numa linha só. O desconto já está no preço.",
+  "servico.secao.catalogo": "Serviços com preço",
+  "servico.secao.consulta": "Serviços por orçamento",
 
   "pedido.titulo": "Pedido {numero}",
   "pedido.clickaAqui": "Seu pedido ainda não foi criado.",
@@ -142,6 +198,7 @@ export const pt = {
   "pedido.aguardando.nota":
     "Copie a chave, pague no seu banco e volte aqui para avisar. A equipe confirma contra o extrato.",
   "pedido.aviso": "Já fiz o pagamento",
+  "pedido.aviso.enviando": "Registrando o aviso…",
   "pedido.semPermissao": "Não encontramos este pedido. Entre outra vez.",
   "pedido.pix.titulo": "Pagamento · Pix",
   "pedido.pix.valor": "Valor",
@@ -152,6 +209,79 @@ export const pt = {
   "pedido.pix.nota": "O valor do Pix é o que fica gravado na criação do pedido.",
   "pedido.pix.escaneie": "Escaneie no app do banco",
   "pedido.pix.favorecido": "Favorecido",
+
+  "pedido.pix.gravado": "Valor gravado na criação · não muda depois",
+  "pedido.pix.sem_chave":
+    "A chave Pix ainda não está configurada nesta instalação. Fale com a equipe antes de pagar.",
+
+  "pedido.ficha.criacao": "Criação do livro",
+  "pedido.ficha.criacao.nota":
+    "As 22 perguntas, o blueprint e o livro em PDF, EPUB e DOCX.",
+  "pedido.ficha.sem_criacao": "Criação do livro — não incluída",
+  "pedido.ficha.sem_criacao.nota":
+    "Sem criação do livro: não há formulário de 22 perguntas nem blueprint.",
+  "pedido.ficha.servicos": "Serviços",
+  "pedido.ficha.total": "Total",
+  "pedido.ficha.uma_linha": "Criação do livro",
+  "pedido.ficha.uma_linha.servico": "1 serviço",
+  "pedido.ficha.uma_linha.servicos": "{n} serviços",
+  "pedido.ficha.uma_linha.sem_livro": "Serviços, sem criação do livro",
+  "pedido.ficha.gravado_em": "{total} gravados em {data}",
+  "pedido.ficha.numero": "#{numero}",
+
+  "pedido.estado.pendente": "Aguardando o pagamento",
+  "pedido.estado.em_analise": "Em análise",
+  "pedido.estado.em_producao": "Em produção",
+  "pedido.estado.concluido": "Concluído",
+  "pedido.estado.cancelado": "Cancelado",
+
+  "pedido.em_analise.titulo": "Recebemos o seu aviso.",
+  "pedido.em_analise.nota":
+    "A equipe confere o pagamento contra o extrato e continua o pedido por aqui.",
+  "pedido.aviso.registado": "Aviso registrado. A equipe vai conferir o pagamento.",
+  "pedido.aviso.jaRegistado": "Este aviso já estava registrado.",
+  "pedido.aviso.enviado_em": "Aviso enviado em {data}",
+
+  "pedido.cancelar": "Cancelar este pedido",
+  "pedido.cancelando": "Cancelando…",
+  "pedido.cancelado.titulo": "Pedido cancelado",
+  "pedido.cancelado.nota":
+    "Nada foi cobrado. O que ficou gravado permanece só no seu histórico e a equipe não cobra por ele.",
+  "pedido.cancelado.outro": "Começar outro pedido",
+  "pedido.cancelar.recusado":
+    "Este pedido já tem o pagamento confirmado e não se cancela. Fale com a equipe se precisar mudar algo.",
+  "pedido.cancelar.jaCancelado": "Este pedido já estava cancelado.",
+  "pedido.cancelar.confirmar":
+    "Cancelar o pedido? Ele deixa de aguardar o pagamento e não se retoma.",
+
+  "pedido.divergente.titulo": "O total gravado é outro",
+  "pedido.divergente.nota": "O total ficou em R$ {novo} e não em R$ {visto}.",
+  "pedido.divergente.seguir": "Seguir com este total",
+  "pedido.divergente.cancelar": "Cancelar este pedido",
+
+  "pedido.comprovante.titulo": "Comprovante (opcional)",
+  "pedido.comprovante.nota":
+    "Anexe o recibo do Pix em PDF, JPG ou PNG, até 10 MB. Sem anexo, o aviso vale igual.",
+  "pedido.comprovante.escolher": "Escolher arquivo",
+  "pedido.comprovante.escolhido": "Escolhido: {nome}",
+  "pedido.comprovante.enviando": "Enviando o comprovante…",
+  "pedido.comprovante.enviado": "Comprovante enviado.",
+  "pedido.comprovante.confirmado":
+    "O pagamento deste pedido já foi confirmado — não é preciso enviar o comprovante.",
+  "pedido.comprovante.falhou":
+    "O comprovante não foi. O aviso ficou registrado; envie o anexo de novo desde o pedido.",
+  "pedido.comprovante.tipo": "O comprovante precisa ser PDF, JPG ou PNG.",
+  "pedido.comprovante.tamanho": "O comprovante passa de 10 MB. Envie um arquivo menor.",
+  "pedido.comprovante.reenviar": "Enviar o comprovante de novo",
+
+  "pedido.erro.sistema":
+    "Não conseguimos registrar o seu aviso agora. Tente outra vez — o seu pagamento não foi afetado.",
+  "pedido.erro.cancelar": "Não conseguimos cancelar agora. Tente outra vez.",
+  "pedido.aguardando.cancelado": "Este pedido foi cancelado.",
+  "pedido.outro": "Precisa de outro serviço? Cancele este pedido e crie outro.",
+  "pedido.evento.criado": "Pedido criado",
+  "pedido.evento.aviso": "Aviso de pagamento",
+  "pedido.evento.cancelado": "Pedido cancelado",
 
   "comum.erro.rede": "Não conseguimos falar com o servidor. Tente outra vez.",
   "comum.erro.sessao": "Sua sessão terminou. Entre outra vez.",

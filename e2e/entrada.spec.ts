@@ -60,27 +60,42 @@ test("a máscara do WhatsApp formata o número enquanto se escreve", async ({ pa
   await expect(whatsapp).toHaveValue("(11) 98765-4321");
 });
 
-test("a entrada não promete Pix antes da conta existir", async ({ page }) => {
+test("sem sessão, a entrada mostra o catálogo e nenhum total a pagar (REQ-10)", async ({ page }) => {
   await page.goto("/entrar");
-  // O momento 1 é só a conta: não há bloco Pix, código copia e cola nem valor.
-  await expect(page.getByText(/copia e cola/i)).toHaveCount(0);
-  await expect(page.getByText(/R\$\s?\d/i)).toHaveCount(0);
+
+  // O catálogo está à vista: linhas, grupos, descrições e preços publicados.
+  await expect(page.locator("[data-composicao]")).toBeVisible();
+  await expect(page.getByText(/Design de capa e contracapa/i)).toBeVisible();
+
+  // Mas a entrada não pede dinheiro a quem não tem conta: nada de total, de
+  // «Criar pedido», de chave Pix nem de código copia e cola. O caminho honesto
+  // é o aviso e o botão de entrar.
+  await expect(page.locator("[data-total]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Criar pedido/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Já fiz o pagamento/i })).toHaveCount(0);
+  await expect(page.getByText(/copia e cola/i)).toHaveCount(0);
+  await expect(page.locator("[data-pix]")).toHaveCount(0);
+  await expect(page.locator("[data-apenas-catalogo]")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Entrar e continuar o pedido/i })).toBeVisible();
 });
 
 test("o chrome leva o idioma à página", async ({ page }) => {
   await page.goto("/entrar");
   // O clique grava o cookie e a navegação seguinte já vem noutra língua: o
-  // título, o rótulo e o botão são o mesmo bloco e mudam juntos.
+  // título, o rótulo e o botão são o mesmo bloco e mudam juntos. O prazo é
+  // mais largo que o de omissão: com os outros testes a correr em paralelo
+  // contra o mesmo dev server, a ação do idioma pode demorar mais que os 5 s
+  // — e a língua nova chega, só que depois.
+  const paciencia = { timeout: 15_000 };
   await page.getByRole("group", { name: /Idioma/i }).getByRole("button", { name: /English/i }).click();
-  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeVisible(paciencia);
   await expect(page.getByRole("button", { name: /Create account/i })).toBeEnabled();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Your order starts here/i);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Your order starts here/i, paciencia);
   await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
 
   await page.getByRole("group", { name: /Language|Idioma/i }).getByRole("button", { name: /Português/i }).click();
-  await expect(page.getByRole("button", { name: "Criar conta", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Seu pedido começa aqui/i);
+  await expect(page.getByRole("button", { name: "Criar conta", exact: true })).toBeVisible(paciencia);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Seu pedido começa aqui/i, paciencia);
 });
 
 test("o destino guardado volta no formulário", async ({ page }) => {

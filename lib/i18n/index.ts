@@ -1,5 +1,3 @@
-import { cookies } from "next/headers";
-
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./config";
 import { en } from "./en";
 import { es } from "./es";
@@ -67,8 +65,16 @@ function leitorDe(locale: string | null | undefined): (chave: ChaveI18n) => stri
  * Vive aqui, e não em `sessao.ts`, porque é daqui que o `actions/idioma.ts`
  * importa: um `server-only` nesta árvore viaja até ao browser e quebra os
  * botões (provado em `app/api`, 2026-12-13).
+ *
+ * O `next/headers` é importado **dentro** da função, e não no topo do módulo:
+ * este ficheiro também chega a componentes de cliente (a composição lê
+ * `reais`, `horaDaEditora`, `chaveDoServico`), e um import estático de
+ * `next/headers` fazia o build inteiro falhar com "importing a module that
+ * depends on next/headers into a React Client Component". Chamada a partir de
+ * um componente de servidor ou de uma Server Action, funciona como antes.
  */
 export async function idiomaDoPedido(): Promise<Locale> {
+  const { cookies } = await import("next/headers");
   const valor = (await cookies()).get(COOKIE_DO_IDIOMA)?.value;
   return isLocale(valor) ? valor : DEFAULT_LOCALE;
 }
@@ -190,6 +196,177 @@ export const CHAVES_DO_PAINEL = [
 
 /** O aviso que a entrada mostra a quem foi negado o painel (REQ-28). */
 export const CHAVES_DA_NEGACAO = ["admin.negado"] as const satisfies readonly ChaveI18n[];
+
+/**
+ * A composição (`/entrar` com sessão, E01-REQ-10..19, REQ-23): o bloco
+ * `compor.*`, a ponte da consulta e a ficha congelada que a composição monta
+ * para mostrar o que vai no pedido. Os nomes e as descrições dos serviços
+ * entram por `chaveDoServico` / `descricaoDoServico`, porque dependem do
+ * catálogo lido da base e não de uma lista fixa.
+ */
+export const CHAVES_DA_COMPOSICAO = [
+  "compor.titulo",
+  "compor.apoio",
+  "compor.grupo",
+  "compor.base",
+  "compor.base.nota",
+  "compor.total",
+  "compor.total.servicos",
+  "compor.total.calculando",
+  "compor.total.confirmando",
+  "compor.total.selo",
+  "compor.total.selo.hora",
+  "compor.nota.servicos",
+  "compor.nota.so_livro",
+  "compor.nota.vazio",
+  "compor.criar",
+  "compor.criando",
+  "compor.erro.sistema",
+  "compor.erro.pendente",
+  "compor.erro.disponivel",
+  "compor.erro.recalcular",
+  "compor.selo.falhou",
+  "compor.removidos",
+  "compor.cobertos",
+  "compor.atalho",
+  "compor.etiqueta.pacote",
+  "compor.sem_conexao",
+  "compor.catalogo.nota",
+  "compor.catalogo.entrar",
+  "compor.ponte.rotulo",
+  "compor.ponte.texto",
+  "compor.grupo.capa",
+  "compor.grupo.registro",
+  "compor.grupo.publicacao",
+  "compor.grupo.producao",
+  "compor.grupo.copy",
+  "compor.grupo.marketing",
+  "compor.grupo.pacotes",
+  "compor.grupo.outros",
+  "pedido.ficha.criacao",
+  "pedido.ficha.criacao.nota",
+  "pedido.ficha.sem_criacao",
+  "pedido.ficha.sem_criacao.nota",
+  "pedido.ficha.total",
+  "pedido.ficha.uma_linha",
+  "pedido.ficha.uma_linha.servico",
+  "pedido.ficha.uma_linha.servicos",
+  "pedido.ficha.uma_linha.sem_livro",
+  "pedido.ficha.gravado_em",
+  "pedido.divergente.titulo",
+  "pedido.divergente.nota",
+  "pedido.divergente.seguir",
+  "pedido.divergente.cancelar",
+  "comum.erro.rede",
+  "pedido.comprovante.confirmado",
+  "entrar.erro.sessao",
+  "comum.erro.sessao",
+] as const satisfies readonly ChaveI18n[];
+
+/** A ficha do pedido e o Pix (`/entrar` com pendente, `/pedido/{id}`). */
+export const CHAVES_DO_PEDIDO = [
+  "pedido.titulo",
+  "pedido.criado",
+  "pedido.situacao",
+  "pedido.aguardando",
+  "pedido.aguardando.nota",
+  "pedido.aviso",
+  "pedido.aviso.enviando",
+  "pedido.aviso.registado",
+  "pedido.aviso.jaRegistado",
+  "pedido.aviso.enviado_em",
+  "pedido.semPermissao",
+  "pedido.pix.titulo",
+  "pedido.pix.valor",
+  "pedido.pix.chave",
+  "pedido.pix.copia",
+  "pedido.pix.copiar",
+  "pedido.pix.copiado",
+  "pedido.pix.nota",
+  "pedido.pix.escaneie",
+  "pedido.pix.favorecido",
+  "pedido.pix.gravado",
+  "pedido.pix.sem_chave",
+  "pedido.ficha.criacao",
+  "pedido.ficha.criacao.nota",
+  "pedido.ficha.sem_criacao",
+  "pedido.ficha.sem_criacao.nota",
+  "pedido.ficha.servicos",
+  "pedido.ficha.total",
+  "pedido.ficha.uma_linha",
+  "pedido.ficha.uma_linha.servico",
+  "pedido.ficha.uma_linha.servicos",
+  "pedido.ficha.uma_linha.sem_livro",
+  "pedido.ficha.gravado_em",
+  "pedido.ficha.numero",
+  "pedido.estado.pendente",
+  "pedido.estado.em_analise",
+  "pedido.estado.em_producao",
+  "pedido.estado.concluido",
+  "pedido.estado.cancelado",
+  "pedido.em_analise.titulo",
+  "pedido.em_analise.nota",
+  "pedido.cancelar",
+  "pedido.cancelando",
+  "pedido.cancelado.titulo",
+  "pedido.cancelado.nota",
+  "pedido.cancelado.outro",
+  "pedido.cancelar.recusado",
+  "pedido.cancelar.jaCancelado",
+  "pedido.cancelar.confirmar",
+  "pedido.comprovante.titulo",
+  "pedido.comprovante.nota",
+  "pedido.comprovante.escolher",
+  "pedido.comprovante.escolhido",
+  "pedido.comprovante.enviando",
+  "pedido.comprovante.enviado",
+  "pedido.comprovante.falhou",
+  "pedido.comprovante.tipo",
+  "pedido.comprovante.tamanho",
+  "pedido.comprovante.reenviar",
+  "pedido.erro.sistema",
+  "pedido.erro.cancelar",
+  "pedido.aguardando.cancelado",
+  "pedido.outro",
+  "comum.erro.rede",
+  "pedido.comprovante.confirmado",
+  "entrar.erro.sessao",
+  "comum.erro.sessao",
+  "chrome.sair",
+  "chrome.perfil",
+] as const satisfies readonly ChaveI18n[];
+
+/**
+ * O nome de um serviço do catálogo, pela chave que a base guarda
+ * (`nome_chave`). O catálogo cresce por migração; um serviço sem texto cai no
+ * próprio identificador legível (`design_capa_contracapa` → "Design capa
+ * contracapa"), para nunca aparecer um vazio na linha. A descrição sai com a
+ * mesma regra, de `<chave>.desc`.
+ */
+export function chaveDoServico(locale: Locale, nomeChave: string): string {
+  const nome = `servico.${nomeChave}`;
+  const catalogo = textos(locale) as Record<string, string>;
+  return catalogo[nome] ?? legivel(nomeChave);
+}
+
+export function descricaoDoServico(locale: Locale, nomeChave: string): string {
+  const descricao = `servico.${nomeChave}.desc`;
+  const catalogo = textos(locale) as Record<string, string>;
+  return catalogo[descricao] ?? "";
+}
+
+/** `publicacao_outras_plataformas` → "Publicacao outras plataformas". */
+function legivel(chave: string): string {
+  const texto = chave.replace(/_/g, " ").trim();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** O grupo do catálogo (`capa` → "Capa e design"), com a mesma tolerância. */
+export function chaveDoGrupo(locale: Locale, grupoChave: string): string {
+  const chave = `compor.grupo.${grupoChave}`;
+  const catalogo = textos(locale) as Record<string, string>;
+  return catalogo[chave] ?? legivel(grupoChave);
+}
 
 /**
  * Os textos que dão nome à página (título, rótulo, apoio, rodapé), os

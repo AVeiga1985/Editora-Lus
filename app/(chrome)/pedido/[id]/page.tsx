@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import { io } from "next/cache";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
+import PainelDoPedidoLoader from "@/components/pedido/painel-loader";
+import { montarOGravarPix } from "@/lib/pedido/pix";
+import { gerarQrSvg } from "@/lib/pix/qr";
+import { guardaDeConta } from "@/lib/auth/guarda";
+import { CHAVES_DO_PEDIDO, chavesDoEcra, preencher } from "@/lib/i18n";
+import { credenciaisDoStorage, lerPedido, lerPixDaBase } from "@/lib/pedido/leitura";
+
+export const metadata: Metadata = {
+  title: "Pedido · Editora LUS",
+};
+
+/**
+ * `/pedido/{id}` — a segunda casa do Pix (REQ-17, REQ-20..22, REQ-51..53).
+ *
+ * Em `/entrar` o pedido nasce; aqui ele fica. A coluna é a mesma: a composição
+ * congelada em cima, o Pix com o valor gravado, e abaixo o que falta fazer —
+ * avisar o pagamento, anexar o comprovante, cancelar antes da confirmação.
+ *
+ * Um pedido que não existe **e** um pedido de outro cliente respondem a mesma
+ * coisa: `notFound()` (decisão 6). `public.pedido_resumo` já devolve `null` para
+ * quem não é o dono (INV-1); esta página não acrescenta um "existe mas não é
+ * seu", que confirmaria a existência de pedidos alheios.
+ */
+export default function PaginaDoPedido({ params }: PageProps<"/pedido/[id]">) {
+  return (
+    <Suspense fallback={<ReservaDoPedido chaves={chavesDoEcra("pt", CHAVES_DO_PEDIDO)} />}>
+      <PedidoDoCliente params={params} />
+    </Suspense>
+  );
+}
+
+async function PedidoDoCliente({ params }: { params: Promise<{ id: string }> }) {
+  await io();
+  const { id } = await params;
+  // A guarda primeiro (REQ-05..09): sem sessão, `/entrar` com o destino
+  // guardado; com o cadastro incompleto, o complemento.
+  const conta = await guardaDeConta(`/pedido/${id}`);
+
+  const [lida, pix, credenciais] = await Promise.all([
+    lerPedido(id),
+    lerPixDaBase(),
+    credenciaisDoStorage(),
+  ]);
+  if (!lida) notFound();
+
+  // Se a criação não chegou a gravar o BR Code, a leitura monta-o: a porta
+  // `pedido_pix_gravar` é idempotente (`ja_gravado`) e a página nunca desenha
+  // um Pix sem o código que a chave e o valor já permitem montar.
+  const ficha = await montarOGravarPix(lida);
+  const qrSvg = ficha.pix_codigo ? await gerarQrSvg(ficha.pix_codigo) : null;
+
+  return (
+    <ColunaDoPedido
+      ficha={ficha}
+      chaves={chavesDoEcra(conta.perfil.idioma, CHAVES_DO_PEDIDO)}
+      chavePix={pix?.chave ?? null}
+      favorecido={pix?.nome ?? null}
+      qrSvg={qrSvg}
+      credenciais={credenciais}
+    />
+  );
+}
+
+function ColunaDoPedido({
+  ficha,
+  chaves,
+  chavePix = null,
+  favorecido = null,
+  qrSvg = null,
+  credenciais,
+}: {
+  ficha: Awaited<ReturnType<typeof lerPedido>>;
+  chaves: ReturnType<typeof chavesDoEcra>;
+  chavePix?: string | null;
+  favorecido?: string | null;
+  qrSvg?: string | null;
+  credenciais: Awaited<ReturnType<typeof credenciaisDoStorage>>;
+}) {
+  const t = (chave: string) => chaves.textos[chave] ?? chave;
+  if (!ficha) return <ReservaDoPedido chaves={chaves} />;
+
+  return (
+    <div className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14" lang={chaves.locale}>
+      <p className="m-label">{chaves.rotulo}</p>
+
+      <section className="mt-3 flex flex-col gap-3" aria-labelledby="pedido-titulo">
+        <h1
+          id="pedido-titulo"
+          className="font-voice text-[clamp(30px,5vw,44px)] leading-[1.04] font-medium tracking-[-0.03em]"
+        >
+          {preencher(t("pedido.titulo"), { numero: ficha.numero ?? "" })}
+        </h1>
+        {ficha.estado === "pendente" ? (
+          <p className="text-ink-2">{t("pedido.aguardando.nota")}</p>
+        ) : null}
+      </section>
+
+      <hr className="my-8 border-0 border-t border-rule" />
+
+      <ComposicaoCongelada ficha={ficha} locale={chaves.locale} textos={chaves.textos} />
+
+      <BlocoPix
+        ficha={ficha}
+        textos={chaves.textos}
+        chavePix={chavePix}
+        favorecido={favorecido}
+        qrSvg={qrSvg}
+      />
+
+      <div className="mt-6">
+        <PainelDoPedidoLoader ficha={ficha} textos={chaves.textos} credenciais={credenciais} />
+      </div>
+
+      <hr className="my-8 border-0 border-t border-rule" />
+
+      <p className="m-label">{chaves.rodape}</p>
+    </div>
+  );
+}
+
+/**
+ * A reserva estática: o rótulo e o apoio da coluna, para o contorno não crescer
+ * aos solavancos quando a leitura do pedido chega. Não promete um número.
+ */
+function ReservaDoPedido({ chaves }: { chaves: ReturnType<typeof chavesDoEcra> }) {
+  return (
+    <div className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14" lang={chaves.locale}>
+      <p className="m-label">{chaves.rotulo}</p>
+      <section className="mt-3 flex flex-col gap-3" aria-busy="true">
+        <p className="font-voice text-[clamp(30px,5vw,44px)] leading-[1.04] font-medium tracking-[-0.03em]">
+          {preencher(chaves.textos["pedido.titulo"] ?? "", { numero: "…" })}
+        </p>
+        <p className="text-ink-2">{chaves.textos["pedido.aguardando.nota"]}</p>
+      </section>
+      <hr className="my-8 border-0 border-t border-rule" />
+      <p className="m-label">{chaves.rodape}</p>
+    </div>
+  );
+}
