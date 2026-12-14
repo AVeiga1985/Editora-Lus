@@ -31,7 +31,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function criarConsulta(ids: readonly string[]): Promise<RespostaDaConsulta> {
   const servicos = Array.isArray(ids)
-    ? [...new Set(ids.filter((id) => typeof id === "string" && UUID.test(id)))]
+    ? [...new Set(ids.filter((id) => typeof id === "string" && UUID.test(id)).map((id) => id.toLowerCase()))]
     : [];
 
   // Nada de barato a dizer à base: uma lista sem um UUID é `consulta_vazia`,
@@ -46,8 +46,20 @@ export async function criarConsulta(ids: readonly string[]): Promise<RespostaDaC
     };
   }
 
-  const supabase = await criarClienteServidor();
-  const { data, error } = await supabase.rpc("consulta_criar", { p_servicos: servicos } as never);
+  let data: unknown = null;
+  let error: unknown = null;
+  try {
+    const supabase = await criarClienteServidor();
+    ({ data, error } = await supabase.rpc("consulta_criar", { p_servicos: servicos } as never));
+  } catch {
+    return {
+      ok: false,
+      codigo: "sistema",
+      chave: "consulta.erro.sistema",
+      nome: null,
+      servicoId: null,
+    };
+  }
 
   if (error || !data) {
     return {

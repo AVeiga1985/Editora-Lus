@@ -81,6 +81,7 @@ export default function Consulta({
   const nomePintado = (idOuChave: string | null | undefined): string | null =>
     (idOuChave ? nomesPintados.get(idOuChave) ?? null : null);
   const [selecao, setSelecao] = useState<string[]>(escolhidos);
+  const [consultaAberta, setConsultaAberta] = useState(aberta);
   const [estado, setEstado] = useState<Estado>(
     recibo ? { nome: "recebida", recibo } : { nome: "escolhendo" },
   );
@@ -128,11 +129,9 @@ export default function Consulta({
 
   /** Marca ou desmarca: a escolha muda e a URL acompanha, sem gravar nada. */
   function alternar(id: string) {
-    setSelecao((atual) => {
-      const novo = atual.includes(id) ? atual.filter((outro) => outro !== id) : [...atual, id];
-      escreverNaUrl(novo);
-      return novo;
-    });
+    const novo = selecao.includes(id) ? selecao.filter((outro) => outro !== id) : [...selecao, id];
+    setSelecao(novo);
+    escreverNaUrl(novo);
   }
 
   async function pedir() {
@@ -145,6 +144,10 @@ export default function Consulta({
         // a mesma consulta, sem criar outra. Os nomes dos serviços voltam à
         // língua da visita — a resposta traz chaves, não texto (AD-13).
         escreverNaUrl(selecao, resposta.consulta.consulta_id);
+        setConsultaAberta({
+          consulta_id: resposta.consulta.consulta_id,
+          criado_em: resposta.consulta.criado_em,
+        });
         setEstado({
           nome: "recebida",
           recibo: {
@@ -250,9 +253,9 @@ export default function Consulta({
         equipe e que outra pode ser pedida — e não toca na seleção nem no
         botão.
       */}
-      {aberta ? (
+      {consultaAberta ? (
         <p className="m-consulta__nota" data-consulta-aberta>
-          {preencher(t("consulta.aberta"), { data: dataDaEditora(aberta.criado_em) })}
+          {preencher(t("consulta.aberta"), { data: dataDaEditora(consultaAberta.criado_em) })}
         </p>
       ) : null}
 
@@ -274,6 +277,7 @@ export default function Consulta({
         className="mt-8"
         onSubmit={(evento) => {
           evento.preventDefault();
+          if (vazio || enviando) return;
           if (!comSessao) {
             // Sem sessão, a escolha vai na URL do destino e volta marcada
             // depois do login (REQ-39). A escolha é a de agora, não a da
@@ -282,7 +286,7 @@ export default function Consulta({
             const busca = escreverEscolha(
               { incluiCriacao: true, servicos: [...selecao] },
               outrosDaEscolha,
-            );
+            ).replaceAll("%2C", ",");
             // A navegação é do router: o destino é interno, e o Next faz a
             // transição suave para `/entrar` com a escolha no parâmetro.
             router.push(`/entrar?destino=${encodeURIComponent(`/consultar${busca}`)}`);
@@ -329,7 +333,7 @@ export default function Consulta({
         {estado.nome === "erro" ? (
           <div className="m-alert m-alert--acao mt-5" role="alert" data-erro>
             <p>
-              {t(estado.chave) || t("consulta.erro.sistema")}
+              {textos[estado.chave] ?? t("consulta.erro.sistema")}
               {estado.nomeDoServico ? ` ${estado.nomeDoServico}` : ""}
             </p>
           </div>

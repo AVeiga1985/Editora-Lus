@@ -26,7 +26,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(133);
+select plan(144);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -1336,6 +1336,20 @@ select is(
   '{"fluxo": "consulta", "servicos": ["sinopse", "traducao"]}'::jsonb,
   'o payload leva o fluxo da consulta e os serviços pedidos (AD-27)'
 );
+
+select is(
+  (
+    select (
+      jsonb_typeof(payload -> 'cliente' -> 'nome') = 'string'
+      and (payload -> 'cliente') ? 'email'
+      and (payload -> 'cliente') ? 'telefone'
+    )
+      from app.notificacoes
+     where consulta_id = current_setting('testes.consulta')::uuid
+  ),
+  true,
+  'o payload leva o objeto cliente com nome, email e telefone (AD-27)'
+);
 set local role authenticated;
 
 -- REQ-37: um vendável na lista recusa tudo, e nada nasce.
@@ -1358,6 +1372,46 @@ select is(
   current_setting('testes.consultas_a')::int + 1,
   'a recusa não gravou consulta: só a primeira ficou (REQ-37)'
 );
+
+reset role;
+select is(
+  (select count(*)::int from app.notificacoes where consulta_id is not null),
+  1,
+  'a recusa não gravou linha na outbox (REQ-37)'
+);
+set local role authenticated;
+
+select is(
+  (
+    select jsonb_build_object(
+      'codigo', r ->> 'codigo',
+      'servico_id', r ->> 'servico_id'
+    )
+    from (
+      select public.consulta_criar(array['99999999-9999-4999-8999-999999999999'::uuid]) as r
+    ) t
+  ),
+  '{"codigo": "servico_invalido", "servico_id": "99999999-9999-4999-8999-999999999999"}'::jsonb,
+  'UUID inexistente devolve servico_invalido com o servico_id pedido (REQ-37)'
+);
+
+select is(
+  (public.consulta_criar(array[null::uuid]) ->> 'codigo'),
+  'servico_invalido',
+  'elemento NULL em p_servicos devolve servico_invalido (REQ-37)'
+);
+
+reset role;
+update app.servicos set publicado = false where id = current_setting('testes.traducao')::uuid;
+set local role authenticated;
+select is(
+  (public.consulta_criar(array[current_setting('testes.traducao')::uuid]) ->> 'codigo'),
+  'servico_invalido',
+  'serviço de consulta não publicado é recusado (AD-22)'
+);
+reset role;
+update app.servicos set publicado = true where id = current_setting('testes.traducao')::uuid;
+set local role authenticated;
 
 select is(
   (public.consulta_criar('{}'::uuid[]) ->> 'codigo'),
@@ -1406,6 +1460,56 @@ select is(
   ),
   0,
   'o cliente B, sem consultas, não vê as de A pela tabela (INV-1)'
+);
+
+-- Views públicas (PostgREST): security_invoker e grants.
+reset role;
+set local role anon;
+select throws_ok(
+  'select * from public.consultas',
+  '42501',
+  null,
+  'anon não lê public.consultas (INV-1)'
+);
+select throws_ok(
+  'select * from public.consulta_itens',
+  '42501',
+  null,
+  'anon não lê public.consulta_itens (INV-1)'
+);
+
+reset role;
+set local role authenticated;
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}',
+  true
+); end $$;
+select is(
+  (select count(*)::int from public.consultas where id = current_setting('testes.consulta')::uuid),
+  1,
+  'o cliente A lê a própria consulta via public.consultas (INV-1)'
+);
+select is(
+  (select count(*)::int from public.consulta_itens where consulta_id = current_setting('testes.consulta')::uuid),
+  2,
+  'o cliente A lê os próprios itens via public.consulta_itens (INV-1)'
+);
+
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-0000000000b2","role":"authenticated"}',
+  true
+); end $$;
+select is(
+  (select count(*)::int from public.consultas where id = current_setting('testes.consulta')::uuid),
+  0,
+  'o cliente B não lê a consulta de A via public.consultas (INV-1, INV-3)'
+);
+select is(
+  (select count(*)::int from public.consulta_itens where consulta_id = current_setting('testes.consulta')::uuid),
+  0,
+  'o cliente B não lê os itens de A via public.consulta_itens (INV-1, INV-3)'
 );
 
 -- Uma consulta não escreve em `pedido_eventos` (AD-22).

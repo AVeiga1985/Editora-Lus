@@ -170,3 +170,45 @@ context:
 - `npm run verificar:migracao` -- esperado: verde, `consulta_criar` listada entre as RPCs públicas e inalcançável para `anon`.
 - `npm run e2e` -- esperado: verde nos três viewports; `e2e/consultar.spec.ts` prova REQ-38 e REQ-39 no browser.
 - `npm run seed:check` -- esperado: verde, catálogo 11 + 8 (a consulta lê os 8 consultáveis).
+
+## Code Review
+
+### 2026-12-14 (Parte 1 — Banco de dados / SQL)
+
+> **Code review complete.** 0 `decision-needed`, 7 `patch`, 0 `defer`, 5 rejected.
+
+- [x] [Review][Patch] Views `public.consultas` e `public.consulta_itens` sem testes de RLS (`security_invoker`) e privilégios (INV-1, INV-3) [supabase/migrations/20261218000000_consulta_de_servicos.sql:228-238]
+- [x] [Review][Patch] Recusa de serviço `consulta` não publicado (`publicado = false`) e ausência de escrita em `notificacoes` na recusa não testadas (AD-22, E01-REQ-37) [supabase/tests/rls.test.sql:1353-1410]
+- [x] [Review][Patch] TOCTOU entre validação e snapshot de `app.servicos` em `app.consulta_criar` [supabase/migrations/20261218000000_consulta_de_servicos.sql:84-125]
+- [x] [Review][Patch] Elemento `NULL` em `p_servicos` retorna `servico_duplicado` em vez de `servico_invalido` [supabase/migrations/20261218000000_consulta_de_servicos.sql:76-80]
+- [x] [Review][Patch] UUID inexistente em `p_servicos` devolve `servico_id: null` no erro [supabase/migrations/20261218000000_consulta_de_servicos.sql:84-99]
+- [x] [Review][Patch] `notificacoes.payload -> 'cliente'` não é verificado em `rls.test.sql` [supabase/tests/rls.test.sql:1340-1350]
+- [x] [Review][Patch] Comentário sobre RLS em `verificar-migracao.mjs` não corresponde à query (roda após `reset role`) [scripts/verificar-migracao.mjs:991-996]
+
+**Rejected:**
+- Perfil ausente em `app.profiles` gera `nome: ""` e `email`/`telefone` nulos (`false`): comportamento intencional conforme o plano (AD-22 exige apenas sessão; cadastro incompleto é tratado pelo dispatcher de E05).
+- Ausência de UI/E2E neste diff (`false`): esperado porque a revisão foi dividida em Parte 1 (Banco/SQL) e Parte 2 (Aplicação/UI/i18n).
+- `REVOKE ALL ... FROM public` nas views (`low`): views no PostgreSQL não concedem privilégios a `PUBLIC` por padrão; cosmético.
+- `ELSE 'atendida'` na conversão de `app.consultas.estado` (`low`): nenhuma RPC anterior gravava outro estado além de `em_analise`.
+- `verificar-migracao.mjs` não checa `anon` em `app.consulta_criar` (`low`): `anon` já não tem `USAGE` no schema `app` e `rls.test.sql` prova `42501` em `public.consulta_criar`.
+
+### 2026-12-14 (Parte 2 — Aplicação / UI / i18n)
+
+> **Code review complete.** 0 `decision-needed`, 9 `patch`, 0 `defer`, 5 rejected.
+
+- [x] [Review][Patch] `actions/consultar.ts` sem testes unitários [actions/consultar.test.ts:1]
+- [x] [Review][Patch] `lib/consulta/leitura.ts` (`lerRecebida`, `lerUltimaConsulta`) sem testes unitários [lib/consulta/leitura.test.ts:1]
+- [x] [Review][Patch] `lerUltimaConsulta` e `criarConsulta` sem `try/catch` para exceções do cliente Supabase [lib/consulta/leitura.ts:42-61]
+- [x] [Review][Patch] Efeito colateral (`escreverNaUrl`) dentro do updater de `setSelecao` [components/consulta/consulta.tsx:131-136]
+- [x] [Review][Patch] `pedirOutra()` não atualiza o estado `aberta` após envio direto [components/consulta/consulta.tsx:148-153]
+- [x] [Review][Patch] Envio do formulário sem sessão com seleção vazia redireciona para `/entrar` [components/consulta/consulta.tsx:277-281]
+- [x] [Review][Patch] `actions/consultar.ts` não normaliza caixa dos UUIDs antes de deduplicar [actions/consultar.ts:34]
+- [x] [Review][Patch] Fallback de erro `t(estado.chave) || t("consulta.erro.sistema")` nunca aciona o fallback [components/consulta/consulta.tsx:333]
+- [x] [Review][Patch] Vírgulas codificadas duas vezes (`%252C`) no `destino` sem sessão [components/consulta/consulta.tsx:284-289]
+
+**Rejected:**
+- Ausência de migração/RPC/RLS neste diff (`false`): esperado porque a revisão foi dividida em Parte 1 (Banco/SQL) e Parte 2 (App/UI/i18n).
+- E2E sem sessão/banco (`false`): padrão deliberado do projeto (igual a `e2e/composicao.spec.ts`); o fluxo autenticado é provado via SQL/pgTAP + Vitest.
+- `/consultar?consulta=<id>` sem sessão retornando `notFound()` (`false`): intencional para não revelar existência de consultas (INV-1/INV-3, mesmo padrão de `/pedido/[id]`).
+- Links internos com `<a>` em vez de `next/link` (`low`): segue o padrão já adotado em `composicao.tsx` e `painel.tsx`.
+- Chave `consulta.entrar` e helpers `contagemDaConsulta`/`notaDaAberta` não usados (`low`): limpeza menor sem impacto funcional.

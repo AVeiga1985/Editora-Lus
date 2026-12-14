@@ -988,8 +988,8 @@ async function main() {
       JSON.stringify(isolamento),
     );
 
-    // O B do fixture não lê nem cria sobre a consulta de A: a RLS responde à
-    // leitura, a RPC ao dono.
+    // Verifica como dono que a consulta de A foi persistida e que nenhum
+    // evento de pedido nasceu (o isolamento RLS de B é provado em rls.test.sql).
     const { rows: consultasA } = await client.query(
       "select count(*)::int as n from app.consultas where cliente_id = '00000000-0000-4000-8000-0000000000a1'",
     );

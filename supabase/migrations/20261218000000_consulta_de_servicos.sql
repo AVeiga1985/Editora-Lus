@@ -73,6 +73,10 @@ begin
     return jsonb_build_object('ok', false, 'codigo', 'consulta_vazia', 'chave_i18n', 'consulta.erro.vazia');
   end if;
 
+  if exists (select 1 from unnest(v_ids) as t where t is null) then
+    return jsonb_build_object('ok', false, 'codigo', 'servico_invalido', 'chave_i18n', 'consulta.erro.invalido');
+  end if;
+
   if cardinality(v_ids) <> (
     select count(distinct t)::integer from unnest(v_ids) as t
   ) then
@@ -81,7 +85,7 @@ begin
 
   -- REQ-37: só a secção `consulta` e só o que está publicado. Um vendável aqui
   -- é recusado como qualquer serviço que não se consulta.
-  select s.id, s.nome_chave
+  select coalesce(s.id, t) as id, s.nome_chave
     into v_faltante
     from unnest(v_ids) as t
     left join app.servicos s on s.id = t
@@ -119,6 +123,10 @@ begin
    where s.id = any (v_ids)
      and s.secao = 'consulta'
      and s.publicado;
+
+  if jsonb_array_length(v_servicos) <> cardinality(v_ids) then
+    return jsonb_build_object('ok', false, 'codigo', 'servico_invalido', 'chave_i18n', 'consulta.erro.invalido');
+  end if;
 
   insert into app.consultas (cliente_id)
   values (v_user)

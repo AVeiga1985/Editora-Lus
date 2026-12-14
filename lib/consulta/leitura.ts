@@ -42,18 +42,22 @@ export async function lerConsultaveis(): Promise<Servico[]> {
 export async function lerUltimaConsulta(temSessao: boolean): Promise<ConsultaAberta | null> {
   if (!temSessao) return null;
 
-  const supabase = await criarClienteServidor();
-  const { data, error } = await supabase
-    .from("consultas")
-    .select("id, criado_em")
-    .eq("estado", "aberta")
-    .order("criado_em", { ascending: false })
-    .limit(1);
+  try {
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase
+      .from("consultas")
+      .select("id, criado_em")
+      .eq("estado", "aberta")
+      .order("criado_em", { ascending: false })
+      .limit(1);
 
-  if (error) return null;
-  const linha = (data ?? [])[0] as { id?: unknown; criado_em?: unknown } | undefined;
-  if (!linha || typeof linha.id !== "string" || typeof linha.criado_em !== "string") return null;
-  return { consulta_id: linha.id, criado_em: linha.criado_em };
+    if (error) return null;
+    const linha = (data ?? [])[0] as { id?: unknown; criado_em?: unknown } | undefined;
+    if (!linha || typeof linha.id !== "string" || typeof linha.criado_em !== "string") return null;
+    return { consulta_id: linha.id, criado_em: linha.criado_em };
+  } catch {
+    return null;
+  }
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
