@@ -29,7 +29,11 @@
  *      servidor, somam o pacote uma vez, congelam o total, recusam o segundo
  *      pendente, o cancelamento depois do pagamento e o pedido de outro
  *      cliente;
- *   8. reaplicar a migração é idempotente (segunda passagem sem erro) e não
+ *   8. a consulta (S3, AD-22): `public.consulta_criar` grava os serviços a
+ *      consultar para o cliente com sessão, nasce `aberta` e sem total nem Pix,
+ *      devolve os serviços pela ordem do catálogo, e os serviços da consulta
+ *      continuam a sair de qualquer pedido;
+ *   9. reaplicar a migração é idempotente (segunda passagem sem erro) e não
  *      reescreve um catálogo já editado.
  *
  * Uso:
@@ -84,6 +88,8 @@ const RPCS_PUBLICAS = [
   "pedido_avisar_pagamento",
   "pedido_resumo",
   "preco_centavos",
+  // A consulta (S3): o outro lado do catálogo (AD-22).
+  "consulta_criar",
 ];
 
 /**
@@ -240,10 +246,19 @@ async function main() {
       "app.configuracao tem uma linha com a criação do livro a R$ 147,90",
       JSON.stringify(config),
     );
+    // Numa instalação por semear a chave é nula; a base gerida já tem o Pix do
+    // `npm run seed` gravado, e a migração nunca o escreve nem o apaga. O que se
+    // prova aqui é o fio: a linha nasce vazia e quem a preenche é a semente.
+    const { rows: pixDaLinha } = await client.query(
+      "select format_type(a.atttypid, a.atttypmod) as tipo, a.attnotnull as obrigatorio, pg_get_expr(d.adbin, d.adrelid) as omissao from pg_attribute a left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum where a.attrelid = 'app.configuracao'::regclass and a.attname = 'pix_chave'",
+    );
     ok(
-      config.length === 1 && config[0].pix_chave === null,
-      "o Pix nasce vazio: a chave vem de npm run seed, não da migração",
-      JSON.stringify(config[0] ?? null),
+      pixDaLinha.length === 1 &&
+        pixDaLinha[0].tipo === "text" &&
+        pixDaLinha[0].obrigatorio === false &&
+        (pixDaLinha[0].omissao ?? null) === null,
+      "app.configuracao.pix_chave nasce anulável e sem omissão: a chave vem de npm run seed, não da migração",
+      JSON.stringify(pixDaLinha[0] ?? null),
     );
     const { rows: pacote } = await client.query(
       `select count(*)::int as n
@@ -568,9 +583,9 @@ async function main() {
     await client.query(
       `insert into app.consultas (id, cliente_id, estado, criado_em, atendida_em)
        values
-         ('20000000-0000-4000-8000-000000000001', $1, 'em_analise', $2, $3),
-         ('20000000-0000-4000-8000-000000000002', $1, 'em_analise', $2, $4),
-         ('20000000-0000-4000-8000-000000000003', $1, 'em_analise', $2, null)`,
+         ('20000000-0000-4000-8000-000000000001', $1, 'atendida', $2, $3),
+         ('20000000-0000-4000-8000-000000000002', $1, 'atendida', $2, $4),
+         ('20000000-0000-4000-8000-000000000003', $1, 'aberta', $2, null)`,
       [cliente, dias(200), dias(91), dias(89)],
     );
     const { rows: expurgoConsultas } = await client.query(
@@ -579,6 +594,25 @@ async function main() {
     ok(
       expurgoConsultas[0].n === 1,
       `apaga só a consulta atendida há 91 dias (${expurgoConsultas[0].n})`,
+    );
+    // A coluna tem de ser o enum `app.estado_consulta`, com os dois valores que
+    // a consulta usa: uma consulta é `aberta` (assente à espera do orçamento) ou
+    // `atendida` — o `atendida_em`, e não o estado, é que diz quando fechou.
+    const { rows: tipoEstado } = await client.query(
+      `select t.typname as nome, e.enumlabel as valor
+         from pg_attribute a
+         join pg_type t on t.oid = a.atttypid
+         join pg_enum e on e.enumtypid = t.oid
+        where a.attrelid = 'app.consultas'::regclass
+          and a.attname = 'estado'
+        order by e.enumsortorder`,
+    );
+    ok(
+      tipoEstado.length === 2 &&
+        tipoEstado.every((r) => r.nome === "estado_consulta") &&
+        tipoEstado.map((r) => r.valor).join(",") === "aberta,atendida",
+      "app.consultas.estado é o enum app.estado_consulta (aberta, atendida)",
+      JSON.stringify(tipoEstado),
     );
 
     console.log("\nRPCs públicas, a correr como `authenticated`");
@@ -849,6 +883,121 @@ async function main() {
       JSON.stringify(resumoAlheio[0].r),
     );
     await client.query("reset role");
+
+    console.log("\nA consulta (S3, REQ-36..40)");
+    // A consulta é o outro lado do catálogo (AD-22): os 8 serviços sem preço de
+    // lista não entram num pedido, mas entram numa consulta — sem total, sem
+    // Pix e sem o índice do pedido pendente no caminho. As RPCs correm com o
+    // papel verdadeiro e o JWT do cliente A, como no browser.
+    await client.query("set local role authenticated");
+    await client.query(
+      `select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}', true)`,
+    );
+    const { rows: consultaveis } = await client.query(
+      "select id::text as id from app.servicos where secao = 'consulta' and publicado order by ordem",
+    );
+    const idConsultavel = consultaveis.slice(0, 2).map((r) => r.id);
+
+    const { rows: semSessao } = await client.query(
+      "select has_function_privilege('authenticated', 'app.consulta_criar(uuid[])', 'execute') as cliente_pode, has_function_privilege('anon', 'public.consulta_criar(uuid[])', 'execute') as anon_pode",
+    );
+    ok(
+      semSessao[0].cliente_pode === true && semSessao[0].anon_pode === false,
+      "a consulta é de quem tem sessão: anon não executa public.consulta_criar",
+      JSON.stringify(semSessao[0]),
+    );
+
+    const { rows: consultaCriada } = await client.query(
+      "select public.consulta_criar($1::uuid[]) as r",
+      [`{${idConsultavel.join(",")}}`],
+    );
+    const novaConsulta = consultaCriada[0].r;
+    ok(
+      novaConsulta?.codigo === "consulta_criada" && novaConsulta?.ok === true,
+      "consulta_criar aceita dois serviços a consultar (REQ-36)",
+      JSON.stringify(novaConsulta),
+    );
+    ok(
+      (novaConsulta?.servicos ?? []).map((s) => s.servico_id).join(",") === idConsultavel.join(","),
+      "a resposta devolve os serviços pela ordem do catálogo (REQ-36)",
+      JSON.stringify(novaConsulta?.servicos),
+    );
+    const { rows: consultaGravada } = await client.query(
+      `select c.estado::text as estado,
+              (select count(*)::int from app.consulta_itens i where i.consulta_id = c.id) as itens
+         from app.consultas c
+        where c.id = $1::uuid`,
+      [novaConsulta?.consulta_id],
+    );
+    ok(
+      consultaGravada[0]?.estado === "aberta" && consultaGravada[0]?.itens === 2,
+      "a consulta nasce aberta, com os dois itens (REQ-38)",
+      JSON.stringify(consultaGravada[0] ?? null),
+    );
+    const { rows: semPix } = await client.query(
+      "select pix_codigo, pix_chave_i18n, total_centavos from app.consultas where id = $1::uuid",
+      [novaConsulta?.consulta_id],
+    );
+    ok(
+      semPix[0]?.pix_codigo === null &&
+        semPix[0]?.pix_chave_i18n === null &&
+        semPix[0]?.total_centavos === null,
+      "a consulta nasce sem Pix nem total proposto (REQ-38)",
+      JSON.stringify(semPix[0] ?? null),
+    );
+
+    const { rows: foraDoPedido } = await client.query(
+      "select public.pedido_simular(false, $1::uuid[]) as r",
+      [`{${idConsultavel.join(",")}}`],
+    );
+    ok(
+      (foraDoPedido[0].r?.removidos ?? []).length === 2 &&
+        foraDoPedido[0].r?.total_centavos === 0,
+      "os serviços da consulta continuam fora do pedido (REQ-14, AD-22)",
+      JSON.stringify(foraDoPedido[0].r),
+    );
+
+    await client.query("reset role");
+
+    await client.query("set local role authenticated");
+    await client.query(
+      `select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a2","role":"authenticated"}', true)`,
+    );
+    const { rows: criadaPorB } = await client.query(
+      "select public.consulta_criar($1::uuid[]) as r",
+      [`{${idConsultavel[0]}}`],
+    );
+    ok(
+      criadaPorB[0].r?.codigo === "consulta_criada",
+      "o cliente B cria a própria consulta (o dono é o JWT, não o corpo)",
+      JSON.stringify(criadaPorB[0].r),
+    );
+    await client.query("reset role");
+    const { rows: isolamento } = await client.query(
+      `select cliente_id::text as cliente
+         from app.consultas
+        where id = any (array[$1::uuid, $2::uuid]::uuid[])
+        order by cliente`,
+      [novaConsulta?.consulta_id, criadaPorB[0].r?.consulta_id],
+    );
+    ok(
+      isolamento.length === 2 &&
+        isolamento[0].cliente === "00000000-0000-4000-8000-0000000000a1" &&
+        isolamento[1].cliente === "00000000-0000-4000-8000-0000000000a2",
+      "cada consulta fica com o cliente da sessão que a pediu (INV-1)",
+      JSON.stringify(isolamento),
+    );
+
+    // O B do fixture não lê nem cria sobre a consulta de A: a RLS responde à
+    // leitura, a RPC ao dono.
+    const { rows: consultasA } = await client.query(
+      "select count(*)::int as n from app.consultas where cliente_id = '00000000-0000-4000-8000-0000000000a1'",
+    );
+    ok(consultasA[0].n >= 1, `a consulta ficou registada no cliente A (${consultasA[0].n})`);
+    const { rows: visitas } = await client.query(
+      "select count(*)::int as n from app.pedido_eventos where chave_i18n like 'consulta.%'",
+    );
+    ok(visitas[0].n === 0, "a consulta não escreve em pedido_eventos (AD-22)");
 
     console.log("\nIdempotência");
     for (const ficheiro of ficheiros) {

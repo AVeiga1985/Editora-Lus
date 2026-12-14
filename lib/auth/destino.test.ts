@@ -61,15 +61,18 @@ describe("lib/auth/destino", () => {
     expect(exigeAdmin("/administradores")).toBe(false);
   });
 
-  it("não isenta a composição, a consulta nem a lista, mas isenta a montra e a entrada", () => {
+  it("não isenta a composição nem a lista, mas isenta a montra, a entrada e a consulta", () => {
     expect(isentaDeEntrada("/")).toBe(true);
     expect(isentaDeEntrada("/entrar")).toBe(true);
     expect(isentaDeEntrada("/completar-cadastro")).toBe(true);
     expect(isentaDeEntrada("/perfil")).toBe(true);
+    // A consulta é opcional para ler e obrigatória para enviar (REQ-39): a
+    // própria tela leva quem envia sem sessão a `/entrar?destino=/consultar…`.
+    expect(isentaDeEntrada("/consultar")).toBe(true);
 
     // A coluna do E01: quem tem sessão e as pede volta à entrada.
     expect(isentaDeEntrada("/compor")).toBe(false);
-    expect(isentaDeEntrada("/consultar")).toBe(false);
+    expect(isentaDeEntrada("/consultar/servicos")).toBe(false);
     expect(isentaDeEntrada("/pedidos")).toBe(false);
     expect(isentaDeEntrada("/pedido/1")).toBe(false);
   });

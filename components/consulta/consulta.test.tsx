@@ -1,0 +1,358 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { ConsultaRecebida, RespostaDaConsulta } from "@/lib/dominio/consulta";
+import { descricaoDoServico, textos } from "@/lib/i18n";
+
+/**
+ * A consulta, provada no browser simulado (E01-REQ-36..40).
+ *
+ * O que este teste cobra é a regra que separa a consulta do pedido: nenhum
+ * ecrã dela mostra um número — nem a barra, que conta, nem o recibo, que diz
+ * "a combinar" (REQ-38). E cobra a escolha na URL: marcar não grava nada, o
+ * recibo é um endereço, e sem sessão a escolha vai para `/entrar` (REQ-39).
+ */
+
+const A = "11111111-1111-4111-8111-111111111111";
+const B = "22222222-2222-4222-8222-222222222222";
+const C = "33333333-3333-4333-8333-333333333333";
+const NOME_A = "sinopse";
+const NOME_B = "audio_trailer";
+const NOME_C = "pacote_completo";
+
+const TEXTO = textos("pt") as Record<string, string>;
+const ROTULO_A = TEXTO["servico.sinopse"];
+const ROTULO_B = TEXTO["servico.audio_trailer"];
+const ROTULO_C = TEXTO["servico.pacote_completo"];
+
+const GRUPOS = [
+  {
+    grupo_chave: "servicos" as const,
+    servicos: [
+      {
+        id: A,
+        nome_chave: NOME_A,
+        nome: ROTULO_A,
+        descricao: descricaoDoServico("pt", NOME_A),
+        grupo_chave: null,
+        ordem: 10,
+      },
+      {
+        id: B,
+        nome_chave: NOME_B,
+        nome: ROTULO_B,
+        descricao: descricaoDoServico("pt", NOME_B),
+        grupo_chave: null,
+        ordem: 20,
+      },
+    ],
+  },
+  {
+    grupo_chave: "pacotes" as const,
+    servicos: [
+      {
+        id: C,
+        nome_chave: NOME_C,
+        nome: ROTULO_C,
+        descricao: descricaoDoServico("pt", NOME_C),
+        grupo_chave: "pacotes",
+        ordem: 30,
+      },
+    ],
+  },
+];
+
+const metadados = vi.hoisted(() => ({ escritas: [] as string[] }));
+
+// `history.replaceState` dentro do jsdom: a escolha vive na URL (REQ-39).
+beforeEach(() => {
+  metadados.escritas = [];
+  vi.spyOn(window.history, "replaceState").mockImplementation((_estado, _titulo, url) => {
+    metadados.escritas.push(String(url));
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const { default: Consulta } = await import("@/components/consulta/consulta");
+
+// O router do Next, capturado: sem sessão, o envio leva a `/entrar` por ele.
+const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => routerMock }));
+
+const recebida = (nomes: string[] = [NOME_A, NOME_C]): ConsultaRecebida => ({
+  consulta_id: "99999999-9999-4999-8999-999999999999",
+  criado_em: "2026-12-18T14:30:00.000Z",
+  servicos: nomes.map((nome, indice) => ({
+    servico_id: [A, B, C][[NOME_A, NOME_B, NOME_C].indexOf(nome)] ?? A,
+    nome_chave: nome,
+    nome: TEXTO[`servico.${nome}`],
+    grupo_chave: nome.startsWith("pacote") ? "pacotes" : "servicos",
+    ordem: (indice + 1) * 10,
+  })),
+});
+
+/** A caixa de um serviço pelo rótulo que a tela mostra. */
+function caixa(rotulo: string): HTMLInputElement {
+  const campo = screen
+    .getAllByRole("checkbox")
+    .find((alvo) => (alvo as HTMLInputElement).closest("label")?.textContent?.includes(rotulo));
+  if (!campo) throw new Error(`Sem caixa para ${rotulo}`);
+  return campo as HTMLInputElement;
+}
+
+const botao = () =>
+  document.querySelector(".m-consulta__botao") as HTMLButtonElement | null;
+
+function montar(
+  overrides: {
+    enviar?: (ids: readonly string[]) => Promise<RespostaDaConsulta>;
+    escolhidos?: string[];
+    indisponiveis?: number;
+    comSessao?: boolean;
+    aberta?: { consulta_id: string; criado_em: string } | null;
+    recibo?: ConsultaRecebida | null;
+  } = {},
+) {
+  const enviar =
+    overrides.enviar ??
+    (async (): Promise<RespostaDaConsulta> => ({
+      ok: true,
+      codigo: "consulta_criada",
+      chave: "consulta.recebida.selo",
+      consulta: recebida(),
+    }));
+
+  render(
+    <Consulta
+      grupos={GRUPOS}
+      escolhidos={overrides.escolhidos ?? []}
+      indisponiveis={overrides.indisponiveis ?? 0}
+      outros={{}}
+      comSessao={overrides.comSessao ?? true}
+      aberta={overrides.aberta ?? null}
+      recibo={overrides.recibo ?? null}
+      locale="pt"
+      textos={TEXTO}
+      enviar={enviar}
+    />,
+  );
+  return { enviar };
+}
+
+describe("Consulta", () => {
+  it("mostra os dois grupos e nenhum preço nas linhas (REQ-36, REQ-38)", () => {
+    montar();
+    expect(screen.getByText(TEXTO["consulta.titulo"])).toBeTruthy();
+    expect(document.querySelector('[data-grupo="servicos"]')?.textContent).toContain(ROTULO_A);
+    expect(document.querySelector('[data-grupo="pacotes"]')?.textContent).toContain(ROTULO_C);
+    // Nem R$, nem centavos, nem um bloco de pagamento — em sítio nenhum do ecrã.
+    // ("Pix" só aparece na frase que diz que a consulta não é um pagamento.)
+    expect(document.body.textContent).not.toMatch(/R\$/);
+    expect(document.body.textContent).not.toMatch(/\d+,\d{2}/);
+    expect(document.querySelectorAll("[data-pix-codigo], [data-pix-valor], [data-pix-chave]")).toHaveLength(0);
+  });
+
+  it("a barra conta os serviços escolhidos e nunca soma (REQ-37)", () => {
+    montar();
+    const contagem = () => document.querySelector("[data-contagem]")?.textContent ?? "";
+    expect(contagem()).toContain(TEXTO["consulta.contagem.nenhum"]);
+    // Sem escolha não há consulta: o botão está desabilitado e diz porquê.
+    expect(botao()?.disabled).toBe(true);
+    expect(botao()?.getAttribute("aria-describedby")).toBe("consulta-motivo");
+
+    fireEvent.click(caixa(ROTULO_A));
+    expect(contagem()).toContain(TEXTO["consulta.contagem.um"]);
+    fireEvent.click(caixa(ROTULO_C));
+    expect(contagem()).toContain("2 serviços escolhidos");
+    expect(botao()?.disabled).toBe(false);
+    expect(botao()?.getAttribute("aria-describedby")).toBeNull();
+    // O rótulo leva a contagem consigo, como no mockup.
+    expect(botao()?.textContent).toBe("Fazer consulta · 2");
+  });
+
+  it("escreve a escolha na URL sem gravar nada (REQ-39)", () => {
+    montar();
+    fireEvent.click(caixa(ROTULO_A));
+    expect(metadados.escritas.at(-1) ?? "").toBe(`${window.location.pathname}?servicos=${A}`);
+    fireEvent.click(caixa(ROTULO_B));
+    expect(metadados.escritas.at(-1) ?? "").toBe(`${window.location.pathname}?servicos=${A},${B}`);
+    // Desmarcar devolve a URL limpa: a omissão não se escreve.
+    fireEvent.click(caixa(ROTULO_A));
+    fireEvent.click(caixa(ROTULO_B));
+    expect(metadados.escritas.at(-1) ?? "").toBe(window.location.pathname);
+  });
+
+  it("a escolha que a URL trazia já vem marcada (REQ-39)", () => {
+    montar({ escolhidos: [B] });
+    expect(caixa(ROTULO_B).checked).toBe(true);
+    expect(caixa(ROTULO_A).checked).toBe(false);
+    expect(document.querySelector("[data-contagem]")?.textContent).toContain(TEXTO["consulta.contagem.um"]);
+  });
+
+  it("a nota de consulta aberta é informativa e não mexe na escolha (com_aberta)", () => {
+    montar({ escolhidos: [A], aberta: { consulta_id: "88888888-8888-4888-8888-888888888888", criado_em: "2026-12-18T10:00:00.000Z" } });
+    const nota = document.querySelector("[data-consulta-aberta]")?.textContent ?? "";
+    expect(nota).toContain("está com a equipe");
+    // A escolha continua marcada e o botão continua ativo.
+    expect(caixa(ROTULO_A).checked).toBe(true);
+    expect(botao()?.disabled).toBe(false);
+  });
+
+  it("envia e mostra o recibo, sem preço, total, Pix nem número de pedido (REQ-38, REQ-40)", async () => {
+    const enviar = vi.fn(async (): Promise<RespostaDaConsulta> => ({
+      ok: true,
+      codigo: "consulta_criada",
+      chave: "consulta.recebida.selo",
+      // Como a action real devolve: chaves cruas, sem texto — o nome pintado
+      // é da tela (AD-13), não da base nem da RPC.
+      consulta: {
+        ...recebida(),
+        servicos: recebida().servicos.map((servico) => ({ ...servico, nome: servico.nome_chave })),
+      },
+    }));
+    montar({ escolhidos: [A, C], enviar });
+    fireEvent.click(botao() as HTMLButtonElement);
+
+    await waitFor(() => expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy());
+    expect(enviar).toHaveBeenCalledWith([A, C]);
+    const ecra = document.body.textContent ?? "";
+    expect(ecra).toContain(TEXTO["consulta.recebida.selo"]);
+    expect(ecra).toContain(TEXTO["consulta.recibo.a_combinar"]);
+    expect(ecra).toContain(TEXTO["consulta.recibo.sem_pix"]);
+    // Os serviços do recibo, na língua da visita.
+    expect(document.querySelector("[data-recibo-servicos]")?.textContent).toContain(ROTULO_A);
+    expect(document.querySelector("[data-recibo-servicos]")?.textContent).toContain(ROTULO_C);
+    // A data da editora, e nenhum número de dinheiro ou de pedido.
+    expect(ecra).toMatch(/\d{2}\/\d{2} · \d{2}:\d{2}/);
+    expect(ecra).not.toMatch(/R\$/);
+    expect(ecra).not.toMatch(/\d+,\d{2}/);
+    expect(ecra.toLowerCase()).not.toContain("pedido #");
+    // O recibo é um endereço: recarregar não cria outra consulta.
+    expect(metadados.escritas.at(-1) ?? "").toContain("consulta=99999999-9999-4999-8999-999999999999");
+  });
+
+  it("desabilita o botão enquanto espera a resposta, sem aceitar dois envios", async () => {
+    let libertar: (resposta: RespostaDaConsulta) => void = () => undefined;
+    const enviar = vi.fn(
+      () =>
+        new Promise<RespostaDaConsulta>((resolve) => {
+          libertar = resolve;
+        }),
+    );
+    montar({ escolhidos: [A], enviar });
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(botao()?.textContent).toBe(TEXTO["consulta.enviando"]));
+    expect(botao()?.disabled).toBe(true);
+    fireEvent.click(botao() as HTMLButtonElement);
+    expect(enviar).toHaveBeenCalledTimes(1);
+
+    libertar({ ok: true, codigo: "consulta_criada", chave: "consulta.recebida.selo", consulta: recebida([NOME_A]) });
+    await waitFor(() => expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy());
+  });
+
+  it("quando a RPC recusa, mostra a chave e mantém a escolha (REQ-40)", async () => {
+    montar({
+      escolhidos: [A],
+      enviar: async () => ({
+        ok: false,
+        codigo: "servico_invalido",
+        chave: "consulta.erro.invalido",
+        nome: NOME_B,
+        servicoId: B,
+      }),
+    });
+    fireEvent.click(botao() as HTMLButtonElement);
+
+    await waitFor(() => expect(document.querySelector("[data-erro]")).toBeTruthy());
+    const alerta = document.querySelector("[data-erro]") as HTMLElement;
+    // A frase do servidor, com o serviço que ele recusou pelo nome.
+    expect(alerta.textContent).toContain(TEXTO["consulta.erro.invalido"]);
+    expect(alerta.textContent).toContain(ROTULO_B);
+    expect(caixa(ROTULO_A).checked).toBe(true);
+    expect(document.querySelector("[data-consulta-recebida]")).toBeNull();
+  });
+
+  it("a nota de serviço indisponível diz quantos saíram da escolha (REQ-37)", () => {
+    // Nenhum id perdido: nenhuma nota — a tela não chora sem razão.
+    montar({ escolhidos: [A] });
+    expect(document.querySelector("[data-indisponiveis]")).toBeNull();
+
+    cleanup();
+    montar({ escolhidos: [A], indisponiveis: 1 });
+    expect(document.querySelector("[data-indisponiveis]")?.textContent).toContain(
+      "deixou de estar disponível",
+    );
+
+    cleanup();
+    montar({ escolhidos: [], indisponiveis: 2 });
+    expect(document.querySelector("[data-indisponiveis]")?.textContent).toContain("2");
+    expect(document.querySelector("[data-indisponiveis]")?.textContent).toContain(
+      "deixaram de estar disponíveis",
+    );
+  });
+
+  it("no envio direto o foco não se move: a região viva é que anuncia (decisão do PLAN)", async () => {
+    montar({ escolhidos: [A] });
+    (botao() as HTMLButtonElement).focus();
+    expect(document.activeElement).toBe(botao());
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy());
+    // O anúncio vai pela região viva persistente — o mesmo elemento de antes,
+    // com o texto novo — e nada apanha o foco à força.
+    expect(document.querySelector("[data-anuncio]")?.textContent).toBe(
+      TEXTO["consulta.recebida.selo"],
+    );
+    expect(document.activeElement).not.toBe(document.querySelector("[data-consulta-recebida]"));
+  });
+
+  it("aberto por `?consulta=`, o foco começa no topo do recibo (decisão do PLAN)", () => {
+    montar({ recibo: recebida() });
+    expect(document.activeElement).toBe(document.querySelector("[data-consulta-recebida]"));
+  });
+
+  it("«Pedir outra consulta» limpa a URL e devolve o foco ao título da lista (REQ-40)", async () => {
+    montar({ recibo: recebida() });
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["consulta.recebida.outra"] }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.querySelector("#consulta-titulo")),
+    );
+    expect(document.querySelector("[data-consulta-recebida]")).toBeNull();
+    expect(metadados.escritas.at(-1) ?? "").not.toContain("consulta=");
+  });
+
+  it("«Pedir outra consulta» volta à lista vazia (REQ-40)", () => {
+    montar({ recibo: recebida() });
+    expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["consulta.recebida.outra"] }));
+    expect(document.querySelector("[data-consulta-recebida]")).toBeNull();
+    expect(screen.getAllByRole("checkbox").every((campo) => !(campo as HTMLInputElement).checked)).toBe(true);
+    expect(metadados.escritas.at(-1) ?? "").not.toContain("consulta=");
+  });
+});
+
+describe("Consulta — sem sessão", () => {
+  it("o envio leva a `/entrar` com a escolha, em vez de gravar (REQ-39)", () => {
+    routerMock.push.mockClear();
+    const enviar = vi.fn(async (): Promise<RespostaDaConsulta> => {
+      throw new Error("sem sessão não se grava");
+    });
+    montar({ comSessao: false, escolhidos: [A], enviar });
+    expect(caixa(ROTULO_A).checked).toBe(true);
+    expect(document.querySelector("[data-sem-sessao]")?.textContent).toBe(TEXTO["consulta.sem_sessao"]);
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    expect(enviar).not.toHaveBeenCalled();
+    expect(routerMock.push).toHaveBeenCalledWith(
+      `/entrar?destino=${encodeURIComponent(`/consultar?servicos=${A}`)}`,
+    );
+  });
+});

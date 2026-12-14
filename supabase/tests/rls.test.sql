@@ -26,7 +26,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(117);
+select plan(133);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -581,6 +581,13 @@ select throws_ok(
   'anon não alcança a porta de serviço configuracao_semear'
 );
 
+select throws_ok(
+  'select public.consulta_criar(array[gen_random_uuid()])',
+  '42501',
+  null,
+  'anon não executa public.consulta_criar (a consulta exige sessão, REQ-39)'
+);
+
 reset role;
 set local role authenticated;
 
@@ -976,12 +983,26 @@ select throws_ok(
 reset role;
 -- A semente do Pix: sem ela não há chave para montar um BR Code. A porta é a
 -- que o `npm run seed` usa, e o `ja_semeada` do fim prova que não reescreve.
+-- Numa base já semeada (a gerida está, desde o arranque) a porta responde
+-- `ja_semeada` — o teste desfaz a transação, mas não a semente anterior.
+select is(
+  case
+    when (select pix_chave from app.configuracao where id) is null then
+      public.configuracao_semear(
+        current_setting('testes.base')::int, '18996289263', 'EDITORA LUS', 'BRADESCO'
+      )
+    else 'ok'
+  end,
+  'ok',
+  'o servidor semeia a chave Pix pela porta de serviço (decisão 1)'
+);
+
 select is(
   public.configuracao_semear(
     current_setting('testes.base')::int, '18996289263', 'EDITORA LUS', 'BRADESCO'
   ),
-  'ok',
-  'o servidor semeia a chave Pix pela porta de serviço (decisão 1)'
+  'ja_semeada',
+  'semear com os mesmos valores sobre a linha completa responde ja_semeada (decisão 1)'
 );
 
 select is(
@@ -1203,6 +1224,199 @@ select is(
   ),
   'dados_invalidos',
   'um formato fora de PDF/JPG/PNG é recusado antes de gravar (REQ-53)'
+);
+
+-- =============================================================================
+-- 8. A consulta de serviços (S3: REQ-36..40, AD-22)
+-- =============================================================================
+-- A consulta é um objeto à parte: exige sessão, só aceita os oito serviços da
+-- secção `consulta`, e grava a consulta, os itens e a linha da outbox na mesma
+-- transação. Consulta não tem preço, total, Pix nem `pedido_eventos`.
+reset role;
+set local role authenticated;
+
+do $$
+declare
+  v_sinopse uuid;
+  v_traducao uuid;
+  v_pacote uuid;
+begin
+  select id into v_sinopse from app.servicos where secao = 'consulta' and nome_chave = 'sinopse';
+  select id into v_traducao from app.servicos where secao = 'consulta' and nome_chave = 'traducao';
+  select id into v_pacote from app.servicos where secao = 'catalogo' and nome_chave = 'pacote_publicacao_tres_plataformas';
+  perform set_config('testes.sinopse', v_sinopse::text, true);
+  perform set_config('testes.traducao', v_traducao::text, true);
+  perform set_config('testes.pacote', v_pacote::text, true);
+  perform set_config(
+    'testes.consultas_a',
+    (select count(*)::text from app.consultas where cliente_id = '00000000-0000-4000-8000-0000000000a1'),
+    true
+  );
+end;
+$$;
+
+-- Sem sessão (o `sub` é limpo): a RPC responde, não grava, e não diz mais nada.
+do $$ begin perform set_config('request.jwt.claims', '{"role":"authenticated"}', true); end $$;
+select is(
+  (public.consulta_criar(array[current_setting('testes.sinopse')::uuid]) ->> 'codigo'),
+  'sem_sessao',
+  'authenticated sem `sub` recebe sem_sessao (REQ-39)'
+);
+
+-- O cliente A, com sessão: um pedido de orçamento com dois serviços.
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}',
+  true
+); end $$;
+do $$
+declare
+  v_resposta jsonb := public.consulta_criar(array[
+    current_setting('testes.traducao')::uuid,
+    current_setting('testes.sinopse')::uuid
+  ]);
+begin
+  perform set_config('testes.consulta', v_resposta ->> 'consulta_id', true);
+  perform set_config('testes.resposta_bom', v_resposta::text, true);
+end;
+$$;
+
+select is(
+  current_setting('testes.resposta_bom')::jsonb ->> 'codigo',
+  'consulta_criada',
+  'o cliente com sessão cria a consulta de dois serviços (REQ-36)'
+);
+
+select is(
+  (
+    select jsonb_agg(l ->> 'nome_chave')
+      from jsonb_array_elements(current_setting('testes.resposta_bom')::jsonb -> 'servicos') as l
+  ),
+  '["sinopse", "traducao"]'::jsonb,
+  'os serviços voltam pela ordem do catálogo, não pela ordem enviada (REQ-36)'
+);
+
+-- REQ-38: a consulta nasce sem preço, sem total, sem Pix e com os dois itens.
+select is(
+  (
+    select jsonb_build_object(
+      'total', total_centavos,
+      'pix', pix_codigo,
+      'pix_chave', pix_chave_i18n,
+      'itens', (select count(*) from app.consulta_itens i where i.consulta_id = c.id),
+      'estado', estado::text
+    )
+      from app.consultas c
+     where c.id = current_setting('testes.consulta')::uuid
+  ),
+  '{"total": null, "pix": null, "pix_chave": null, "itens": 2, "estado": "aberta"}'::jsonb,
+  'a consulta nasce aberta, com dois itens e sem preço, total nem Pix (REQ-38)'
+);
+
+-- AD-11 / REQ-40: a linha da outbox nasce na mesma transação, pendente.
+-- A outbox não tem GRANT para `authenticated` (o browser nunca a lê): a prova
+-- lê-a como dono, à parte da sessão do cliente.
+reset role;
+select is(
+  (
+    select jsonb_build_object('evento', evento, 'estado', estado::text, 'destino', destino_email)
+      from app.notificacoes
+     where consulta_id = current_setting('testes.consulta')::uuid
+  ),
+  '{"evento": "N8N_WEBHOOK_WHATSAPP_CLIENTE_CONSULTA_SERVICO", "estado": "pendente", "destino": null}'::jsonb,
+  'a linha da outbox nasce pendente com o fluxo da consulta (AD-11, REQ-40)'
+);
+
+select is(
+  (
+    select jsonb_build_object('fluxo', payload -> 'fluxo', 'servicos', payload -> 'servicos')
+      from app.notificacoes
+     where consulta_id = current_setting('testes.consulta')::uuid
+  ),
+  '{"fluxo": "consulta", "servicos": ["sinopse", "traducao"]}'::jsonb,
+  'o payload leva o fluxo da consulta e os serviços pedidos (AD-27)'
+);
+set local role authenticated;
+
+-- REQ-37: um vendável na lista recusa tudo, e nada nasce.
+select is(
+  (
+    public.consulta_criar(array[
+      current_setting('testes.sinopse')::uuid,
+      current_setting('testes.pacote')::uuid
+    ]) ->> 'codigo'
+  ),
+  'servico_invalido',
+  'um serviço da secção catalogo é recusado (REQ-37)'
+);
+
+select is(
+  (
+    select count(*)::int from app.consultas
+     where cliente_id = '00000000-0000-4000-8000-0000000000a1'
+  ),
+  current_setting('testes.consultas_a')::int + 1,
+  'a recusa não gravou consulta: só a primeira ficou (REQ-37)'
+);
+
+select is(
+  (public.consulta_criar('{}'::uuid[]) ->> 'codigo'),
+  'consulta_vazia',
+  'uma consulta sem serviços é recusada (REQ-37)'
+);
+
+select is(
+  (
+    public.consulta_criar(array[
+      current_setting('testes.sinopse')::uuid,
+      current_setting('testes.sinopse')::uuid
+    ]) ->> 'codigo'
+  ),
+  'servico_duplicado',
+  'o mesmo serviço duas vezes é recusado (REQ-37)'
+);
+
+-- REQ-40: uma consulta aberta não impede pedir outra.
+select is(
+  (public.consulta_criar(array[current_setting('testes.sinopse')::uuid]) ->> 'codigo'),
+  'consulta_criada',
+  'uma segunda consulta com uma aberta é aceite — a nota é só informativa (REQ-40)'
+);
+
+-- INV-1: o cliente B não lê a consulta de A, e a dele é a única que vê.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-0000000000b2","role":"authenticated"}',
+  true
+); end $$;
+select is(
+  (
+    select count(*)::int from app.consultas
+     where id = current_setting('testes.consulta')::uuid
+  ),
+  0,
+  'o cliente B não lê a consulta de A (INV-1)'
+);
+select is(
+  (
+    select count(*)::int from app.consultas
+     where cliente_id = '00000000-0000-4000-8000-0000000000b2'
+  ),
+  0,
+  'o cliente B, sem consultas, não vê as de A pela tabela (INV-1)'
+);
+
+-- Uma consulta não escreve em `pedido_eventos` (AD-22).
+reset role;
+select is(
+  (
+    select count(*)::int from app.pedido_eventos
+     where chave_i18n not like 'pedido.%'
+  ),
+  0,
+  'nenhum evento de pedido nasce de uma consulta (AD-22)'
 );
 
 reset role;

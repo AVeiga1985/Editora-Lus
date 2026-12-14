@@ -235,6 +235,7 @@ export const CHAVES_DA_COMPOSICAO = [
   "compor.catalogo.entrar",
   "compor.ponte.rotulo",
   "compor.ponte.texto",
+  "compor.ponte.link",
   "compor.grupo.capa",
   "compor.grupo.registro",
   "compor.grupo.publicacao",
@@ -260,6 +261,56 @@ export const CHAVES_DA_COMPOSICAO = [
   "comum.erro.rede",
   "pedido.comprovante.confirmado",
   "entrar.erro.sessao",
+  "comum.erro.sessao",
+] as const satisfies readonly ChaveI18n[];
+
+/**
+ * A consulta (`/consultar`, E01-REQ-36..40): a lista, a barra que conta, o
+ * recibo e as recusas que a RPC `app.consulta_criar` devolve em `chave_i18n`.
+ * Os nomes e as descrições dos oito serviços entram por `chaveDoServico` /
+ * `descricaoDoServico`, como na composição, e nunca como texto fixo.
+ */
+export const CHAVES_DA_CONSULTA = [
+  "consulta.titulo",
+  "consulta.apoio",
+  "consulta.facto",
+  "consulta.rotulo",
+  "consulta.voltar",
+  "consulta.lista.legenda",
+  "consulta.grupo.servicos",
+  "consulta.grupo.pacotes",
+  "consulta.nota.pacotes",
+  "consulta.contagem.nenhum",
+  "consulta.contagem.um",
+  "consulta.contagem.varios",
+  "consulta.contagem.nota",
+  "consulta.contagem.nota.escolhido",
+  "consulta.enviar",
+  "consulta.enviar.contagem",
+  "consulta.enviando",
+  "consulta.erro.sistema",
+  "consulta.erro.vazia",
+  "consulta.erro.invalido",
+  "consulta.sem_sessao",
+  "consulta.entrar",
+  "consulta.aberta",
+  "consulta.nota.indisponivel.um",
+  "consulta.nota.indisponivel.varios",
+  "consulta.recebida.selo",
+  "consulta.recebida.titulo",
+  "consulta.recebida.data",
+  "consulta.recebida.nota",
+  "consulta.recibo.servicos",
+  "consulta.recibo.valor",
+  "consulta.recibo.prazo",
+  "consulta.recibo.pedido",
+  "consulta.recibo.a_combinar",
+  "consulta.recibo.sem_pix",
+  "consulta.recebida.depois",
+  "consulta.recebida.outra",
+  "consulta.recebida.voltar",
+  "entrar.erro.sessao",
+  "comum.erro.rede",
   "comum.erro.sessao",
 ] as const satisfies readonly ChaveI18n[];
 
@@ -369,7 +420,22 @@ export function chaveDoGrupo(locale: Locale, grupoChave: string): string {
 }
 
 /**
- * Os textos que dão nome à página (título, rótulo, apoio, rodapé), os
+ * Os textos de um serviço da consulta, prontos para a linha (AD-13): o nome
+ * de `servico.<nome>` e a descrição de `servico.<nome>.desc`, que é o mesmo
+ * texto que a base guarda em `consulta.<nome>` para o painel de E05
+ * (`lib/i18n/textos.test.ts` cobra a igualdade).
+ */
+export function textosDoConsultavel(
+  locale: Locale,
+): (nomeChave: string) => { nome: string; descricao: string } {
+  const catalogo = textos(locale) as Record<string, string>;
+  return (nomeChave: string) => ({
+    nome: chaveDoServico(locale, nomeChave),
+    descricao: catalogo[`servico.${nomeChave}.desc`] ?? "",
+  });
+}
+
+/** Os textos que dão nome à página (título, rótulo, apoio, rodapé), os
  * rótulos do chrome e o recorte do formulário, na língua da visita.
  *
  * Durante o pré-render não há cookies (`cookies()` é dado do pedido): o

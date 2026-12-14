@@ -132,6 +132,7 @@ export const pt = {
   "compor.ponte.rotulo": "Serviços a consultar",
   "compor.ponte.texto":
     "Sinopse, materiais, áudio, audiobook, tradução e os três pacotes não têm preço de tabela. Peça um orçamento à parte — não entram neste pedido.",
+  "compor.ponte.link": "Ver os oito serviços e fazer consulta →",
 
   "compor.erro.pendente": "Você já tem um pedido pendente. Seguir com ele?",
   "compor.erro.disponivel": "Um dos serviços deixou de estar disponível e saiu da sua escolha.",
@@ -189,6 +190,87 @@ export const pt = {
     "Clube de Autores, UICLAP e Fábrica do Livro numa linha só. O desconto já está no preço.",
   "servico.secao.catalogo": "Serviços com preço",
   "servico.secao.consulta": "Serviços por orçamento",
+
+  "servico.sinopse": "Sinopse e descrição comercial",
+  "servico.sinopse.desc":
+    "Sinopse persuasiva, texto de venda, palavras-chave e descrição do autor.",
+  "servico.materiais_divulgacao": "Materiais de divulgação",
+  "servico.materiais_divulgacao.desc":
+    "Artes para redes, banner, texto de marketing e sugestões de hashtags.",
+  "servico.audio_trailer": "Produção de áudio trailer",
+  "servico.audio_trailer.desc": "Roteiro, narração, trilha sonora e mixagem final.",
+  "servico.audiobook": "Conversão para audiobook",
+  "servico.audiobook.desc":
+    "Narração por inteligência artificial e arquivo de áudio em alta qualidade.",
+  "servico.traducao": "Tradução do livro",
+  "servico.traducao.desc": "Inglês, espanhol, francês, italiano ou alemão, com adaptação cultural.",
+  "servico.pacote_basico": "Pacote Básico",
+  "servico.pacote_basico.desc":
+    "Combinação de serviços definida caso a caso, conforme o seu projeto.",
+  "servico.pacote_publicacao": "Pacote Publicação",
+  "servico.pacote_publicacao.desc":
+    "Combinação de serviços definida caso a caso, conforme o seu projeto.",
+  "servico.pacote_completo": "Pacote Completo",
+  "servico.pacote_completo.desc":
+    "Combinação de serviços definida caso a caso, conforme o seu projeto.",
+
+  "consulta.titulo": "Serviços a consultar",
+  "consulta.apoio":
+    "Estes oito serviços não têm preço de tabela. Escolha um ou mais e peça um orçamento à editora. Não é um pedido: não há pagamento, Pix nem prazo nesta etapa.",
+  "consulta.facto":
+    "O valor e o prazo são combinados com a editora, caso a caso. A consulta fica registada na sua conta e a equipe responde pelo WhatsApp.",
+  "consulta.rotulo": "Editora LUS · serviços a consultar",
+  "consulta.voltar": "← Voltar ao pedido",
+  "consulta.lista.legenda": "O que você quer consultar",
+  "consulta.grupo.servicos": "Serviços",
+  "consulta.grupo.pacotes": "Pacotes",
+  "consulta.nota.pacotes":
+    "Os três pacotes são combinações de serviços definidas com a editora. Pedir uma consulta não reserva preço nem data: o orçamento chega depois da conversa.",
+  "consulta.contagem.nenhum": "0 serviços escolhidos",
+  "consulta.contagem.um": "1 serviço escolhido",
+  "consulta.contagem.varios": "{n} serviços escolhidos",
+  "consulta.contagem.nota": "Escolha ao menos um para pedir orçamento.",
+  "consulta.contagem.nota.escolhido": "A consulta não tem valor fechado.",
+  "consulta.enviar": "Fazer consulta",
+  "consulta.enviar.contagem": "Fazer consulta · {n}",
+  "consulta.enviando": "A registar…",
+  "consulta.erro.sistema":
+    "Não foi possível registar a consulta. Sua escolha continua aqui; tente outra vez.",
+  "consulta.erro.vazia": "Escolha ao menos um serviço para pedir o orçamento.",
+  "consulta.erro.invalido":
+    "Um dos serviços não está disponível para consulta e não entrou. Escolha outros e tente outra vez.",
+  "consulta.sem_sessao": "Entre para pedir o orçamento. Sua escolha fica guardada.",
+  "consulta.entrar": "Entrar e pedir o orçamento",
+  "consulta.aberta": "Sua consulta de {data} está com a equipe. Pode pedir outra.",
+  "consulta.nota.indisponivel.um": "Um serviço da URL deixou de estar disponível e saiu da escolha.",
+  "consulta.nota.indisponivel.varios": "{n} serviços da URL deixaram de estar disponíveis e saíram da escolha.",
+  "consulta.recebida.selo": "Consulta recebida",
+  "consulta.recebida.titulo": "A editora vai falar com você.",
+  "consulta.recebida.data": "Registada em {data}.",
+  "consulta.recebida.nota":
+    "A equipe fala com você pelo WhatsApp para combinar o valor e o prazo. Não há pagamento nem Pix nesta etapa.",
+  "consulta.recibo.servicos": "Serviços",
+  "consulta.recibo.valor": "Valor",
+  "consulta.recibo.prazo": "Prazo",
+  "consulta.recibo.pedido": "Pedido",
+  "consulta.recibo.a_combinar": "A combinar",
+  "consulta.recibo.sem_pix": "Não é um pedido · sem Pix",
+  "consulta.recebida.depois":
+    "O que acontece agora: a equipe lê os serviços escolhidos, responde pelo WhatsApp e combina o orçamento. Se você voltar e pedir outra consulta, ela é registada à parte — não substitui esta.",
+  "consulta.recebida.outra": "Pedir outra consulta",
+  "consulta.recebida.voltar": "Voltar ao pedido",
+
+  "consulta.sinopse": "Sinopse persuasiva, texto de venda, palavras-chave e descrição do autor.",
+  "consulta.materiais_divulgacao":
+    "Artes para redes, banner, texto de marketing e sugestões de hashtags.",
+  "consulta.audio_trailer": "Roteiro, narração, trilha sonora e mixagem final.",
+  "consulta.audiobook":
+    "Narração por inteligência artificial e arquivo de áudio em alta qualidade.",
+  "consulta.traducao": "Inglês, espanhol, francês, italiano ou alemão, com adaptação cultural.",
+  "consulta.pacote_basico": "Combinação de serviços definida caso a caso, conforme o seu projeto.",
+  "consulta.pacote_publicacao":
+    "Combinação de serviços definida caso a caso, conforme o seu projeto.",
+  "consulta.pacote_completo": "Combinação de serviços definida caso a caso, conforme o seu projeto.",
 
   "pedido.titulo": "Pedido {numero}",
   "pedido.clickaAqui": "Seu pedido ainda não foi criado.",

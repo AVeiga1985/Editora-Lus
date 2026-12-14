@@ -451,12 +451,15 @@ export default function Composicao({
         ))}
       </fieldset>
 
-      {/* A ponte para a consulta: uma porta, não um item (REQ-10). O caminho
-          `/consultar` não é desta história — enquanto não existir, o bloco
-          explica o que a consulta é e não oferece uma âncora para o nada. */}
+      {/* A ponte para a consulta: uma porta, não um item (REQ-10). O link leva
+          a `/consultar`, a superfície dos oito sem preço (S3); a ponte não é
+          serviço, não muda o total e não leva a escolha do pedido consigo. */}
       <div className="m-ponte">
         <p className="m-label">{t("compor.ponte.rotulo")}</p>
         <p className="text-ink-2 text-[14px]">{t("compor.ponte.texto")}</p>
+        <a className="m-field__hint underline" href="/consultar" data-ponte>
+          {t("compor.ponte.link")}
+        </a>
       </div>
 
       {/* Notas que a resposta trouxe: id inválido, item removido, item coberto. */}

@@ -120,6 +120,7 @@ export const en: Textos = {
   "compor.ponte.rotulo": "Services on request",
   "compor.ponte.texto":
     "Synopsis, marketing material, audio, audiobook, translation and the three packages have no list price. Ask for a separate quote — they don't go into this order.",
+  "compor.ponte.link": "See the eight services and ask for a quote →",
 
   "compor.erro.pendente": "You already have a pending order. Continue with it?",
   "compor.erro.disponivel":
@@ -177,6 +178,85 @@ export const en: Textos = {
     "Clube de Autores, UICLAP and Fábrica do Livro in a single line. The discount is already in the price.",
   "servico.secao.catalogo": "Priced services",
   "servico.secao.consulta": "Services by quote",
+
+  "servico.sinopse": "Synopsis and sales description",
+  "servico.sinopse.desc": "Persuasive synopsis, sales text, keywords and author description.",
+  "servico.materiais_divulgacao": "Promotional material",
+  "servico.materiais_divulgacao.desc":
+    "Social media art, banner, marketing copy and hashtag suggestions.",
+  "servico.audio_trailer": "Audio trailer production",
+  "servico.audio_trailer.desc": "Script, narration, soundtrack and final mixing.",
+  "servico.audiobook": "Audiobook conversion",
+  "servico.audiobook.desc": "Narration by artificial intelligence and a high-quality audio file.",
+  "servico.traducao": "Book translation",
+  "servico.traducao.desc":
+    "English, Spanish, French, Italian or German, with cultural adaptation.",
+  "servico.pacote_basico": "Basic Package",
+  "servico.pacote_basico.desc":
+    "A combination of services defined case by case, for your project.",
+  "servico.pacote_publicacao": "Publication Package",
+  "servico.pacote_publicacao.desc":
+    "A combination of services defined case by case, for your project.",
+  "servico.pacote_completo": "Complete Package",
+  "servico.pacote_completo.desc":
+    "A combination of services defined case by case, for your project.",
+
+  "consulta.titulo": "Services on request",
+  "consulta.apoio":
+    "These eight services have no list price. Pick one or more and ask the publisher for a quote. It's not an order: no payment, no Pix and no deadline at this stage.",
+  "consulta.facto":
+    "Price and deadline are agreed with the publisher, case by case. The quote stays in your account and the team replies on WhatsApp.",
+  "consulta.rotulo": "Editora LUS · services on request",
+  "consulta.voltar": "← Back to the order",
+  "consulta.lista.legenda": "What you want a quote for",
+  "consulta.grupo.servicos": "Services",
+  "consulta.grupo.pacotes": "Packages",
+  "consulta.nota.pacotes":
+    "The three packages are combinations of services defined with the publisher. Asking for a quote reserves no price and no date: the quote comes after the conversation.",
+  "consulta.contagem.nenhum": "0 services chosen",
+  "consulta.contagem.um": "1 service chosen",
+  "consulta.contagem.varios": "{n} services chosen",
+  "consulta.contagem.nota": "Choose at least one to ask for a quote.",
+  "consulta.contagem.nota.escolhido": "The quote has no fixed price.",
+  "consulta.enviar": "Ask for a quote",
+  "consulta.enviar.contagem": "Ask for a quote · {n}",
+  "consulta.enviando": "Recording…",
+  "consulta.erro.sistema":
+    "We couldn't record the request. Your choice is still here; try again.",
+  "consulta.erro.vazia": "Choose at least one service to ask for the quote.",
+  "consulta.erro.invalido":
+    "One of the services isn't available for a quote and wasn't included. Choose others and try again.",
+  "consulta.sem_sessao": "Sign in to ask for the quote. Your choice is kept.",
+  "consulta.entrar": "Sign in and ask for the quote",
+  "consulta.aberta": "Your request from {data} is with the team. You can ask for another.",
+  "consulta.nota.indisponivel.um": "A service from the URL is no longer available and was removed from your selection.",
+  "consulta.nota.indisponivel.varios": "{n} services from the URL are no longer available and were removed from your selection.",
+  "consulta.recebida.selo": "Request received",
+  "consulta.recebida.titulo": "The publisher will talk to you.",
+  "consulta.recebida.data": "Recorded on {data}.",
+  "consulta.recebida.nota":
+    "The team talks to you on WhatsApp to agree the price and the deadline. There's no payment and no Pix at this stage.",
+  "consulta.recibo.servicos": "Services",
+  "consulta.recibo.valor": "Price",
+  "consulta.recibo.prazo": "Deadline",
+  "consulta.recibo.pedido": "Order",
+  "consulta.recibo.a_combinar": "To be agreed",
+  "consulta.recibo.sem_pix": "Not an order · no Pix",
+  "consulta.recebida.depois":
+    "What happens now: the team reads the services you chose, replies on WhatsApp and agrees the quote. If you come back and ask for another one, it's recorded separately — it doesn't replace this one.",
+  "consulta.recebida.outra": "Ask for another quote",
+  "consulta.recebida.voltar": "Back to the order",
+
+  "consulta.sinopse": "Persuasive synopsis, sales text, keywords and author description.",
+  "consulta.materiais_divulgacao":
+    "Social media art, banner, marketing copy and hashtag suggestions.",
+  "consulta.audio_trailer": "Script, narration, soundtrack and final mixing.",
+  "consulta.audiobook": "Narration by artificial intelligence and a high-quality audio file.",
+  "consulta.traducao": "English, Spanish, French, Italian or German, with cultural adaptation.",
+  "consulta.pacote_basico": "A combination of services defined case by case, for your project.",
+  "consulta.pacote_publicacao":
+    "A combination of services defined case by case, for your project.",
+  "consulta.pacote_completo": "A combination of services defined case by case, for your project.",
 
   "pedido.titulo": "Order {numero}",
   "pedido.clickaAqui": "Your order hasn't been created yet.",

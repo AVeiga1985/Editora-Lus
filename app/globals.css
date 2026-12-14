@@ -671,6 +671,130 @@
     color: var(--ink-3);
   }
 
+  /*
+   * consulta (EXPERIENCE §`consulta-bar` e §`consulta-recebida`): a lista não
+   * termina em pedido, por isso a barra conta serviços e nunca soma. O filete
+   * acima é o mesmo do total da composição; a diferença é o que está lá
+   * dentro — um número de linhas, não um preço. Fica `fixed`, como o mockup:
+   * a barra é da coluna, e a lista reserva o espaço em baixo para ela.
+   */
+  .m-consulta__barra {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding: 12px max(20px, calc(50vw - 340px)) calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--rule);
+    background: var(--paper);
+    box-shadow: 0 -8px 24px color-mix(in oklab, var(--ink) 6%, transparent);
+  }
+
+  .m-consulta__contagem {
+    max-width: 38ch;
+    font-family: var(--font-sys);
+    font-size: 10.5px;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: var(--ink-2);
+  }
+
+  .m-consulta__contagem b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .m-consulta__botao {
+    margin-left: auto;
+    width: auto;
+  }
+
+  /* A barra fica no fundo: a coluna deixa-lhe o espaço, senão a última linha
+     some por baixo dela. */
+  .m-consulta__corpo {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (max-width: 560px) {
+    .m-consulta__barra {
+      align-items: flex-start;
+    }
+
+    .m-consulta__contagem {
+      width: 100%;
+      max-width: none;
+    }
+
+    .m-consulta__botao {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    .m-consulta__corpo {
+      padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  /* A nota da consulta já aberta: informativa, sem ação. */
+  .m-consulta__nota {
+    margin-top: 20px;
+    padding: 10px 0 10px 14px;
+    border-left: 3px solid var(--ink-2);
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  /* O recibo: pares rótulo/valor, sem preço e sem bloco de pagamento. */
+  .m-consulta__recibo {
+    display: flex;
+    flex-direction: column;
+    margin: 28px 0 0;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .m-consulta__recibo-linha {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .m-consulta__recibo-linha:last-child {
+    border-bottom: 0;
+  }
+
+  .m-consulta__recibo-linha dt {
+    flex: none;
+    font-family: var(--font-sys);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .m-consulta__recibo-linha dd {
+    margin: 0;
+    text-align: right;
+    line-height: 1.5;
+  }
+
+  /* Os serviços do recibo em etiquetas, para caberem oito sem empurrar a coluna. */
+  .m-consulta__etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

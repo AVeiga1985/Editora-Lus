@@ -65,21 +65,22 @@ export function exigeAdmin(caminho: string): boolean {
 }
 
 /**
- * Rotas que não pedem sessão: a montra, a entrada, o perfil (a própria
- * página pede a conta), o completar-cadastro (a página decide) e o painel
- * (que nega e registra por si).
+ * Rotas que não pedem sessão: a montra, a entrada, a consulta (opcional para
+ * ler, obrigatória para enviar — a tela leva a `/entrar` com o destino), o
+ * perfil (a própria página pede a conta), o completar-cadastro (a página
+ * decide) e o painel (que nega e registra por si).
  *
  * A guarda (`lib/auth/guarda.ts`) parte daqui **e** de `exigeSessao`: uma
- * rota que não é isenta nem protegida — a composição, a consulta, o Pix, a
- * lista — é a entrada com a composição em baixo (E01: "a entrada é uma
- * coluna"), e uma sessão aberta que a pede chega lá com o pedido pendente
- * reaberto.
+ * rota que não é isenta nem protegida — a composição, o Pix, a lista — é a
+ * entrada com a composição em baixo (E01: "a entrada é uma coluna"), e uma
+ * sessão aberta que a pede chega lá com o pedido pendente reaberto.
  */
 export function isentaDeEntrada(caminho: string): boolean {
   return (
     caminho === "/" ||
     caminho === "/entrar" ||
     caminho.startsWith("/entrar/") ||
+    caminho === "/consultar" ||
     caminho === "/perfil" ||
     caminho === "/completar-cadastro" ||
     caminho.startsWith("/api/") ||

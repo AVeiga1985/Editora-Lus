@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 
 import { avisarPagamento, cancelarPedido, criarPedido, simularComposicao } from "@/actions/compor";
+import { criarConsulta } from "@/actions/consultar";
 import { prepararComprovante, registarComprovante } from "@/actions/pagamento";
 import type { FormatoDoComprovante } from "@/lib/dominio/pedido";
 import { uploadToSignedUrl, type CredenciaisDoStorage } from "@/lib/pedido/upload";
@@ -28,6 +29,12 @@ export function useAcoesDaComposicao() {
     [],
   );
   return { simular, criar };
+}
+
+/** A única ação de `/consultar`: a consulta também é escrita por Server Action. */
+export function useAcoesDaConsulta() {
+  const enviar = useCallback((ids: readonly string[]) => criarConsulta(ids), []);
+  return { enviar };
 }
 
 export function useAcoesDoPagamento(credenciais: CredenciaisDoStorage | null) {
