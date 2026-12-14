@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Auditoria de UX · plataforma de pedidos · scorecard</title>
+<style>
+  :root {
+    --paper: #F7F4ED; --paper-2: #EFEBE1; --ink: #14161A; --ink-2: #3A3D44; --ink-3: #6B6E75;
+    --rule: #D9D4C7; --rule-2: #B8B2A3; --signal: #D7261E; --signal-text: #B01E17;
+    --ok: #2F6B3A; --warn: #8A5A00; --bad: #8F1D17;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    --voice: "Fraunces", Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #14161A; --paper-2: #1C1F25; --ink: #F7F4ED; --ink-2: #CFCBC0; --ink-3: #9A968C;
+      --rule: #2E323A; --rule-2: #444A54; --signal: #D7261E; --signal-text: #F2A7A2; --ok: #8FD49C; --warn: #E8C06A; --bad: #F2A7A2; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--voice); font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 40px 20px 80px; }
+  .label { font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h1 { font-size: clamp(30px, 4.5vw, 44px); line-height: 1.04; letter-spacing: -.03em; font-weight: 500; margin: 6px 0 8px; }
+  h2 { font-size: 22px; font-weight: 500; margin: 40px 0 12px; }
+  p.lead { color: var(--ink-2); margin: 0 0 24px; max-width: 68ch; }
+  hr { border: 0; border-top: 1px solid var(--rule); margin: 28px 0; }
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+  .score { background: var(--paper); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .score b { font-size: 15px; font-weight: 500; }
+  .pill { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; padding: 3px 8px; border: 1px solid currentColor; border-radius: 2px; align-self: flex-start; }
+  .s-strong { color: var(--ok); } .s-adequate { color: var(--ink-2); } .s-friction { color: var(--warn); } .s-broken { color: var(--bad); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+  .filters button { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; padding: 10px 14px; min-height: 40px; background: transparent; color: var(--ink); border: 1px solid var(--rule-2); border-radius: 2px; cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .filters button:focus-visible, .open:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+  .findings { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .findings li { border-bottom: 1px solid var(--rule); padding: 16px 0; display: grid; grid-template-columns: 110px 1fr; gap: 4px 18px; }
+  .findings .sev { grid-row: span 3; }
+  .findings .what { font-size: 17px; font-weight: 500; }
+  .findings .why { color: var(--ink-2); font-size: 15px; }
+  .findings .where { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); letter-spacing: .02em; word-break: break-word; }
+  .findings li[data-sev="Critical"] .pill { color: var(--bad); }
+  .findings li[data-sev="High"] .pill { color: var(--signal-text); }
+  .findings li[data-sev="Medium"] .pill { color: var(--warn); }
+  .findings li[hidden] { display: none; }
+  .slice { border: 1px solid var(--rule); border-radius: 2px; padding: 16px 18px; margin-bottom: 12px; }
+  .slice h3 { margin: 0 0 6px; font-size: 18px; font-weight: 500; }
+  .slice ul { margin: 8px 0 12px; padding-left: 20px; color: var(--ink-2); }
+  .slice ul li { margin: 4px 0; }
+  .copy { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; min-height: 44px; padding: 13px 16px; border: 1px solid var(--ink); background: var(--signal); color: #fff; border-radius: 2px; cursor: pointer; }
+  .copy:hover { box-shadow: 3px 3px 0 var(--ink); transform: translate(-1px,-1px); }
+  .copy:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+  .status { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); margin-left: 10px; }
+  .empty { color: var(--ink-3); font-family: var(--mono); font-size: 12px; padding: 16px 0; }
+  code { font-family: var(--mono); font-size: 13px; background: var(--paper-2); padding: 1px 4px; border-radius: 2px; }
+  @media (max-width: 560px) {
+    .findings li { grid-template-columns: 1fr; }
+    .findings .sev { grid-row: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="label">Editora LUS · plataforma de pedidos · 2026-12-14</p>
+  <h1>Auditoria de UX do frontend existente</h1>
+  <p class="lead">Scorecard das seis dimensões, achados filtráveis por severidade e as seis fatias de correção com critério de verificação, para <code>bmad-build</code>. Fonte: <a href="ux-audit-no-frontend.md">ux-audit-no-frontend.md</a>.</p>
+
+  <div class="scores" role="list" aria-label="Notas por dimensão">
+    <div class="score" role="listitem"><span class="label">Usabilidade e clareza</span><b>Formulário vs catálogo, / em scaffold</b><span class="pill s-friction">Friction</span></div>
+    <div class="score" role="listitem"><span class="label">Hierarquia e ofício</span><b>Uma voz, uma máquina, um acento</b><span class="pill s-strong">Strong</span></div>
+    <div class="score" role="listitem"><span class="label">Estados e casos-limite</span><b>6 de 17 estados com componente</b><span class="pill s-friction">Friction</span></div>
+    <div class="score" role="listitem"><span class="label">Acessibilidade e teclado</span><b>Foco forte; skip link e lang ausentes</b><span class="pill s-friction">Friction</span></div>
+    <div class="score" role="listitem"><span class="label">Responsivo e consistência</span><b>Sem overflow; 720 vs 672, alvos curtos</b><span class="pill s-friction">Friction</span></div>
+    <div class="score" role="listitem"><span class="label">Geral</span><b>Fundação sólida, escada por subir</b><span class="pill s-adequate">Adequate</span></div>
+  </div>
+
+  <h2>Achados</h2>
+  <div class="filters" role="group" aria-label="Filtrar por severidade">
+    <button type="button" aria-pressed="true" data-filter="all">Todos</button>
+    <button type="button" aria-pressed="false" data-filter="Critical">Critical</button>
+    <button type="button" aria-pressed="false" data-filter="High">High</button>
+    <button type="button" aria-pressed="false" data-filter="Medium">Medium</button>
+  </div>
+  <ul class="findings" id="findings">
+    <li data-sev="Critical"><span class="sev"><span class="pill">Critical</span></span><span class="what">A página inicial fala com o construtor</span><span class="why">Quem chega pelo link do WhatsApp lê "O scaffold está de pé" e não tem caminho para /entrar.</span><span class="where">app/page.tsx:30-36</span></li>
+    <li data-sev="Critical"><span class="sev"><span class="pill">Critical</span></span><span class="what">O Pix nasce sem QR em /entrar</span><span class="why">O bloco anuncia "Escaneie no app do banco" e não desenha o QR; pedido-criado não passa qrSvg.</span><span class="where">components/pedido/ficha.tsx:184-191 · components/compor/pedido-criado.tsx</span></li>
+    <li data-sev="High"><span class="sev"><span class="pill">High</span></span><span class="what">"Já fiz o pagamento" não confirma</span><span class="why">Ação irreversível dispara no clique; o DESIGN manda repetir valor, pedido e comprovante num dialog.</span><span class="where">components/pedido/painel.tsx · DESIGN.md:179</span></li>
+    <li data-sev="High"><span class="sev"><span class="pill">High</span></span><span class="what">A consulta não chega ao recibo</span><span class="why">Os estados enviando, erro_envio e recebida do EXPERIENCE não têm componente; com sessão a lista fica para sempre.</span><span class="where">components/consulta/consulta.tsx</span></li>
+    <li data-sev="High"><span class="sev"><span class="pill">High</span></span><span class="what">O aviso de pagamento não fala</span><span class="why">sucesso e comprovante não passam por região viva; falta o toast do EXPERIENCE e o erro do aviso não tem role="alert". simulação falhada e total divergente já existem em composicao.tsx.</span><span class="where">components/pedido/painel.tsx · components/compor/composicao.tsx:553-568</span></li>
+    <li data-sev="High"><span class="sev"><span class="pill">High</span></span><span class="what">Não há skip link</span><span class="why">O primeiro Tab em qualquer rota cai em "Trocar o tema"; chegar ao formulário custa seis paragens.</span><span class="where">app/(chrome)/layout.tsx:31-35</span></li>
+    <li data-sev="High"><span class="sev"><span class="pill">High</span></span><span class="what">&lt;html lang&gt; fixo em pt-BR</span><span class="why">Com a bandeira EN ou ES o documento continua a ser lido como português do Brasil.</span><span class="where">app/layout.tsx:35</span></li>
+    <li data-sev="Medium"><span class="sev"><span class="pill">Medium</span></span><span class="what">Alvos abaixo de 44 px</span><span class="why">m-button--quiet 36 px (CSS) e 39 px medidos no chrome, bandeiras 43×26, "Já tenho conta" 109×16, ponte dos serviços 270×14.</span><span class="where">app/globals.css:170-175 · components/pedido/campo-comprovante.tsx:223-230</span></li>
+    <li data-sev="Medium"><span class="sev"><span class="pill">Medium</span></span><span class="what">O dialog fora do sistema</span><span class="why">Classes Tailwind cruas (rounded, backdrop black/40); .m-dialog não existe no CSS.</span><span class="where">components/pedido/painel.tsx:239-266</span></li>
+    <li data-sev="Medium"><span class="sev"><span class="pill">Medium</span></span><span class="what">A coluna muda de 720 para 672 px</span><span class="why">/consultar centraliza a 672 px enquanto as outras rotas usam 720; o título salta ao navegar.</span><span class="where">app/globals.css:690 · components/consulta/consulta.tsx:232</span></li>
+    <li data-sev="Medium"><span class="sev"><span class="pill">Medium</span></span><span class="what">A recuperação de senha é um beco</span><span class="why">O painel diz "ainda não está ligada" e manda falar com a equipe pela página do pedido — que exige sessão. Decisão de produto, sem fatia nesta auditoria.</span><span class="where">app/(chrome)/entrar/page.tsx · EXPERIENCE.md (IA)</span></li>
+    <li data-sev="Medium"><span class="sev"><span class="pill">Medium</span></span><span class="what">A 404 e a 500 falam inglês</span><span class="why">Sem not-found.tsx nem error.tsx, o único écran de erro é o do Next.</span><span class="where">app/</span></li>
+    <li data-sev="Medium"><span class="sev"><span class="pill">Medium</span></span><span class="what">O logo achatado no chrome</span><span class="why">O &lt;Image&gt; do chrome avisa em consola que a proporção não bate com o ficheiro; o monograma fica deformado.</span><span class="where">components/chrome/chrome.tsx</span></li>
+    <li data-sev="Medium"><span class="sev"><span class="pill">Medium</span></span><span class="what">A ação principal abaixo da dobra no telemóvel</span><span class="why">"Criar conta" começa a 941 px num écran de 844; sem barra de ação nem âncora.</span><span class="where">mobile-entrar.png</span></li>
+  </ul>
+  <p class="empty" id="empty" hidden>Nenhum achado nesta severidade.</p>
+
+  <h2>Fatias, por impacto</h2>
+  <p class="lead" style="font-size:15px">Cada prompt copia a fatia como prompt de trabalho; o critério de verificação e as chaves de i18n estão em <a href="ux-audit-no-frontend.md#remediation-backlog">Remediation backlog</a>.</p>
+  <div id="slices">
+    <div class="slice" data-slice="R1"><h3>R1 · A porta de entrada <span class="pill s-broken">Critical</span></h3><ul><li>app/page.tsx: frase do EXPERIENCE, preço, "Começar o pedido →"; texto em lib/i18n (pt, en, es)</li><li>app/(chrome)/layout.tsx: skip link para #conteudo</li><li>app/layout.tsx: lang do cookie; not-found/error em português (raiz e grupo (chrome))</li></ul><button class="copy" type="button">Copiar prompt</button><span class="status" role="status"></span></div>
+    <div class="slice" data-slice="R2"><h3>R2 · O Pix chega inteiro <span class="pill s-broken">Critical</span></h3><ul><li>pedido-criado.tsx: receber o pix_codigo e desenhar o SVG no servidor, como app/(chrome)/pedido/[id]/page.tsx:55-56</li><li>ficha.tsx: QR sempre sobre branco, aria-label com o número</li><li>globals.css: chave em mono-display</li></ul><button class="copy" type="button">Copiar prompt</button><span class="status" role="status"></span></div>
+    <div class="slice" data-slice="R3"><h3>R3 · Confirmar antes de avisar <span class="pill s-friction">High</span></h3><ul><li>painel.tsx: dialog de confirmação com valor, pedido e comprovante</li><li>globals.css: .m-dialog do DESIGN (6px 6px 0, 42 %, 440 px)</li></ul><button class="copy" type="button">Copiar prompt</button><span class="status" role="status"></span></div>
+    <div class="slice" data-slice="R4"><h3>R4 · Retorno do servidor nunca é silêncio <span class="pill s-friction">High</span></h3><ul><li>.m-toast role="status" 6 s para aviso e comprovante</li><li>erro do aviso em role="alert"; perfil guardado no mesmo toast</li><li>rótulo do comprovante a 44 px</li><li>não reimplementar simulacao_falhou nem total_divergente: já existem</li></ul><button class="copy" type="button">Copiar prompt</button><span class="status" role="status"></span></div>
+    <div class="slice" data-slice="R5"><h3>R5 · A consulta até ao fim <span class="pill s-friction">High</span></h3><ul><li>enviando, erro_envio, recebida (consulta-recebida.tsx), com_aberta</li><li>sem sessão: barra mostra "Entrar" com destino e ids</li></ul><button class="copy" type="button">Copiar prompt</button><span class="status" role="status"></span></div>
+    <div class="slice" data-slice="R6"><h3>R6 · Alvos e teclado ao tamanho prometido <span class="pill s-friction">Medium</span></h3><ul><li>quiet 44 px; bandeiras 44×44; ações 44 px</li><li>coluna de /consultar a 720 px; logo sem aviso de proporção</li><li>catálogo sem sessão alcançável por teclado; e2e/alvos.spec.ts</li></ul><button class="copy" type="button">Copiar prompt</button><span class="status" role="status"></span></div>
+  </div>
+
+  <hr />
+  <p class="lead" style="font-size:15px;margin:0">Decisões que não cabem aqui e ficam para o produto: o texto final de <code>/</code>, a recuperação de senha, a duração do "Copiado" (1,6 s ou 2,8 s), o peso da WCAG AA e a ordem das fatias — ver <a href="ux-audit-no-frontend.md#perguntas-abertas">Perguntas abertas</a>.</p>
+  <hr />
+  <p class="label">Editora LUS · auditoria de UX · MESA</p>
+</main>
+<script>
+  const buttons = Array.from(document.querySelectorAll('.filters button'));
+  const items = Array.from(document.querySelectorAll('#findings > li'));
+  function apply(sev) {
+    let shown = 0;
+    for (const li of items) {
+      const match = sev === 'all' || li.dataset.sev === sev;
+      li.hidden = !match;
+      if (match) shown++;
+    }
+    document.getElementById('empty').hidden = shown > 0;
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.filter === sev));
+  }
+  for (const b of buttons) b.addEventListener('click', () => apply(b.dataset.filter));
+
+  for (const slice of document.querySelectorAll('.slice')) {
+    const btn = slice.querySelector('.copy');
+    const status = slice.querySelector('.status');
+    btn.addEventListener('click', async () => {
+      const lines = [slice.querySelector('h3').textContent.split('·')[0].trim() + ' da auditoria de UX (ux-audit-no-frontend.md).', ''];
+      for (const li of slice.querySelectorAll('li')) lines.push('- ' + li.textContent);
+      const text = lines.join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = 'Copiado';
+      } catch {
+        status.textContent = 'Copie do documento';
+      }
+      setTimeout(() => { status.textContent = ''; }, 2800);
+    });
+  }
+</script>
+</body>
+</html>

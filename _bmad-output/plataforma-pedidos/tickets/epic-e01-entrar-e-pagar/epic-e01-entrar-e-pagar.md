@@ -11,6 +11,7 @@ companions:
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/ux-epic-e01-entrar-e-pagar.md
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md
   - _bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md
+  - _bmad-output/plataforma-pedidos/tickets/epic-e01-entrar-e-pagar/ux-audit-no-frontend/ux-audit-no-frontend.md
 after: []
 refined: true
 risk: "high"
@@ -100,7 +101,17 @@ O cliente autor vem da landing e chega ao aviso de pagamento sem falar com ningu
 - **E01-REQ-51 — Anexo do comprovante:** WHEN o cliente confirma o aviso de pagamento, o sistema shall oferecer o anexo do comprovante. O envio usa URL assinada no bucket `comprovantes`.
 - **E01-REQ-52 — Aviso sem anexo:** IF o cliente confirmar o aviso sem anexar comprovante, THEN o sistema shall registrar o aviso e deixar o pedido em `em_analise`.
 - **E01-REQ-53 — Comprovante que não entra:** IF o arquivo não for PDF, JPG ou PNG, ou passar de 10 MB, THEN o sistema shall recusar o anexo e mostrar o motivo.
-
+- **E01-REQ-55 — Entrada pública (R1):** WHEN um visitante sem sessão abre `/`, o sistema shall mostrar o que a plataforma faz e um botão que o leva a `/entrar`.
+- **E01-REQ-56 — Salto para o conteúdo (R1):** WHEN o visitante com chrome carregar em Tab primeiro, o sistema shall focar «Ir para o conteúdo», que fica fora do écran em repouso.
+- **E01-REQ-57 — Idioma do documento (R1):** WHEN o visitante escolher a língua, o sistema shall gravar o idioma do documento com o mesmo valor que o chrome usa.
+- **E01-REQ-58 — Erro em português (R1):** IF o visitante abrir uma rota inexistente, THEN o sistema shall mostrar a página de erro na língua escolhida, com logotipo e ligação a `/entrar`.
+- **E01-REQ-59 — Pix com QR (R2):** WHEN o pedido criado em `/entrar` mostrar o bloco Pix, o sistema shall mostrar também o QR desenhado a partir do mesmo BR Code.
+- **E01-REQ-60 — QR sobre branco (R2):** O sistema shall mostrar o QR sobre papel branco fixo nos dois temas e anunciá-lo pelo código do pedido.
+- **E01-REQ-61 — Chave legível (R2):** O sistema shall mostrar a chave Pix na tipografia de dado do DESIGN.
+- **E01-REQ-62 — Confirmar antes do aviso (R3):** WHEN o cliente carregar em «Já fiz o pagamento», o sistema shall abrir uma confirmação com número, valor gravado e comprovante, sem enviar nada.
+- **E01-REQ-63 — Os dois diálogos (R3):** O sistema shall desenhar a confirmação e o diálogo de cancelar com a componente de diálogo do DESIGN.
+- **E01-REQ-64 — O que o servidor responde (R4):** WHEN o servidor responder a um aviso de pagamento ou a um comprovante, o sistema shall anunciar a resposta numa região viva.
+- **E01-REQ-65 — Falha anunciada (R4):** IF o envio do aviso ou do comprovante falhar, THEN o sistema shall anunciar o erro em `role="alert"`.
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
@@ -108,6 +119,9 @@ O cliente autor vem da landing e chega ao aviso de pagamento sem falar com ningu
 | **S1** — A conta e a base | O cliente cria conta, entra, escolhe a língua e vê o pedido; a base que sustenta os outros épicos nasce com ela: migração, RLS, papel de admin, catálogo de textos e expurgo aos 90 dias | E01-REQ-01 … E01-REQ-09, E01-REQ-25 … E01-REQ-35, E01-REQ-43 … E01-REQ-50 | INV-1, INV-2, INV-3, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9 | OKR-4 |
 | **S2** — A composição e o Pix | O cliente escolhe a criação e os serviços, vê o total do servidor, cria um pedido com Pix do valor gravado, cancela antes de pagar e avisa o pagamento | E01-REQ-10 … E01-REQ-24, E01-REQ-41, E01-REQ-42 | INV-1, INV-2, INV-3, INV-8 | OKR-3, OKR-4 |
 | **S3** — A consulta de serviços | O cliente escolhe serviços sem preço em `/consultar`, pede orçamento e recebe o recibo, sem preço, sem total e sem Pix | E01-REQ-36 … E01-REQ-40 | INV-1, INV-2, INV-3 | — |
+| **S4** — A porta de entrada (R1) | O visitante que chega por um link encontra em `/` o que a plataforma faz e o botão para `/entrar`; o salto para o conteúdo, a língua do documento e os erros em português servem todas as rotas. A frase de `/` espera a Endpoint Cover de Sally | E01-REQ-55 … E01-REQ-58 | INV-6, INV-7 | — |
+| **S5** — O Pix inteiro (R2) | O bloco Pix do pedido criado na entrada mostra os três caminhos do DESIGN — QR, chave e copia e cola — sobre branco nos dois temas | E01-REQ-59 … E01-REQ-61 | INV-6 | — |
+| **S6** — A página do pagamento (R3, R4) | O aviso de pagamento pede confirmação com número, valor e comprovante antes de sair; o sucesso é anunciado e a falha é um alerta com foco | E01-REQ-62 … E01-REQ-65 | INV-6 | — |
 
 ## Done when
 
@@ -124,11 +138,14 @@ O cliente autor vem da landing e chega ao aviso de pagamento sem falar com ningu
 - INV-4 provada: um utilizador sem papel de admin é recusado no painel e a tentativa fica registada.
 - INV-8 e INV-9 provadas por teste com data recuada: o cadastro sem pagamento expira aos 90 dias, o cadastro com pagamento confirmado nunca.
 - A interface do épico abre em português, inglês e espanhol, com os textos no código (INV-6, INV-7).
+- Quem chega em `/` por um link encontra o que a plataforma faz e um botão que leva a `/entrar`; com Tab, o primeiro foco em qualquer rota com chrome é «Ir para o conteúdo»; a 404 de uma rota inexistente aparece na língua escolhida com o logotipo.
+- O bloco Pix do pedido criado em `/entrar` mostra o QR sobre branco nos dois temas, com o mesmo BR Code do «Pix copia e cola», e a chave na tipografia de dado.
+- «Já fiz o pagamento» abre uma confirmação com número, valor e comprovante antes de enviar; o aviso registado é anunciado numa região viva e a falha é um alerta com foco.
 - A instrumentação de OKR-4 regista o numerador do rácio (cadastro com pagamento confirmado); o denominador, o envio final, é de E02. A instrumentação de OKR-3 regista as datas que o mês vai medir.
 
 ## Boundaries
 
-- Non-goal: recuperação de senha por e-mail não entra enquanto não houver provedor; o botão responde que o recurso está indisponível.
+- Non-goal: recuperação de senha por e-mail fica para o final do projeto (OQ-2); o botão responde que o recurso está indisponível.
 - Non-goal: o épico não confirma pagamentos nem publica nada — isso é E05.
 - Non-goal: acrescentar serviços a um pedido já criado; quem se lembrou de mais um serviço cancela e cria outro pedido.
 - Non-goal: serviços sob consulta não são vendidos pelo checkout; o cliente pede consulta e o valor combina-se fora do sistema.
@@ -144,6 +161,7 @@ O cliente autor vem da landing e chega ao aviso de pagamento sem falar com ningu
 - ux — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/ux-epic-e01-entrar-e-pagar.md
 - ux — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md
 - architecture — _bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md, sections Story seam contracts, Data schema and migrations, Component and state flows
+- ux-audit — _bmad-output/plataforma-pedidos/tickets/epic-e01-entrar-e-pagar/ux-audit-no-frontend/ux-audit-no-frontend.md, sections Remediation backlog (R1–R6) e Perguntas abertas
 
 ## Notes
 
@@ -170,3 +188,18 @@ O cliente autor vem da landing e chega ao aviso de pagamento sem falar com ningu
 - Decision: 2026-12-13 — o `/perfil` do cliente nasce no E01 (E01-REQ-48 a E01-REQ-50): sem provedor de e-mail, um nome mal escrito não se corrigia sem o painel de E05. O e-mail fica em leitura e depende do OQ-2.
 - Decision: 2026-12-13 — o utilizador aprovou as três histórias com as suas tabelas de verificação; ficam `refined: true` e prontas a construir, com a S2 depois da S1 e a S3 em paralelo com a S2.
 - Assumption: a semente grava onze linhas vendáveis em `servicos` (dez serviços e o pacote de R$ 247,00) e oito a consultar; a criação do livro é o preço base, não uma linha do catálogo (AD-19).
+- Decision: 2026-12-14 — a auditoria de UX é adotada e o E01 passa de três para seis histórias: 1.4 A porta de entrada (R1), 1.5 O Pix inteiro (R2) e 1.6 A página do pagamento (R3+R4), depois da 1.3, na ordem 1.4 → 1.5 → 1.6 escolhida pelo utilizador.
+- Decision: 2026-12-14 — R5 e R6 (E01-REQ-66 a E01-REQ-74) saem do E01 para um novo épico de qualidade de UI, que começa com esta auditoria e é fatiado numa conversa nova.
+- Decision: 2026-12-14 — a recuperação de senha fica para o final do projeto e não entra no E01.
+- Decision: 2026-12-14 — «Copiado» dura 2,8 s com feedback por alvo, como o DESIGN fixa, e o `DESIGN.md` acompanha; a WCAG 2.2 AA é o piso declarado do EXPERIENCE, guardado pela R6 no épico de UI, sem leitor de ecrã nem amostragem de contraste no aceite.
+- Decision: 2026-12-14 — a 1.5 e a 1.6 ficam `refined: true` com o sim do utilizador; a 1.4 continua `refined: false` até a Endpoint Cover da `/` existir.
+- Decision: 2026-12-14 — as novas fatias partem de E01-REQ-55: a E01-REQ-54 (comprovante nunca apagado) está no memlog desde 2026-12-14 e ainda não entrou no épico; volta na próxima derivação.
+- Decision: 2026-12-14 — a R1 exige só a 404: nenhuma página do Next devolveu 500 na auditoria, por isso não há critério para a 500.
+- Decision: 2026-12-14 — o recibo do comprovante e o feedback de `/perfil` não entram em nenhuma história: a auditoria nomeia-os como já existentes.
+- Decision: 2026-12-14 — a 2.2 (upload das entregas) passa a esperar pela 1.5: o Pix que falta ao cliente está no pedido que ela dá por existente.
+- Open question: a frase da `/` e a Endpoint Cover de Sally (`ux-epic-e01-entrar-e-pagar/EXPERIENCE.md`) não existem; até lá a 1.4 fica `refined: false`. Sally, em conversa nova.
+- Decision: 2026-12-14 — «Copiado» passa a 2,8 s com feedback por alvo («Chave copiada» / «Código copiado»), como o DESIGN fixa; a 1.5 leva a mudança e o `EXPERIENCE.md` do E01 acompanha.
+- Boundary: recuperação de senha fica para o final do projeto; o painel de `/entrar` continua a dizer que não está ligada (OQ-2).
+- Boundary: R5 e R6 vivem no épico de qualidade de UI; nenhuma história do E01 as constrói e os identificadores E01-REQ-66 a E01-REQ-74 ficam livres.
+- Assumption: o QR do pedido criado em `/entrar` gera-se no servidor pelo caminho de `/pedido/{id}` e chega ao bloco Pix como `qrSvg`; o teste lê as âncoras do SVG contra o Pix copia e cola.
+- Assumption: o rótulo do comprovante sobe a 44 px com o botão quieto do épico de UI, e não numa mudança própria da 1.6; a 1.4 desenha o salto com `position: absolute` e `left` negativo em repouso e usa uma moldura partilhada para a 404.
