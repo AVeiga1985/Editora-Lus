@@ -119,7 +119,7 @@ O cliente autor vem da landing e chega ao aviso de pagamento sem falar com ningu
 | **S1** — A conta e a base | O cliente cria conta, entra, escolhe a língua e vê o pedido; a base que sustenta os outros épicos nasce com ela: migração, RLS, papel de admin, catálogo de textos e expurgo aos 90 dias | E01-REQ-01 … E01-REQ-09, E01-REQ-25 … E01-REQ-35, E01-REQ-43 … E01-REQ-50 | INV-1, INV-2, INV-3, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9 | OKR-4 |
 | **S2** — A composição e o Pix | O cliente escolhe a criação e os serviços, vê o total do servidor, cria um pedido com Pix do valor gravado, cancela antes de pagar e avisa o pagamento | E01-REQ-10 … E01-REQ-24, E01-REQ-41, E01-REQ-42 | INV-1, INV-2, INV-3, INV-8 | OKR-3, OKR-4 |
 | **S3** — A consulta de serviços | O cliente escolhe serviços sem preço em `/consultar`, pede orçamento e recebe o recibo, sem preço, sem total e sem Pix | E01-REQ-36 … E01-REQ-40 | INV-1, INV-2, INV-3 | — |
-| **S4** — A porta de entrada (R1) | O visitante que chega por um link encontra em `/` o que a plataforma faz e o botão para `/entrar`; o salto para o conteúdo, a língua do documento e os erros em português servem todas as rotas. A frase de `/` espera a Endpoint Cover de Sally | E01-REQ-55 … E01-REQ-58 | INV-6, INV-7 | — |
+| **S4** — A porta de entrada (R1) | O visitante que chega por um link encontra em `/` a frase da editora, o prazo de 24h e 48h, o preço de entrada e o botão para `/entrar`; o salto para o conteúdo, a língua do documento e os erros na língua escolhida servem todas as rotas. A Endpoint Cover de Sally está fechada | E01-REQ-55 … E01-REQ-58 | INV-6, INV-7 | — |
 | **S5** — O Pix inteiro (R2) | O bloco Pix do pedido criado na entrada mostra os três caminhos do DESIGN — QR, chave e copia e cola — sobre branco nos dois temas | E01-REQ-59 … E01-REQ-61 | INV-6 | — |
 | **S6** — A página do pagamento (R3, R4) | O aviso de pagamento pede confirmação com número, valor e comprovante antes de sair; o sucesso é anunciado e a falha é um alerta com foco | E01-REQ-62 … E01-REQ-65 | INV-6 | — |
 
@@ -192,12 +192,13 @@ O cliente autor vem da landing e chega ao aviso de pagamento sem falar com ningu
 - Decision: 2026-12-14 — R5 e R6 (E01-REQ-66 a E01-REQ-74) saem do E01 para um novo épico de qualidade de UI, que começa com esta auditoria e é fatiado numa conversa nova.
 - Decision: 2026-12-14 — a recuperação de senha fica para o final do projeto e não entra no E01.
 - Decision: 2026-12-14 — «Copiado» dura 2,8 s com feedback por alvo, como o DESIGN fixa, e o `DESIGN.md` acompanha; a WCAG 2.2 AA é o piso declarado do EXPERIENCE, guardado pela R6 no épico de UI, sem leitor de ecrã nem amostragem de contraste no aceite.
-- Decision: 2026-12-14 — a 1.5 e a 1.6 ficam `refined: true` com o sim do utilizador; a 1.4 continua `refined: false` até a Endpoint Cover da `/` existir.
+- Decision: 2026-12-14 — a 1.5 e a 1.6 ficam `refined: true` com o sim do utilizador; a 1.4 ficou à espera da Endpoint Cover da `/`; a entrega de Sally, registada abaixo junto à Open question fechada, fecha-a.
+- Decision: 2026-12-14 — Sally entregou a Endpoint Cover da `/`: a landing é superfície do E01, com título, frase, prazo de 24h e 48h, total parcial e botão para `/entrar`, nas três línguas, e a 1.4 fica `refined: true`. As duas contradições da auditoria fecham a favor do `DESIGN.md` e a revisão vai a commit.
 - Decision: 2026-12-14 — as novas fatias partem de E01-REQ-55: a E01-REQ-54 (comprovante nunca apagado) está no memlog desde 2026-12-14 e ainda não entrou no épico; volta na próxima derivação.
 - Decision: 2026-12-14 — a R1 exige só a 404: nenhuma página do Next devolveu 500 na auditoria, por isso não há critério para a 500.
 - Decision: 2026-12-14 — o recibo do comprovante e o feedback de `/perfil` não entram em nenhuma história: a auditoria nomeia-os como já existentes.
 - Decision: 2026-12-14 — a 2.2 (upload das entregas) passa a esperar pela 1.5: o Pix que falta ao cliente está no pedido que ela dá por existente.
-- Open question: a frase da `/` e a Endpoint Cover de Sally (`ux-epic-e01-entrar-e-pagar/EXPERIENCE.md`) não existem; até lá a 1.4 fica `refined: false`. Sally, em conversa nova.
+- Open question: fechada a 2026-12-14 — a frase da `/` e a Endpoint Cover de Sally existem em `ux-epic-e01-entrar-e-pagar/EXPERIENCE.md`, secção `landing`; a 1.4 passa a `refined: true`.
 - Decision: 2026-12-14 — «Copiado» passa a 2,8 s com feedback por alvo («Chave copiada» / «Código copiado»), como o DESIGN fixa; a 1.5 leva a mudança e o `EXPERIENCE.md` do E01 acompanha.
 - Boundary: recuperação de senha fica para o final do projeto; o painel de `/entrar` continua a dizer que não está ligada (OQ-2).
 - Boundary: R5 e R6 vivem no épico de qualidade de UI; nenhuma história do E01 as constrói e os identificadores E01-REQ-66 a E01-REQ-74 ficam livres.

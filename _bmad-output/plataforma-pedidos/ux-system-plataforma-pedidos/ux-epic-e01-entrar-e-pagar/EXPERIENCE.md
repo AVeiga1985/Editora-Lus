@@ -1,8 +1,8 @@
 ---
 name: "UX do Epic E01 — Entrar e pagar"
-description: "Comportamento da conta e do pagamento: entrada com WhatsApp obrigatório e criação do livro opcional, catálogo público, pacote como linha própria, consulta de serviços sem preço numa superfície à parte, total parcial do servidor na mesma página, Pix do valor gravado, página separada de aguardando pagamento, link que não abre sessão, bandeiras de idioma e Google indisponível."
+description: "Comportamento da conta e do pagamento: landing pública com a frase da editora, prazo de 24h e 48h e um botão para a entrada; conta com WhatsApp obrigatório e criação do livro opcional, catálogo público, pacote como linha própria, consulta de serviços sem preço numa superfície à parte, total parcial do servidor na mesma página, Pix do valor gravado, página separada de aguardando pagamento, link que não abre sessão, bandeiras de idioma e Google indisponível."
 status: final
-updated: "2026-12-13"
+updated: "2026-12-14"
 sources:
   - ../arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md
   - ../prd-plataforma-pedidos-blueprint/prd-plataforma-pedidos-blueprint.md
@@ -21,12 +21,15 @@ A revisão de 2026-12-12 tornou a criação do livro opcional, o catálogo públ
 
 Esta revisão (2026-12-13) fecha o destino desses oito serviços: **saem da lista do pedido e passam a `/consultar`**, onde se escolhe um ou mais e se pede um orçamento; a consulta não tem preço, total nem Pix. O **pacote de três plataformas** passa a ser uma linha de R$ 247,00, não uma soma. E o **aviso aos admins** é operação do painel: falhar não desfaz a consulta nem muda o que o cliente vê.
 
+A revisão (2026-12-14), depois da auditoria de frontend, fecha a **porta de entrada**. A landing `/` deixa de ser um lugar reservado e passa a ser a primeira superfície do epic, com a frase da editora, o prazo de 24h e 48h e um botão para `/entrar` (história 1.4). A auditoria vinha com duas contradições entre este documento e o `DESIGN.md`; fecham-se a favor do DESIGN: o **aviso de cópia dura 2,8 s** com feedback por alvo, e a **chave Pix usa `{typography.mono-display}`**.
+
 ## Information Architecture
 
-Nove superfícies. Nenhuma reusa o layout do Espaço do autor confirmado: a entrada é uma página só, com a composição e o Pix aparecendo no fim quando a conta nasce. "Serviços a consultar" é a única que não termina em pedido; "Complemento do cadastro" é a única que a pessoa não pode adiar; "Perfil" é a única que existe só para corrigir um dado.
+Dez superfícies. Nenhuma reusa o layout do Espaço do autor confirmado: a entrada é uma página só, com a composição e o Pix aparecendo no fim quando a conta nasce. "Landing" é a única que não pede conta nem grava nada e que se lê fora do chrome; "Serviços a consultar" é a única que não termina em pedido; "Complemento do cadastro" é a única que a pessoa não pode adiar; "Perfil" é a única que existe só para corrigir um dado.
 
 | Superfície | Rota | Sessão | Regra |
 |---|---|---|---|
+| Landing | `/` | não | O que a plataforma faz, o prazo de 24h e 48h, o preço de entrada na linha do total parcial e um botão para `/entrar`. Fora do chrome: logotipo, seletor de língua e salto para o conteúdo, sem "Espaço do autor" nem nome de cliente |
 | Entrada | `/entrar` | opcional | Cadastro e login no mesmo formulário; criada a conta, a composição entra **abaixo** e o Pix só depois de o pedido existir |
 | Complemento do cadastro | `/completar-cadastro` | obrigatória | Conta de Google com o perfil incompleto: nome, sobrenome e WhatsApp, todos obrigatórios; bloqueia todas as outras rotas do cliente |
 | Perfil | `/perfil` | obrigatória | O próprio nome, sobrenome, WhatsApp e língua, editáveis; o e-mail em leitura |
@@ -37,11 +40,13 @@ Nove superfícies. Nenhuma reusa o layout do Espaço do autor confirmado: a entr
 | Lista de pedidos | `/pedidos` | obrigatória | Uma ficha por pedido, com situação, total e data |
 | Primeiro acesso do admin | `/admin/primeiro-acesso` | admin | Bloqueia o resto do admin até a senha provisória ser trocada |
 
-**Chrome.** Logotipo por modo, rótulo "Espaço do autor", bandeiras de idioma e tema. O nome de quem tem sessão substitui o rótulo de espaço quando a pessoa já entrou. Sem menu: a entrada é uma coluna, e a lista de pedidos é alcançada pelo nome.
+**Chrome.** Logotipo por modo, rótulo "Espaço do autor", bandeiras de idioma e tema. O nome de quem tem sessão substitui o rótulo de espaço quando a pessoa já entrou. Sem menu: a entrada é uma coluna, e a lista de pedidos é alcançada pelo nome. A landing é a exceção e tem chrome próprio: logotipo, bandeiras e tema, sem rótulo de espaço e sem nome; o "Ir para o conteúdo" continua a ser o primeiro elemento alcançado por Tab.
 
 **Destino guardado.** Qualquer rota protegida aberta sem sessão leva a `/entrar` e devolve a pessoa ao mesmo ponto depois do login. O link do WhatsApp é só mais um caso disso — **o link nunca carrega credencial nem abre sessão**.
 
 **Retomar sem pedido.** `/entrar` com sessão e sem pedido pendente abre direto na composição, com a mesma conta; com sessão e pedido pendente, redireciona a `/pedido/{id}`. Nunca há dois pedidos pendentes para a mesma conta.
+
+**O caminho da landing.** Toda a rota que só faz sentido depois do pedido leva a `/entrar`: o logotipo da landing também, porque fora do chrome ele é o único caminho para a conta de quem já é cliente. A landing não tem preço próprio nem lista paralela. Para os onze vendáveis, o preço na landing é exatamente o que a composição mostra; para os oito sem preço, ela diz "a consultar" e aponta `/consultar`, nunca uma caixa desabilitada.
 
 ### Três momentos na mesma página
 
@@ -51,13 +56,32 @@ Nove superfícies. Nenhuma reusa o layout do Espaço do autor confirmado: a entr
 | Composição | catálogo ativo, escolha e total parcial do servidor | pedido e Pix |
 | Pagamento | pedido com itens e total gravados; Pix do valor gravado | blueprint |
 
-A ordem é fixa. A composição não é modal, não é rota e não aparece antes da conta — não porque o catálogo seja segredo (**é público desde a v1**, com nome, descrição e preço na landing), mas porque um pedido sem dono não pode existir. O Pix nunca aparece antes de `pedido_criar` responder.
+A ordem é fixa. A composição não é modal, não é rota e não aparece antes da conta — não porque o catálogo seja segredo (**é público**, com nome, descrição e preço, e a landing diz isso), mas porque um pedido sem dono não pode existir. O Pix nunca aparece antes de `pedido_criar` responder.
 
 **A consulta fica fora dos três momentos.** Ela não é uma quarta etapa da compra: é uma saída lateral, ligada pela ponte no fim da composição. Quem vai a `/consultar` não perde o que escolheu no pedido, e quem volta não encontra a consulta misturada com os itens.
 
 **Porquê a conta deixou de criar o pedido.** Com serviços, o pedido não pode nascer antes de a escolha fechar: cada mudança de ideias obrigaria a cancelar e recriar, e o cliente veria dois números para a mesma intenção. Agora o pedido nasce uma vez, no clique "Criar pedido e ver o Pix". Abandonar a composição não deixa pedido órfão.
 
 ## Component Patterns
+
+### `landing` — a porta de entrada em `/`
+
+Uma coluna de 720 px no máximo, centrada, na mesma moldura da entrada; seis peças e nada mais.
+
+| Peça | O que é | Como está desenhado |
+|---|---|---|
+| Rótulo | "Editora LUS · pedido de livro" | `{typography.mono-label}` em `--ink-3`, acima do título, como o rótulo da entrada |
+| Título | "Sua história já esperou demais." | `{typography.display}` em Fraunces; «já esperou demais» em itálico, que é a voz do autor |
+| Frase | "{A editora} publica o seu livro: criação completa, capa e publicação, com Pix e sem sair da plataforma." | `{typography.body}`, `--ink-2`, máximo de 52ch |
+| Prazo | "Blueprint em até 24h depois das 22 respostas. Livro em até 48h depois da aprovação." | `{typography.body}`, `--ink-2`; os dois números em `{typography.mono-data}` com `tabular-nums`, sem negrito e sem cronômetro |
+| Total parcial | Filete de 2 px, "Total parcial" em rótulo mono, "{preco}" na mesma tipografia do total parcial da entrada e, por baixo, "Criação do livro · serviços à parte" | O número em `{typography.mono-display}` com `tabular-nums`, o mesmo do total da composição (`{typography.mono-display}`, `DESIGN.md#typography`); sem conta e sem selo do servidor, porque não é conta: é preço de entrada |
+| Botão | "Começar o meu pedido →" | Único primário vermelho da página, largura cheia abaixo de 728 px, alvo de 44 px, liga a `/entrar`. Abaixo, "Já tenho conta" é ligação de texto para o mesmo `/entrar` |
+
+- **O preço é o mesmo da composição.** {preco} é o preço da criação do livro (AD-19) e nasce do catálogo, não de uma constante na página; se o catálogo mudar, a landing e o total parcial mudam juntos. O valor chega formatado por `reais()` para a língua da página.
+- **Uma intervenção vermelha.** O botão é o único vermelho; o filete do total é tinta. Nada de carimbo, chip ou ícone.
+- **Sem catálogo na landing.** Os onze vendáveis continuam a ler-se na composição, com conta; a landing diz o que a plataforma faz e quanto custa chegar ao primeiro passo, não vende serviço a serviço.
+- **Nada que fale ao construtor.** Nem "scaffold", nem "plataforma de pedidos", nem "em breve", nem nome de tecnologia, nem número de versão. A página fala ao autor e do que a editora entrega.
+- **Todo o texto vem do catálogo** (INV-6, INV-7), nas três línguas e comandado pela bandeira do chrome. É o que a história 1.4 exige e um e2e o confirma.
 
 ### `form-entry` — o formulário de conta
 
@@ -134,7 +158,7 @@ Caixa de 20 px, nome em tinta cheia, descrição do guia em `--ink-3` e **nenhum
 
 ### `consulta-bar` — a barra que conta, não soma
 
-Barra fixa no fundo da coluna, com "2 serviços escolhidos" à esquerda e o botão "Fazer consulta · 2" à direita. **Não há valor, total, "a partir de" nem Pix.** A zero, o botão fica `disabled` e a nota diz "Escolha ao menos um serviço para continuar."; o motivo está ligado por `aria-describedby`. Durante o envio, o rótulo vira "A registar…" e as caixas ficam bloqueadas.
+Barra fixa no fundo da coluna, com "2 serviços escolhidos" à esquerda e o botão "Fazer consulta · 2" à direita. **Não há valor, total, "a partir de" nem Pix.** A zero, o botão fica `disabled` e a nota diz "Escolha ao menos um serviço para continuar."; o motivo está ligado por `aria-describedby`. Durante o envio, o rótulo vira "A registar…" e as caixas ficam bloqueadas. O recibo entra com foco no título ("A editora vai falar com você.") e "Pedir outra consulta" devolve o foco ao início da lista.
 
 ### `consulta-recebida` — o recibo que não é pedido
 
@@ -164,7 +188,8 @@ O bloco Pix é o mesmo do sistema. Muda o contêiner e o que vem por cima:
 
 - na entrada, fica abaixo da ficha do pedido;
 - em `/pedido/{id}` pendente, é a página inteira, com a composição congelada em cima;
-- em ambos, a faixa de composição (base, serviços, total) precede o QR, e a nota "Valor gravado na criação · não muda depois" fica sob o valor.
+- em ambos, a faixa de composição (base, serviços, total) precede o QR, e a nota "Valor gravado na criação · não muda depois" fica sob o valor;
+- em ambos, a **chave em `{typography.mono-display}`** e o **código copia e cola em `{typography.mono-small}`**, cada um com o seu botão de copiar e o aviso por alvo de 2,8 s (história 1.5, E01-REQ-61).
 
 Abaixo do Pix, uma linha discreta: "Precisa de outro serviço? Cancele este pedido e crie outro." O desenho do cancelamento é do E01 e não se refaz aqui.
 
@@ -182,6 +207,7 @@ O botão "Continuar com Google" aparece abaixo de "ou", com o mesmo contorno dos
 
 | Superfície | Carregando | Vazio | Erro de campo | Erro do sistema | Sem rede |
 |---|---|---|---|---|---|
+| Landing | Só a moldura e o logotipo; nenhum esqueleto pulsante | — | — | — | A página é servida pelo servidor; com a rede de volta, recarregar devolve tudo. O botão não promete carregamento |
 | Entrada | botão com espera e `aria-busy`; campos em leitura | — | texto sob o campo, foco no primeiro; no WhatsApp: "Faltam dígitos: informe DDD e número." ou "Este número não parece um WhatsApp." | "Não conseguimos criar sua conta agora. Tente outra vez." | "Sem conexão. Seus dados continuam aqui." |
 | Falta o WhatsApp | cartão "Falta o seu WhatsApp" com o campo vazio, depois do login por Google | — | mesmo texto da entrada | igual à entrada | igual à entrada |
 | Composição | total "calculando"; serviços com preço já pintados e a ponte da consulta | sem livro e sem serviço: "Escolha a criação do livro ou ao menos um serviço." Zero serviços com livro: "Só a criação do livro · R$ 147,90" | — (escolha livre) | "Não conseguimos recalcular o total agora. O valor anterior continua na tela e o pedido usará o valor gravado." | "Sem conexão. Sua escolha fica aqui e o total é confirmado quando voltar." |
@@ -220,7 +246,8 @@ O botão "Continuar com Google" aparece abaixo de "ou", com o mesmo contorno dos
 - **Envio sem surpresa:** cada botão desabilita e troca o rótulo ("Criando conta…", "Criando pedido…"); nada some até a resposta chegar.
 - **Seleção sem promessa:** marcar não mexe no dinheiro. O número só se move com a resposta do servidor, e "Criar pedido" espera por ela.
 - **Ordem do aviso:** na página de aguardando, o clique em "Já fiz o pagamento" grava a fila do admin **antes** do webhook — a mesma regra do sistema.
-- **Copiar:** chave e código copiam por clique, com aviso "Copiado" no próprio botão por 1,6 s; sem toasts para uma ação local.
+- **Copiar:** cada alvo tem o seu botão, e o aviso é do botão, por alvo. No próprio botão, «Chave copiada» ou «Código copiado» por **2,8 s**, e depois o rótulo volta a "Copiar chave" ou "Copiar código"; a falha diz "Falhou · copie manualmente" e deixa o texto do alvo selecionado. O aviso é um `role="status"` com o texto fora do botão, ligado ao alvo pelo nome acessível ("Copiar a chave Pix" / "Copiar o código Pix completo"); o botão não desabilita durante o aviso, porque copiar é repetível e a segunda tentativa tem de continuar acessível. Sem toast: a ação é local. A mesma regra vale para o link público do livro, com o aviso "Link copiado".
+- **A chave Pix em dado, não em texto corrido.** A chave aparece em `{typography.mono-display}` (26–34 px, `clamp`), com quebra de palavra, e o código copia e cola em `{typography.mono-small}` cortado a duas linhas visíveis. A chave é o dado que a pessoa vai copiar: tem de ler-se inteira no telemóvel sem rolagem horizontal.
 - **Google:** clique só explica. Nunca um `window.open` vazio.
 - **Sair:** encerra a sessão e volta à entrada, sem confirmação — é reversível e barato. A composição não é guardada sem sessão.
 - **Consulta sem surpresa:** o botão conta os serviços no próprio nome e não mostra valor. A consulta é gravada antes do aviso; se o aviso falhar, o cliente não vê diferença. Uma segunda consulta nunca substitui a primeira.
@@ -235,11 +262,22 @@ O botão "Continuar com Google" aparece abaixo de "ou", com o mesmo contorno dos
 | Nome acessível do serviço | inclui o preço: "Design de capa e contra-capa, R$ 97,00"; a base diz "Criação do livro, R$ 147,90" |
 | Consulta | `<fieldset>` com `<legend>` "O que você quer consultar"; cada linha é uma caixa com nome e descrição, sem preço. O botão diz "Fazer consulta · 2" e a contagem é `role="status"` |
 | Foco | primeiro erro ao falhar; título do destino depois do login; título do `total-divergente` ao abrir e origem ao fechar |
-| Zoom 200% | uma coluna até 728 px, sem rolagem horizontal |
+| Zoom 200% | uma coluna até 728 px, sem rolagem horizontal; a chave Pix quebra de palavra em vez de cortar caracteres |
 | Alvo | mínimo de 44 px nos botões e nas linhas de serviço; 26 px nas bandeiras por serem alternador compacto com espaçamento |
+| Copiar | aviso por alvo em `role="status"` por 2,8 s, com o botão sempre ativo e o texto copiado completo, nunca o truncado |
 | Movimento | respeita `prefers-reduced-motion` |
 
 ## Key Flows
+
+### Fluxo 0 — chegar por um link · E01-REQ-55, OKR-1, OKR-2
+
+1. Ana recebe por WhatsApp um link da editora e abre `/`, sem sessão e no telemóvel.
+2. Lê o título, a frase e o prazo: blueprint em até 24h depois das 22 respostas, livro em até 48h depois da aprovação.
+3. Vê o total parcial de R$ 147,90 e a nota "Criação do livro · serviços à parte": sabe quanto custa começar e que os serviços são a parte.
+4. **Climax:** clica "Começar o meu pedido →"; chega a `/entrar` com o formulário à vista e o destino guardado a apontar à entrada, não a uma rota que ainda não existe.
+5. Se escolher outra bandeira, o documento passa a dizer `en` ou `es` e as mesmas quatro peças ficam na mesma ordem, no mesmo sítio.
+
+*Falha:* sem rede → a página é servida pelo servidor e o botão não promete carregamento; ao recuperar a rede, recarregar devolve a mesma página. *Já tem conta:* "Já tenho conta" leva ao mesmo `/entrar`, sem texto a diferenciar as duas portas.
 
 ### Fluxo 1 — primeira compra, na mesma página · CAP-1, CAP-2, AD-19
 
@@ -249,9 +287,10 @@ O botão "Continuar com Google" aparece abaixo de "ou", com o mesmo contorno dos
 4. Marca "Design de capa e contra-capa" e "ISBN": as caixas mudam, o total entra em "a confirmar…", "Criar pedido" espera.
 5. **Climax:** o total é R$ 341,90 e ela clica "Criar pedido e ver o Pix".
 6. A ficha do pedido mostra `#0001`, "Criação do livro + 2 serviços" e "R$ 341,90 gravados em 11/12"; o Pix entra com o mesmo valor e a composição.
-7. Ela paga, anexa o comprovante (opcional) e confirma o aviso.
+7. Toca "Copiar chave": o botão diz «Chave copiada» por 2,8 s e volta a "Copiar chave"; a chave está no app do banco em `{typography.mono-display}`.
+8. Paga, anexa o comprovante (opcional) e confirma o aviso.
 
-*Falha:* e-mail já usado → erro sob o campo com atalho "Entrar"; nada do que foi digitado se perde. Serviço que saiu do catálogo → nome + total recalculado. Total gravado diferente → passo de divergência, nunca Pix silencioso.
+*Falha:* e-mail já usado → erro sob o campo com atalho "Entrar"; nada do que foi digitado se perde. Serviço que saiu do catálogo → nome + total recalculado. Total gravado diferente → passo de divergência, nunca Pix silencioso. Cópia recusada pelo navegador → "Falhou · copie manualmente", com o texto selecionado.
 
 ### Fluxo 1b — mudar de ideias antes de criar · AD-19
 
@@ -319,6 +358,11 @@ O admin semeado por `.env.local` entra com a senha provisória e cai em `/admin/
 
 | Faça | Não faça |
 |---|---|
+| "Sua história já esperou demais." | "Bem-vindo à plataforma de pedidos" |
+| "A editora publica o seu livro: criação completa, capa e publicação, com Pix e sem sair da plataforma." | "O scaffold está de pé. A entrada chega com o E01." |
+| "Blueprint em até 24h depois das 22 respostas. Livro em até 48h depois da aprovação." | "Entrega em tempo recorde!" |
+| "Total parcial · {preco} · criação do livro" | "A partir de R$ 147,90" |
+| "Começar o meu pedido →" | "Continuar" |
 | "Seu pedido começa aqui" | "Bem-vindo à plataforma de pedidos" |
 | "Escolha os serviços que quiser. Pode seguir sem nenhum." | "Selecione os complementos desejados" |
 | "Total parcial · R$ 341,90 · calculado no servidor às 09:24" | "Total: R$ 341,90*" |
@@ -334,5 +378,33 @@ O admin semeado por `.env.local` entra com a senha provisória e cai em `/admin/
 | "Continuar com Google · indisponível por enquanto" | "Google OAuth (em breve)" |
 | "Não encontramos um pedido em análise. Crie outro quando quiser." | "Conta expirada (erro 403)" |
 | "E-mail ou senha não conferem." | "Senha incorreta" |
+| «Chave copiada» / «Código copiado» | "Copiado" |
 
-Três línguas com a mesma estrutura; nenhuma frase cresce mais que 30% na tradução. As strings nascem no catálogo do E01 (CAP-8).
+Três línguas com a mesma estrutura; nenhuma frase cresce mais que 30% na tradução. As strings nascem no catálogo do E01 (CAP-8). A landing é o caso mais sensível: é a primeira frase que o autor lê, e o título e a frase vão revistos por língua, não traduzidos ao pé da letra — o idioma muda, o mesmo sítio do botão não.
+
+### As três línguas da landing
+
+O texto abaixo é o que a história 1.4 põe no catálogo (chaves `landing.*`, em `lib/i18n`) e o que a mesma página mostra em cada bandeira. O preenchimento de `{preco}` é o mesmo de `reais()`: `R$ 147,90` em português, `R$ 147.90` em inglês e espanhol.
+
+| Peça | PT (original) | EN | ES |
+|---|---|---|---|
+| `landing.rotulo` | Editora LUS · pedido de livro | Editora LUS · book order | Editora LUS · pedido de libro |
+| `landing.titulo` | Sua história **já esperou demais.** | Your story has **waited long enough.** | Tu historia **ya esperó demasiado.** |
+| `landing.frase` | A editora publica o seu livro: criação completa, capa e publicação, com Pix e sem sair da plataforma. | The publisher brings out your book: full creation, cover and publishing, paid by Pix inside the platform. | La editorial publica tu libro: creación completa, portada y publicación, con Pix y sin salir de la plataforma. |
+| `landing.prazo` | Blueprint em até 24h depois das 22 respostas. Livro em até 48h depois da aprovação. | Blueprint within 24h after the 22 answers. Book within 48h after approval. | Blueprint en hasta 24h después de las 22 respuestas. Libro en hasta 48h después de la aprobación. |
+| `landing.total.rotulo` | Total parcial | Partial total | Total parcial |
+| `landing.total.nota` | Criação do livro · serviços à parte | Book creation · services separate | Creación del libro · servicios aparte |
+| `landing.cta` | Começar o meu pedido → | Start my order → | Empezar mi pedido → |
+| `landing.entrar` | Já tenho conta | I already have an account | Ya tengo cuenta |
+
+## Decisões registadas
+
+| Data | Decisão | Porquê | O que muda |
+|---|---|---|---|
+| 2026-12-14 | A **Endpoint Cover de `/`** entra no contrato: título, frase do que a plataforma faz, prazo de 24h e 48h, total parcial de R$ 147,90 na tipografia do total parcial e um botão para `/entrar`, nas três línguas do catálogo | A história 1.4 (E01-REQ-55) não podia ser construída sem a frase; a auditoria chamou-lhe o primeiro bloqueio. A frase que existia em `/` falava de scaffold | IA passa de nove para dez superfícies; `landing` em Component Patterns; Fluxo 0; linha na matriz de estados; linha em Voice and Tone; preço na linha do `total-parcial` |
+| 2026-12-14 | **Preço na landing:** o R$ 147,90 aparece como o total parcial mostra — mono, caixa tabular, sem símbolo de "mono sem ser dado" nem selo de servidor — e não como "a partir de" | O preço de entrada tem de bater certo com o primeiro total que a conta aberta mostra; a única matemática nova na página seria uma promessa a menos | `landing.total.*`; a nota "Criação do livro · serviços à parte" diz que os serviços são a soma, para o número não parecer preço fechado do livro |
+| 2026-12-14 | **Aviso de cópia:** 2,8 s, feedback por alvo («Chave copiada» / «Código copiado»), `role="status"` com o texto fora do botão, botão sempre ativo | O `DESIGN.md` fixa-o em `copy-button`; o desenvolvimento ainda tem "Copiado" a 1,6 s num botão partilhado, e este documento repetia essa leitura. Copiar é repetível: desabilitar durante o aviso bloqueia a segunda tentativa | Primitiva **Copiar** reescrita; a chave e o código passam a ter um botão cada (`DESIGN.md`, `pix-code`); o `EXPERIENCE.md` do sistema e a história 1.5 passam a ler o mesmo contrato |
+| 2026-12-14 | **A chave Pix em `{typography.mono-display}`** (o DESIGN ganha), não em "mono" | Era ambíguo, e a única leitura inicial possível não era a do token; a história 1.5 já segue o DESIGN e a prova desenhava a 17–21 px, abaixo do token | `pix` em Component Patterns, **Pix em duas casas**, primitiva de cópia e piso de acessibilidade (quebra de palavra, sem rolagem horizontal) |
+| 2026-12-14 | **Chrome da landing:** logotipo (→ `/entrar`), bandeiras e tema, sem "Espaço do autor" nem nome; o salto "Ir para o conteúdo" continua a ser o primeiro foco | O rótulo de espaço não se justifica a quem ainda não tem espaço; o logotipo é o único caminho para a conta de quem já é cliente; o salto vale em todas as rotas | IA — Chrome; IA — o caminho da landing; linha da landing na matriz de estados |
+
+**Porque estas decisões ficam aqui e não no `DESIGN.md`.** O aviso de 2,8 s e a chave em `mono-display` já estão no DESIGN: este documento só passa a concordar. A frase da landing, o preço de entrada e o chrome da `/` são decisões de experiência, não de aparência, e por isso vivem neste contrato até ao `ux-system` quando uma segunda superfície pública precisar delas.

@@ -3,7 +3,7 @@ title: "UX do Epic E01 — Entrar e pagar (Editora LUS)"
 template: ux-epic
 label: "Epic UX Design"
 version: 1.6.0
-description: "Epic UX design for E01: inherits the initiative DESIGN.md; defines the entry with the WhatsApp field, the Google completion screen, the client profile page, the public catalogue, the optional book creation, the package as one catalogue line, the separate consultation surface for services without price, the server-side partial total, the frozen Pix, and the payment notice."
+description: "Epic UX design for E01: inherits the initiative DESIGN.md; defines the public landing with the publisher's line, the 24h and 48h promise and the way into the entry, the entry with the WhatsApp field, the Google completion screen, the client profile page, the public catalogue, the optional book creation, the package as one catalogue line, the separate consultation surface for services without price, the server-side partial total, the frozen Pix, and the payment notice."
 agents: [bmad-agent-ux-designer]
 companions: [EXPERIENCE.md]
 facilitation_order: [context-and-inherited-system, screens-and-ia, flows-and-journeys, states-and-edge-cases, component-and-visual-deltas, microcopy-and-accessibility, mockups-and-visual-references, system-impact-and-deferred, open-questions]
@@ -46,7 +46,9 @@ A revisão de 2026-12-11 resolveu a [questão aberta do ticket](../tickets/epic-
 
 A revisão de 2026-12-12 tornou a **criação do livro opcional** (quem já tem o livro compra só serviços), tornou o **catálogo público** (a landing mostra nome, descrição e preço antes da conta) e deixou **oito serviços sem preço** fora do checkout. Recebeu também a entrega manual dos serviços no painel, com o prazo de cada um a contar da confirmação do pagamento — o E01 só promete o que o E05 vai operar.
 
-Esta revisão (2026-12-13) fecha o que essa versão deixou em suspenso: **os oito serviços sem preço deixam de ser linhas mortas no checkout e passam a uma superfície própria, a consulta** (pedido de orçamento, não pedido pago, AD-22); **"Publicação em três plataformas" deixa de ser uma soma e passa a ser uma linha do catálogo com o preço de R$ 247,00 já com desconto** (AD-19); e o painel do E05 ganha as superfícies de **Consultas** e **Catálogo** (AD-23), que este ticket apenas cita no impacto de sistema.
+A revisão de 2026-12-13 fechou o que essa versão deixou em suspenso: **os oito serviços sem preço deixam de ser linhas mortas no checkout e passam a uma superfície própria, a consulta** (pedido de orçamento, não pedido pago, AD-22); **"Publicação em três plataformas" deixa de ser uma soma e passa a ser uma linha do catálogo com o preço de R$ 247,00 já com desconto** (AD-19); e o painel do E05 ganha as superfícies de **Consultas** e **Catálogo** (AD-23), que este ticket apenas cita no impacto de sistema.
+
+Esta revisão (2026-12-14) vem da auditoria de frontend e fecha três frentes. **A landing `/` passa a ser superfície deste epic**: a Endpoint Cover vive em [`EXPERIENCE.md#landing--a-porta-de-entrada-em-`](./EXPERIENCE.md), com a frase da editora, o prazo de 24h e 48h, o preço de entrada na linha do total parcial e um botão para `/entrar` (história 1.4). As duas contradições entre o `EXPERIENCE.md` e o `DESIGN.md` fecham a favor do DESIGN, e ficam registadas em [`EXPERIENCE.md#decisões-registadas`](./EXPERIENCE.md): o **aviso de cópia dura 2,8 s com feedback por alvo** e a **chave Pix usa `{typography.mono-display}`**. Os pedidos de linguagem da entrada e da consulta foram alinhados à voz e ao código que existem.
 
 | Herda de | O que já está decidido e não se redesenha aqui |
 |---|---|
@@ -56,6 +58,8 @@ Esta revisão (2026-12-13) fecha o que essa versão deixou em suspenso: **os oit
 | [AD-20 do spine](../arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md#ad-20--o-cliente-cancela-antes-do-pagamento-e-abre-outro-pedido) | Cancelamento só antes do pagamento; um pedido cancelado não recebe blueprint |
 | [AD-22 do spine](../arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md#ad-22--o-pedido-de-consulta-é-um-objeto-próprio-fora-do-pedido-pago) | A consulta é `consultas` + `consulta_itens`, exige sessão e ao menos um serviço da secção `consulta`; não tem preço, total, Pix, estado de pedido nem relatório mensal |
 | [PRD, jornadas](../../prd-plataforma-pedidos-blueprint/prd-plataforma-pedidos-blueprint.md#journeys) | UJ-1 (comprar e entrar) e UJ-5 (operar o dia), no trecho que toca a conta e o Pix |
+| [UX audit R1](../../tickets/epic-e01-entrar-e-pagar/ux-audit-no-frontend/ux-audit-no-frontend.md#r1--a-porta-de-entrada-critical) | A porta de entrada: `/` diz o que a plataforma faz e leva a `/entrar`, salto para o conteúdo, língua do documento e 404 na língua escolhida (E01-REQ-55 a E01-REQ-58, história 1.4) |
+| [UX audit R2](../../tickets/epic-e01-entrar-e-pagar/ux-audit-no-frontend/ux-audit-no-frontend.md#r2--o-pix-chega-inteiro-critical) | O Pix inteiro: QR, chave em `mono-display` e aviso de cópia por alvo de 2,8 s (E01-REQ-59 a E01-REQ-61, história 1.5) |
 
 `DESIGN.md` deste epic **não existe e não é criado**: nenhum token novo, nenhuma componente de aparência nova. Tudo o que muda é composição e comportamento, e mora em [`EXPERIENCE.md`](./EXPERIENCE.md).
 
@@ -64,6 +68,7 @@ Esta revisão (2026-12-13) fecha o que essa versão deixou em suspenso: **os oit
 | Tema | Decisão | Consequência na tela |
 |---|---|---|
 | Entrada | **A página de cadastro mostra o checkout inteiro na mesma página.** Quem cria a conta desce para a escolha de serviços e só depois para o Pix | Uma tela (`/entrar`) com três momentos: formulário, composição e pagamento, sob o mesmo filete |
+| Landing | **A `/` fala ao autor e leva à entrada.** Título, uma frase do que a plataforma faz, o prazo de 24h e 48h, o preço de entrada e um botão para `/entrar`; todo o texto no catálogo, nas três línguas | Uma superfície nova fora do chrome do cliente, com o total parcial ({preco}) em `{typography.mono-display}` e nenhum texto que fale ao construtor |
 | Serviços | **O cliente escolhe zero, um ou vários serviços complementares antes de criar o pedido** (AD-19) | Bloco de composição entre a conta e o Pix; escolher não grava nada |
 | Criação do livro | **É opcional.** Quem já tem o livro tira a base e compra só serviços; o pedido exige ao menos um item, de livro ou de serviço | A base é a primeira caixa do bloco, marcada por omissão; desmarcá-la recalcula o total e muda o resumo |
 | Catálogo | **É público desde a v1.** A landing mostra nome, descrição e preço de cada serviço antes de haver conta | A entrada não esconde preço; a conta serve para o pedido ter dono, não para abrir o catálogo |
@@ -88,13 +93,18 @@ Esta revisão (2026-12-13) fecha o que essa versão deixou em suspenso: **os oit
 | CAP-9 — expurgo aos 90 dias | expurgo | `## States and edge cases` |
 | AD-19 — o total é a criação do livro (opcional) mais os serviços escolhidos | preco | `### A composição do pedido`, `## Flows and journeys`, `## States and edge cases` |
 | AD-20 — cancelamento só antes do pagamento | cancelamento | `### A composição do pedido`, `## Open questions` |
+| E01-REQ-55 a E01-REQ-58 — a porta de entrada (R1) | landing | `## Screens and IA`, `### A landing`, `## Flows and journeys` |
+| E01-REQ-59 a E01-REQ-61 — o Pix inteiro (R2) | copiar | `### A landing` (chave e cópia), `## Component and visual deltas`, `## Microcopy and accessibility` |
+
+**As três línguas da landing.** O texto das quatro peças está escrito em PT, EN e ES em [`EXPERIENCE.md`](./EXPERIENCE.md), secção `### As três línguas da landing`, com as chaves `landing.*` e o `{preco}` formatado por `reais()` em cada língua. Nenhuma frase cresce mais que 30% entre línguas, e o botão continua no mesmo sítio.
 
 ## Screens and IA
 
-Nove superfícies. Nenhuma reusa o layout do Espaço do autor confirmado: a entrada é uma página só, com a composição e o Pix aparecendo no fim quando a conta nasce. A sétima, "Serviços a consultar", é a única que não termina em pedido.
+Dez superfícies. Nenhuma reusa o layout do Espaço do autor confirmado: a entrada é uma página só, com a composição e o Pix aparecendo no fim quando a conta nasce. A primeira, "Landing", é a única que se lê sem conta e fora do chrome do cliente. A oitava, "Serviços a consultar", é a única que não termina em pedido.
 
 | Superfície | Rota | Sessão | Regra |
 |---|---|---|---|
+| Landing | `/` | não | O que a plataforma faz, o prazo de 24h e 48h, o total parcial ({preco}) e um botão para `/entrar`; fora do chrome do cliente (E01-REQ-55 a E01-REQ-58) |
 | Entrada | `/entrar` | opcional | Cadastro e login no mesmo formulário; criada a conta, a composição entra **abaixo** e o Pix só depois de o pedido existir |
 | Complemento do cadastro | `/completar-cadastro` | obrigatória | Só para conta criada por Google com o perfil incompleto; nome, sobrenome e WhatsApp, todos obrigatórios; bloqueia todas as outras rotas do cliente até gravar |
 | Perfil | `/perfil` | obrigatória | O próprio nome, sobrenome, WhatsApp e língua, editáveis; o e-mail em leitura. A única saída para corrigir um dado do cadastro |
@@ -105,13 +115,23 @@ Nove superfícies. Nenhuma reusa o layout do Espaço do autor confirmado: a entr
 | Lista de pedidos | `/pedidos` | obrigatória | Uma ficha por pedido, com situação, total e data |
 | Primeiro acesso do admin | `/admin/primeiro-acesso` | admin | Bloqueia o resto do admin até a senha provisória ser trocada |
 
-A **landing** — onde o catálogo passa a ser público — não é superfície deste epic. O contrato que o E01 assume é o de que o preço lido lá é exatamente o que a composição mostra, e o de que todo o serviço sem preço lido lá abre `/consultar` em vez de uma caixa desabilitada. A landing não tem preço próprio nem lista paralela; para os oito sem preço, ela diz "a consultar" e aponta a superfície.
+A **landing** é superfície deste epic desde 2026-12-14 (E01-REQ-55, história 1.4): a Endpoint Cover está em [`EXPERIENCE.md`](./EXPERIENCE.md), secção `landing`. O contrato que o E01 assume continua a ser o de que o preço lido lá é exatamente o que a composição mostra, e o de que todo o serviço sem preço lido lá abre `/consultar` em vez de uma caixa desabilitada. A landing não tem preço próprio nem lista paralela; para os oito sem preço, ela diz "a consultar" e aponta a superfície.
 
-**Chrome.** Logotipo por modo, rótulo "Espaço do autor", bandeiras de idioma e tema. O nome de quem tem sessão substitui o rótulo de espaço quando a pessoa já entrou. Sem menu: a entrada é uma coluna, e a lista de pedidos é alcançada pelo nome.
+**Chrome.** Logotipo por modo, rótulo "Espaço do autor", bandeiras de idioma e tema. O nome de quem tem sessão substitui o rótulo de espaço quando a pessoa já entrou. Sem menu: a entrada é uma coluna, e a lista de pedidos é alcançada pelo nome. A landing é a exceção: logotipo (que leva a `/entrar`), bandeiras e tema, sem rótulo de espaço e sem nome; o salto "Ir para o conteúdo" é o primeiro foco em todas as rotas.
 
 **Destino guardado.** Qualquer rota protegida aberta sem sessão leva a `/entrar` e devolve a pessoa ao mesmo ponto depois do login. O link do WhatsApp é só mais um caso disso — **o link nunca carrega credencial nem abre sessão**.
 
 **Retomar sem pedido.** `/entrar` com sessão e sem pedido pendente abre direto na composição, com a mesma conta; com sessão e pedido pendente, redireciona para `/pedido/{id}`. Nunca há dois pedidos pendentes para a mesma conta.
+
+### A landing
+
+A primeira frase que o autor lê, e a única que não depende de conta. Seis peças numa coluna de 720 px: o rótulo "Editora LUS · pedido de livro", o título "Sua história já esperou demais.", a frase "{A editora} publica o seu livro: criação completa, capa e publicação, com Pix e sem sair da plataforma." e o prazo "Blueprint em até 24h depois das 22 respostas. Livro em até 48h depois da aprovação." Abaixo, o total parcial **{preco}** com a nota "Criação do livro · serviços à parte" e o botão **"Começar o meu pedido →"**, que leva a `/entrar`; "Já tenho conta" leva ao mesmo sítio.
+
+- **O preço usa o formato do total parcial:** mesmo filete de 2 px, rótulo mono, número em `{typography.mono-display}` tabular. Não há selo "calculado no servidor" porque não há conta: é o preço de entrada, e bate certo com o primeiro total que a entrada mostra.
+- **O prazo é a régua de 24h e 48h da ficha, declarada uma vez.** Sem cronômetro, sem "últimas vagas", sem promessa além da que OKR-1 e OKR-2 medem.
+- **Nada fala ao construtor.** Nem "scaffold", nem "plataforma de pedidos", nem "em breve", nem nome de tecnologia.
+- **Todo o texto vem do catálogo,** chaves `landing.*`, nas três línguas e comandado pela bandeira. O título, a frase e o prazo estão escritos nas três línguas em [`EXPERIENCE.md`](./EXPERIENCE.md), secção `### As três línguas da landing`.
+- **A chave Pix não aparece aqui.** `/` não mostra Pix, QR nem chave: o pagamento só existe depois do pedido. O que muda no Pix é o aviso de cópia por alvo (2,8 s, «Chave copiada» / «Código copiado») e a chave em `{typography.mono-display}`, como o DESIGN manda (história 1.5).
 
 ### A composição do pedido
 
@@ -200,7 +220,7 @@ Uma coluna de 720 px no máximo, centrada, com o mesmo filete entre os momentos.
 | Faixa | O que tem |
 |---|---|
 | Chrome | Logotipo, "Espaço do autor", bandeiras, tema |
-| Título | "Seu pedido começa aqui" e uma linha de apoio |
+| Título | "Seu pedido começa aqui" e a linha de apoio "Crie a conta para guardar o pedido e acompanhar cada etapa. O pagamento é por Pix e o briefing abre depois que a equipe confirma." |
 | Formulário | Nome, e-mail, WhatsApp, senha, botão "Criar conta", "ou", Google indisponível |
 | Aviso de idioma | Uma linha: a interface segue a bandeira escolhida |
 | Filete | `---` de 1 px, o marcador de mudança de momento |
@@ -218,7 +238,7 @@ Uma coluna de 720 px no máximo, centrada, com o mesmo filete entre os momentos.
 
 **Porque existe.** É o número para onde a equipe manda o link de acesso quando confirma o pagamento. O n8n não adivinha o número: recebe o que está no perfil (AD-27 do `arch-epic` de E05). Sem o número, o pagamento fica confirmado e o cliente não recebe o link — o pior desfecho possível deste fluxo.
 
-**Onde entra.** O formulário da entrada tem quatro campos, todos obrigatórios: **nome**, **sobrenome**, **e-mail** e **WhatsApp**, mais a **senha**. O WhatsApp fica entre o e-mail e a senha: rótulo "WhatsApp", `type="tel"`, `inputmode="tel"`, `autocomplete="tel"`, `+55` já preenchido e a máscara `(11) 98765-4321` a partir do segundo dígito. Não há seletor de país na v1: a editora vende em português e a Supabase Auth não depende do número.
+**Onde entra.** O formulário da entrada tem **quatro campos**, todos obrigatórios: **nome**, **sobrenome**, **e-mail** e **WhatsApp**, mais a **senha**. O WhatsApp fica entre o e-mail e a senha: rótulo "WhatsApp", `type="tel"`, `inputmode="tel"`, `autocomplete="tel"`, `+55` já preenchido e a máscara `(11) 98765-4321` a partir do segundo dígito. Não há seletor de país na v1: a editora vende em português e a Supabase Auth não depende do número.
 
 **O que o cliente lê.** Nota de campo, em cinza, sempre visível: "É para este número que enviamos o link do seu pedido." Quando o campo perde o foco com um número curto, a mensagem é "Faltam dígitos: informe DDD e número. Exemplo: (11) 98765-4321." O número inválido nunca apaga os outros campos.
 
@@ -270,16 +290,20 @@ Uma coluna de 720 px no máximo, centrada, com o mesmo filete entre os momentos.
 
 | # | Ecrã | O que a pessoa faz | O que o sistema mostra |
 |---|---|---|---|
-| 1 | Entrada | Escreve nome, e-mail, WhatsApp e senha | Formulário com uma única intervenção vermelha; o WhatsApp traz o código do país e o exemplo do formato |
-| 2 | Entrada | Clica "Criar conta" | Botão "Criando conta…"; o formulário não some antes da resposta |
+| 1 | Landing | Lê o título, a frase, o prazo de 24h e 48h e o total parcial {preco} e clica "Começar o meu pedido →" | "Seu pedido começa aqui" e o formulário, com o WhatsApp e o exemplo do formato |
+| 2 | Entrada | Escreve nome, sobrenome, e-mail, WhatsApp e senha e clica "Criar conta" | Botão "Criando conta…"; o formulário não some antes da resposta |
 | 3 | Entrada | — | Vira "Conta criada · ana.rocha@exemplo.com · +55 11 98765-4321 · Sair"; a composição entra com a criação do livro marcada e o total parcial R$ 147,90 |
 | 4 | Composição | Marca "Design de capa e contra-capa" e "Aquisição e cadastro de ISBN" | As caixas mudam; o total entra em "a confirmar…" |
 | 5 | Composição | Espera | Total **R$ 341,90**, com a composição inteira visível e "calculado no servidor" |
 | 6 | Composição | Clica "Criar pedido e ver o Pix" | Botão "Criando pedido…"; a composição fica bloqueada |
 | 7 | Entrada | — | Filete; ficha do pedido com `#0001`, "Criação do livro + 2 serviços" e "R$ 341,90 gravados em 11/12"; o Pix entra com o mesmo valor e a composição |
-| 8 | Pix | Copia a chave, paga no banco | Três caminhos de cópia, nenhum botão a piscar |
+| 8 | Pix | Copia a chave, paga no banco | A chave em `{typography.mono-display}` e o botão "Copiar chave" diz «Chave copiada» por 2,8 s; nenhum botão fica desabilitado |
 | 9 | Pix | Anexa o comprovante (opcional) e clica "Já fiz o pagamento" | Dialog com valor, número e comprovante; a linha do painel é gravada antes do n8n |
 | 10 | Pix | Fecha o dialog | "Aguardando a confirmação do pagamento." e o caminho para `/pedido/{id}` |
+
+*Falha — sem rede na landing:* a página chegou do servidor e o botão não promete carregamento; ao recuperar a rede, recarregar devolve a mesma página, no mesmo idioma.
+
+*Falha — cópia recusada pelo navegador:* "Falhou · copie manualmente", com o texto do alvo selecionado; a chave continua legível na tela.
 
 *Falha — e-mail já usado:* "Este e-mail já tem conta. Entre com a senha." e o foco vai para o campo de senha.
 
@@ -362,6 +386,7 @@ O admin semeado por `.env.local` entra com a senha provisória e cai em `/admin/
 
 | Superfície | Carga inicial | Vazia | Erro de validação | Erro do sistema | Sem rede |
 |---|---|---|---|---|---|
+| Landing | Logotipo, título, frase, prazo, total parcial e botão, pintados pelo servidor | — | — | — | A página já chegou; recarregar com a rede de volta devolve o mesmo. O botão não promete carregamento |
 | Entrada | Campos vazios com o botão ativo | — | Erro no HTML, ligado por `aria-describedby`, primeiro campo com foco; o WhatsApp inválido é o único campo que pode falhar sozinho | "Não conseguimos criar a conta agora. Tente outra vez." | O botão fica ativo e o envio falha com a mesma frase |
 | Complemento do cadastro | Três campos vazios e o e-mail do Google em leitura | — | Erro no HTML, ligado por `aria-describedby`, primeiro campo com foco | "Não conseguimos guardar seus dados agora. Tente outra vez." | "Sem conexão. Seus dados continuam aqui." |
 | Perfil | Campos preenchidos com o que está gravado; "Guardar alterações" desabilitado | — | Erro no HTML, ligado por `aria-describedby`, primeiro campo com foco | "Não conseguimos guardar agora. Seus dados continuam na tela." | "Sem conexão. Seus dados continuam aqui." |
@@ -446,9 +471,10 @@ O admin semeado por `.env.local` entra com a senha provisória e cai em `/admin/
 | `total-parcial` | A linha do total | Novo: filete de 2 px acima, rótulo "Total parcial" ou "· só serviços", valor grande em mono, selo "calculado no servidor · 09:24" e a nota de prazos quando não há livro |
 | `total-divergente` | O passo de confirmação do valor gravado | Novo: repete a composição gravada e duas saídas; não é dialog por cima de dialog |
 | `pedido-new` | A ficha do pedido criado | Passa a mostrar número, o que o pedido contém ("Criação do livro + 2 serviços" ou "Serviços, sem criação de livro"), valor gravado e data, e a lista do que ficou congelado |
-| `pix` | O bloco herdado | Recebe a composição em cima e a nota "Valor gravado na criação · não muda depois" |
+| `pix` | O bloco herdado | Recebe a composição em cima e a nota "Valor gravado na criação · não muda depois"; a chave em `{typography.mono-display}` com quebra de palavra, o código em `{typography.mono-small}` |
+| `copy-button` | O botão quieto ao lado da chave e do código | Aviso por alvo («Chave copiada» / «Código copiado») por 2,8 s num `role="status"` com o texto fora do botão; o botão nunca desabilita; a falha diz "Falhou · copie manualmente" com o texto selecionado |
 
-**O que muda no bloco Pix herdado.** Nada de aparência: QR, chave, copia e cola e os botões continuam como no `ux-system`. O que entra é uma faixa de composição (base, serviços, total) e a frase que explica por que o valor não muda. O valor do Pix é sempre o devolvido por `pedido_criar`.
+**O que muda no bloco Pix herdado.** Nada de aparência: QR, chave, copia e cola e os botões continuam como no `ux-system`. O que entra é uma faixa de composição (base, serviços, total) e a frase que explica por que o valor não muda. O valor do Pix é sempre o devolvido por `pedido_criar`. A exceção é a tipografia da chave, que sobe a `{typography.mono-display}`, e o aviso de cópia, que passa a ser por alvo e a durar 2,8 s, como o `DESIGN.md` fixa; a prova desenhava a chave a 17–21 px e trocava um "Copiado" único aos 1,6 s, e não acompanha o DESIGN.
 
 **Uma intervenção vermelha por momento.** "Criar conta" é o vermelho do momento 1; "Criar pedido e ver o Pix" é o do momento 2; no momento 3, o vermelho é o "Já fiz o pagamento". Os três nunca aparecem juntos.
 
@@ -458,6 +484,11 @@ O admin semeado por `.env.local` entra com a senha provisória e cai em `/admin/
 
 | Faça | Não faça |
 |---|---|
+| "Sua história já esperou demais." | "Bem-vindo à plataforma de pedidos" |
+| "A editora publica o seu livro: criação completa, capa e publicação, com Pix e sem sair da plataforma." | "O scaffold está de pé." |
+| "Blueprint em até 24h depois das 22 respostas. Livro em até 48h depois da aprovação." | "Entrega garantida em 24h!" |
+| "Total parcial · {preco} · criação do livro" | "A partir de R$ 147,90" |
+| "Começar o meu pedido →" | "Continuar" |
 | "O que entra no seu livro" | "Configure seu pacote" |
 | "Escolha a criação do livro, os serviços, ou os dois. Sem serviços também vale." | "Selecione os complementos desejados" |
 | "Criação do livro · R$ 147,90 · desmarque se já tem o livro pronto" | "Livro (opcional)" |
@@ -479,6 +510,7 @@ O admin semeado por `.env.local` entra com a senha provisória e cai em `/admin/
 | "Nome" e "Sobrenome" como campos separados | "Nome completo" num campo só |
 | "Guardar alterações" e "Suas alterações foram guardadas." | "Salvar" e "Sucesso!" |
 | "O e-mail da conta não muda aqui." | "E-mail não editável" |
+| «Chave copiada» / «Código copiado» | "Copiado" |
 
 | Erro | Texto no ecrã |
 |---|---|
@@ -530,6 +562,8 @@ O admin semeado por `.env.local` entra com a senha provisória e cai em `/admin/
 | Consulta, estados | [`mockups/e01-consultar.html`](./mockups/e01-consultar.html) | Lista, consulta aberta, recebida e erro de registo; a barra conta os serviços e desabilita a zero |
 | Aguardando, estados | [`mockups/e01-aguardando.html`](./mockups/e01-aguardando.html) | Pix com composição congelada, comprovante, aviso enviado |
 
+**A landing ainda não tem prova.** `/` hoje é o scaffold (título, rótulo e nenhum botão); a prova de `mockups/e01-landing.html` nasce com a história 1.4, depois da [Endpoint Cover de `EXPERIENCE.md`](./EXPERIENCE.md), secção `landing`. As provas do Pix acima desenham a chave a 17–21 px e o aviso "Copiado" aos 1,6 s: ficam desatualizadas na história 1.5, que põe a chave em `{typography.mono-display}` e o aviso por alvo aos 2,8 s.
+
 O protótipo usa os dados fictícios de sempre e uma barra de estados no topo. Os preços dos serviços são os do [guia](../tickets/epic-e01-entrar-e-pagar/epic-e01-entrar-e-pagar.md) (R$ 97, 197 e 297); a base de R$ 147,90 é decisão fechada e não se redesenha. O catálogo nasce em migração, com estes nomes e valores.
 
 ## System impact and deferred
@@ -539,6 +573,9 @@ O protótipo usa os dados fictícios de sempre e uma barra de estados no topo. O
 | `compor`, `servico-item`, `total-parcial` e `total-divergente` são padrões do cliente, não deste epic | `ux-system`, quando o E02 herdar a composição |
 | A nota "valor gravado na criação" pertence ao bloco `pix` do sistema, não só ao E01 | `ux-system EXPERIENCE.md` |
 | O passo de total divergente é comportamento, não aparência nova | [`EXPERIENCE.md`](./EXPERIENCE.md) |
+| A Endpoint Cover de `/` (desenho da landing pública, chrome próprio, frase e preço de entrada) é padrão público da iniciativa, não só do E01 | `ux-system`, quando uma segunda superfície pública precisar dela |
+| O `DESIGN.md` do sistema fixa o aviso de cópia em `copy-button` (`hold: '2.8s'`), e o `EXPERIENCE.md` do sistema diz o botão por alvo mas não diz quanto dura o aviso | `ux-system EXPERIENCE.md`, na primitiva de cópia: acrescentar a duração — registado aqui, não editado |
+| A chave Pix também aparece em `e01-entrada.html` e `e01-aguardando.html` a 17–21 px com um único "Copiado" aos 1,6 s | Provas do epic na história 1.5 |
 | Desenho do cancelamento (superfície completa) | Fora desta passagem: comportamento fechado na AD-20; aqui só a saída "cancele e crie outro" |
 | **Catálogo legível sem sessão** | Fechado no spine: `servicos` é legível por qualquer sessão, inclusive anónima; a landing lê a mesma lista |
 | **Serviço sem preço** | Fechado no spine (AD-19/AD-22): `servicos` tem as secções `catalogo` e `consulta`; `preco_centavos` é nulo na consulta. `pedido_simular` e `pedido_criar` recusam a secção `consulta`; só `consulta_criar` a aceita |

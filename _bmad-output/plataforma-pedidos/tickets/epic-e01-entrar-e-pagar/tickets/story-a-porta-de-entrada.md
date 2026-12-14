@@ -7,7 +7,7 @@ covers: [E01-REQ-55, E01-REQ-56, E01-REQ-57, E01-REQ-58]
 invariants: [INV-6, INV-7]
 context: [_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md, _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md, _bmad-output/plataforma-pedidos/tickets/epic-e01-entrar-e-pagar/ux-audit-no-frontend/ux-audit-no-frontend.md, _bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md]
 after: [3]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
@@ -16,7 +16,7 @@ risk: high
 
 ## Description
 
-Quem chega à plataforma por um link do WhatsApp deixa de encontrar uma página de scaffold: `/` diz o que a plataforma faz e leva a `/entrar`, e o teclado, a língua do documento e as páginas de erro passam a tratar o visitante como autor. A frase de `/` é decisão de Sally e entra nesta história antes de ela ser construída.
+Quem chega à plataforma por um link do WhatsApp deixa de encontrar uma página de scaffold: `/` diz o que a plataforma faz e leva a `/entrar`, e o teclado, a língua do documento e as páginas de erro passam a tratar o visitante como autor. A frase de `/` foi fechada por Sally na Endpoint Cover de 2026-12-14 e é a que esta história constrói.
 
 ## Requirements
 
@@ -54,7 +54,7 @@ Verify: Em `/`, a tabulação encontra primeiro «Ir para o conteúdo» e um bot
 ## References
 
 - parent — _bmad-output/plataforma-pedidos/tickets/epic-e01-entrar-e-pagar/epic-e01-entrar-e-pagar.md
-- design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md, sections Information Architecture, Accessibility Floor e Voice and Tone
+- design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md, sections `landing`, `As três línguas da landing`, Information Architecture, Component Patterns e Accessibility Floor
 - design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md, sections Brand & Style e Components (brand, button)
 - ux-audit — _bmad-output/plataforma-pedidos/tickets/epic-e01-entrar-e-pagar/ux-audit-no-frontend/ux-audit-no-frontend.md, sections Remediation backlog R1, Accessibility and keyboard, State and edge coverage e Perguntas abertas
 - architecture — _bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md, section Component and state flows
@@ -62,5 +62,6 @@ Verify: Em `/`, a tabulação encontra primeiro «Ir para o conteúdo» e um bot
 ## Notes
 
 - Assumption: o salto para o conteúdo desenha-se com `position: absolute` e `left` negativo em repouso e entra na margem com `:focus-visible`; a 404 usa um componente de moldura partilhado que repete o logotipo e o filete dentro e fora do grupo com chrome.
-- Open question: a frase da `/` e a Endpoint Cover de Sally (`ux-epic-e01-entrar-e-pagar/EXPERIENCE.md`) não existem; até lá esta história fica `refined: false` e não entra no build.
-- Assumption: o preço de entrada (`R$ 147,90`) aparece em `/` como o total parcial mostra, mas a frase inteira é da Endpoint Cover de Sally.
+- Decision: 2026-12-14 — Sally fechou a Endpoint Cover da `/` em `ux-epic-e01-entrar-e-pagar/EXPERIENCE.md`, secção `landing`: rótulo, título «Sua história já esperou demais.», frase da editora, prazo de 24h e 48h, total parcial de R$ 147,90 na tipografia do total e o botão «Começar o meu pedido →» para `/entrar`, nas três línguas (`landing.*`). A história fica `refined: true` e entra no build.
+- Assumption: a Endpoint Cover não desenha a 404; ela fica com os requisitos desta história (logotipo, filete, ligação a `/entrar`, na língua escolhida) e com a moldura partilhada descrita nas Notas, como a auditoria pede.
+- Assumption: o preço de entrada (`R$ 147,90`) aparece em `/` como o total parcial mostra, lido do catálogo e formatado por `reais()`; a frase e as três línguas vêm da Endpoint Cover de Sally.
