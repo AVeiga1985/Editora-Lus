@@ -107,6 +107,7 @@ describe("lib/i18n", () => {
   it("formata reais com vírgula e dois dígitos", () => {
     expect(reais(34190)).toBe("R$ 341,90");
     expect(reais(0)).toBe("R$ 0,00");
+    expect(reais(123456)).toBe("R$ 1.234,56");
   });
 
   it("mostra as datas no fuso da editora", () => {

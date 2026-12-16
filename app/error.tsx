@@ -1,20 +1,38 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+
 import MolduraDeErro from "@/components/chrome/moldura-de-erro";
 import { CHAVES_DO_ERRO, chavesDaTela, DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
+
+const semSubscricao = () => () => {};
+
+function lerIdiomaDoDocumento(): Locale {
+  const declarado = document.documentElement.lang;
+  return declarado === "en" || declarado === "es" ? declarado : DEFAULT_LOCALE;
+}
 
 /**
  * A moldura de uma exceção (E01-REQ-58), na língua do chrome.
  *
  * Um componente de cliente tem de ser a página de erro do App Router, e no
  * browser a língua não se lê por cookie. Lê-se pelo que o `<html>` já declara
- * (`app/layout.tsx`): `pt-BR` é o português, `en`/`es` são elas mesmas. Na
- * primeira pintura, antes de o `document` estar disponível, é o português —
- * a língua do catálogo, a mesma da reserva estática das outras páginas.
+ * (`app/layout.tsx`) via `useSyncExternalStore`, evitando divergência de
+ * hidratação quando a página vem em `en` ou `es`.
  */
 export default function PaginaDeErro({ reset }: { reset: () => void }) {
-  const declarado = typeof document === "undefined" ? null : document.documentElement.lang;
-  const idioma: Locale = declarado === "en" || declarado === "es" ? declarado : DEFAULT_LOCALE;
+  const idioma = useSyncExternalStore(
+    semSubscricao,
+    lerIdiomaDoDocumento,
+    () => DEFAULT_LOCALE,
+  );
 
-  return <MolduraDeErro textos={chavesDaTela(idioma, CHAVES_DO_ERRO)} reiniciar={reset} />;
+  const base = chavesDaTela(idioma, CHAVES_DO_ERRO);
+  const textos = {
+    ...base,
+    "erro.titulo": base["erro.excecao.titulo"],
+    "erro.frase": base["erro.excecao.frase"],
+  };
+
+  return <MolduraDeErro textos={textos} reiniciar={reset} />;
 }

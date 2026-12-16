@@ -169,5 +169,8 @@ describe("a porta de entrada", () => {
     expect(reais(14790, "es")).toBe("R$ 147.90");
     // Sem língua, o português — o chamador antigo continua igual.
     expect(reais(14790)).toBe("R$ 147,90");
+    expect(reais(123456, "pt")).toBe("R$ 1.234,56");
+    expect(reais(123456, "en")).toBe("R$ 1,234.56");
+    expect(reais(123456, "es")).toBe("R$ 1,234.56");
   });
 });

@@ -151,3 +151,28 @@ context:
 
 **Manual checks (se nenhum comando cobrir):**
 - Em `http://127.0.0.1:3100/`, a tabulação encontra primeiro «Ir para o conteúdo», visível; o botão primário cabe na coluna de 720 px nos três viewports e é o único vermelho da página.
+
+## Code Review
+
+### 2026-12-16
+**Code review complete.** 0 `decision-needed`, 13 `patch`, 0 `defer`, 4 rejected.
+
+- [x] [Review][Patch] `reais()` hardcodes `"."` as thousands separator for all locales (`en`/`es` produce `"R$ 1.234.56"`) and lacks `>= 100000` unit tests [lib/i18n/index.ts:637]
+- [x] [Review][Patch] Resolved `/consultar` page lost `<main id="conteudo" tabIndex={-1}>` and lacks E2E skip-link coverage [components/consulta/consulta.tsx:232]
+- [x] [Review][Patch] `.m-erro__filete` (`<hr>`) collapses to `0px` width inside `.m-erro__coluna` (`align-items: flex-start`) [app/globals.css:876]
+- [x] [Review][Patch] `app/not-found.tsx` renders duplicate logo (`<Chrome publica />` + `<MolduraDeErro />`) and forces vertical overflow (`min-height: 100dvh`) [app/not-found.tsx:67]
+- [x] [Review][Patch] `app/page.tsx` and `app/not-found.tsx` use cookie-only `chavesDoCromo()` instead of `chavesDoCromoEm(await idiomaSeguro())` [app/page.tsx:47]
+- [x] [Review][Patch] `app/error.tsx` reads `document.documentElement.lang` during render (hydration mismatch) and renders 404 copy for runtime exceptions [app/error.tsx:16]
+- [x] [Review][Patch] Fallback behavior of `idiomaSeguro()` on DB/auth failure is untested [lib/i18n/sessao.ts:26]
+- [x] [Review][Patch] Fallback behavior of `lerPrecoDaLanding()` on DB failure is untested [lib/preco/landing.ts:18]
+- [x] [Review][Patch] Reload persistence of `<html lang="en">` after switching language is not verified in E2E [e2e/landing.spec.ts:1293]
+- [x] [Review][Patch] `app/(chrome)/layout.tsx` removed `flex-1` without adding it to child `<main id="conteudo">` elements [app/(chrome)/layout.tsx:33]
+- [x] [Review][Patch] `app/page.tsx` hardcodes static Portuguese `metadata.title` outside `lib/i18n` [app/page.tsx:14]
+- [x] [Review][Patch] `app/(chrome)/not-found.tsx` starts with a stray UTF-8 BOM (`\uFEFF`) [app/(chrome)/not-found.tsx:1]
+- [x] [Review][Patch] `.m-erro__frase` has `margin: 0 auto` inside left-aligned `.m-erro__coluna` [app/globals.css:891]
+
+#### Rejected
+- `.m-erro__logo[data-tema="escuro"]` overriding dark-mode hiding — false: `:root:has(...) [data-tema="escuro"]` at `app/globals.css:359` has higher specificity `(0,4,2)` > `(0,2,0)`.
+- `reais()` non-finite `centavos` guard — low rejected: `centavos` is always a finite integer from DB/constant; defensive guard adds noise for an unreachable state.
+- Unused `erro.rotulo` punctuation nit — low rejected: not rendered anywhere, cosmetic.
+- `<a href="/entrar">` vs `<Link>` in `app/page.tsx` — low rejected: full navigation to `/entrar` is harmless and avoids extra complexity.

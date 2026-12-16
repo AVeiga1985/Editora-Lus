@@ -36,6 +36,9 @@ export const pt = {
   "erro.frase":
     "O link pode ter mudado de lugar ou já ter sido fechado. Seu pedido começa na entrada, com o mesmo e-mail de sempre.",
   "erro.voltar": "Começar o meu pedido →",
+  "erro.excecao.titulo": "Algo correu mal ao abrir esta página.",
+  "erro.excecao.frase":
+    "Pode tentar novamente ou voltar para a entrada, com o mesmo e-mail de sempre.",
   "erro.tentar": "Tentar outra vez",
   "comum.pular": "Ir para o conteúdo",
   "chrome.espaco": "Espaço do autor",

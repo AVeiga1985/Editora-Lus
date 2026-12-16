@@ -4,16 +4,21 @@ import { Suspense } from "react";
 
 import Chrome from "@/components/chrome/chrome";
 import {
-  chavesDaLanding,
-  chavesDoCromo,
+  CHAVES_DA_LANDING,
+  chavesDaTela,
   chavesDoCromoEm,
   type ChavesDoCromo,
 } from "@/lib/i18n";
+import { idiomaSeguro } from "@/lib/i18n/sessao";
 import { lerPrecoDaLanding } from "@/lib/preco/landing";
 
-export const metadata: Metadata = {
-  title: "Editora LUS · pedido de livro",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const idioma = await idiomaSeguro();
+  const t = chavesDaTela(idioma, ["site.nome", "landing.rotulo"]);
+  return {
+    title: `${t["site.nome"]} · ${t["landing.rotulo"]}`,
+  };
+}
 
 /**
  * A porta de entrada (`/`, E01-REQ-55): a landing da Endpoint Cover, a primeira
@@ -40,15 +45,13 @@ export default function PaginaDoInicio() {
 
 async function LandingDoPedido() {
   await io();
-  // O chrome primeiro (a língua sai de um cookie ou do perfil); depois as duas
-  // metades ao mesmo tempo: os textos do catálogo e o preço lido da base
-  // (`lib/preco/landing.ts`, que é `server-only` e por isso não passa por
-  // `lib/i18n`).
-  const cromo = await chavesDoCromo();
-  const [textos, preco] = await Promise.all([
-    chavesDaLanding().then((landing) => landing.textos),
-    lerPrecoDaLanding(cromo.locale),
-  ]);
+  // O chrome primeiro (a língua sai de um cookie ou do perfil); depois o preço
+  // lido da base (`lib/preco/landing.ts`, que é `server-only` e por isso não
+  // passa por `lib/i18n`).
+  const idioma = await idiomaSeguro();
+  const cromo = chavesDoCromoEm(idioma);
+  const textos = chavesDaTela(idioma, CHAVES_DA_LANDING);
+  const preco = await lerPrecoDaLanding(idioma);
   return <Landing cromo={cromo} textos={textos} preco={preco} />;
 }
 

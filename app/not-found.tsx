@@ -7,7 +7,6 @@ import MolduraDeErro from "@/components/chrome/moldura-de-erro";
 import {
   CHAVES_DO_ERRO,
   chavesDaTela,
-  chavesDoCromo,
   chavesDoCromoEm,
   type ChavesDoCromo,
   type Locale,
@@ -57,7 +56,8 @@ export default function PaginaNaoEncontrada() {
 
 async function NaoEncontradaDoPedido() {
   await io();
-  const [cromo, idioma] = await Promise.all([chavesDoCromo(), idiomaSeguro()]);
+  const idioma = await idiomaSeguro();
+  const cromo = chavesDoCromoEm(idioma);
   return <NaoEncontrada cromo={cromo} idioma={idioma} />;
 }
 
@@ -65,7 +65,7 @@ function NaoEncontrada({ cromo, idioma = cromo.locale }: { cromo: ChavesDoCromo;
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <Chrome cromo={cromo} perfil={null} publica />
-      <MolduraDeErro textos={chavesDaTela(idioma, CHAVES_DO_ERRO)} />
+      <MolduraDeErro textos={chavesDaTela(idioma, CHAVES_DO_ERRO)} comChrome />
       <footer className="border-t border-rule">
         <div className="mx-auto w-full max-w-[1140px] px-5 py-4">
           <span className="m-label">{cromo.rodape}</span>

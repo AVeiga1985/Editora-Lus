@@ -186,7 +186,7 @@ export default function Consulta({
   // ------------------------------------------------------------------
   if (estado.nome === "recebida") {
     return (
-      <>
+      <main id="conteudo" tabIndex={-1} className="flex-1">
         {anuncio(t("consulta.recebida.selo"))}
         <ReciboDaConsulta
           recibo={estado.recibo}
@@ -195,7 +195,7 @@ export default function Consulta({
           onOutra={pedirOutra}
           inicio={inicioDoRecibo}
         />
-      </>
+      </main>
     );
   }
 
@@ -227,7 +227,7 @@ export default function Consulta({
         : preencher(t("consulta.contagem.varios"), { n });
 
   return (
-    <>
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       {anuncio("")}
       <div className="m-consulta__corpo mx-auto w-full max-w-[720px] px-5 pt-4 sm:pt-6" lang={locale}>
       <a className="m-button m-button--quiet self-start" href="/entrar">
@@ -379,7 +379,7 @@ export default function Consulta({
         </div>
       </form>
     </div>
-    </>
+    </main>
   );
 }
 

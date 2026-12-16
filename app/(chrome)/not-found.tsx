@@ -1,4 +1,4 @@
-﻿import { io } from "next/cache";
+import { io } from "next/cache";
 import { Suspense } from "react";
 
 import MolduraDeErro from "@/components/chrome/moldura-de-erro";

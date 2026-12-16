@@ -20,6 +20,9 @@ export const en: Textos = {
   "erro.frase":
     "The link may have moved or already closed. Your order starts at the entrance, with the same e-mail as always.",
   "erro.voltar": "Start my order →",
+  "erro.excecao.titulo": "Something went wrong opening this page.",
+  "erro.excecao.frase":
+    "You can try again or go back to the entrance, with the same e-mail as always.",
   "erro.tentar": "Try again",
   "comum.pular": "Skip to content",
   "chrome.espaco": "Author's space",

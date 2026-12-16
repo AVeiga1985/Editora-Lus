@@ -114,6 +114,8 @@ export const CHAVES_DO_ERRO = [
   "erro.rotulo",
   "erro.titulo",
   "erro.frase",
+  "erro.excecao.titulo",
+  "erro.excecao.frase",
   "erro.voltar",
   "erro.tentar",
   "comum.pular",
@@ -634,7 +636,8 @@ export function horaDaEditora(instante: Date | string): string {
  */
 export function reais(centavos: number, locale: Locale = DEFAULT_LOCALE): string {
   const [inteiros, decimais] = (centavos / 100).toFixed(2).split(".");
-  const milhar = inteiros.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const sepMilhar = locale === DEFAULT_LOCALE ? "." : ",";
+  const milhar = inteiros.replace(/\B(?=(\d{3})+(?!\d))/g, sepMilhar);
   // O espaço é o comum, não o não-separável do `Intl`: as frases dos catálogos
   // encostam a `{total}` a uma palavra, e um espaço que não parte mudava a
   // quebra de linha das composições que já existem.

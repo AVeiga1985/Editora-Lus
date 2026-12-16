@@ -61,7 +61,7 @@ function ColunaDoPerfil({
     <main
       id="conteudo"
       tabIndex={-1}
-      className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14"
+      className="mx-auto w-full max-w-[720px] flex-1 px-5 py-10 sm:py-14"
       lang={chaves.locale}
     >
       <section className="flex flex-col gap-3" aria-labelledby="perfil-titulo">

@@ -20,6 +20,9 @@ export const es: Textos = {
   "erro.frase":
     "Puede que el enlace haya cambiado de lugar o ya se haya cerrado. Tu pedido empieza en la entrada, con el mismo correo de siempre.",
   "erro.voltar": "Empezar mi pedido →",
+  "erro.excecao.titulo": "Algo salió mal al abrir esta página.",
+  "erro.excecao.frase":
+    "Puedes intentarlo de nuevo o volver a la entrada, con el mismo correo de siempre.",
   "erro.tentar": "Intentarlo otra vez",
   "comum.pular": "Ir al contenido",
   "chrome.espaco": "Espacio del autor",
