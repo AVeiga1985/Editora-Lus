@@ -1,6 +1,7 @@
 # Build order: E01 -> E05 -> E02 -> E03 -> E04, com E06 a correr em paralelo com E05 depois de E01.
 # E01 e E05 formam o primeiro release mínimo: o caminho do dinheiro fechado antes de abrir o formulário.
 # E06 adotado a 2026-12-13 do PRD de E06: gated_by E01, sem depender de E05.
+# E07 criado a 2026-12-14: qualidade de UI a partir da auditoria do E01, depois de E01 e em paralelo com E05 e E06.
 
 [[epic]]
 id = 1
@@ -18,6 +19,15 @@ description = "O cliente fala com a editora por conversa dentro da sua conta, co
 covers = ["CAP-10"]
 okrs = ["OKR-5"]
 after = [{ epic = 1, needs = "a conta, o painel do cliente e o modelo de pedido" }]
+
+[[epic]]
+id = 7
+slug = "epic-e07-qualidade-de-ui"
+title = "E07 — Qualidade de UI"
+description = "Toda a ação tocável chega a 44 px no telemóvel, o catálogo fechado continua focável e diz por que está fechado, e quem pede um orçamento sem sessão entra e volta ao recibo sem perder a escolha, com os alvos medidos por um teste no repositório."
+covers = []
+okrs = []
+after = [{ epic = 1, needs = "a entrada, a consulta de serviços e o comprovante que a auditoria mediu" }]
 
 [[epic]]
 id = 2

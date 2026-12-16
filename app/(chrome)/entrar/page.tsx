@@ -66,6 +66,12 @@ type Parametros = {
  * mesmo tempo e nada apareça no idioma errado. A reserva estática é o português,
  * a língua do catálogo. Com `cacheComponents`, um `cookies()` fora do
  * `<Suspense>` quebraria o pré-render (`blocking-prerender-dynamic`).
+ *
+ * A página **não aguarda o `searchParams`**: passa a promessa ao `<Suspense>`,
+ * como faz às `cookies()`. Quem a aguarda na própria página faz o Next.js
+ * pré-renderizar a rota por URL (sem `io()`, sem simulação), e a composição só
+ * se resolve depois de hidratar — o sintoma era o total preso em «a
+ * calcular…» depois de a conta nascer.
  */
 export default function PaginaDaEntrada({ searchParams }: { searchParams: Promise<Parametros> }) {
   return (

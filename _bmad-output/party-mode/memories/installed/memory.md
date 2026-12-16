@@ -1,0 +1,2 @@
+- (dynamic) Reviewing story-a-conta-e-a-base-plan: Amelia flags scope size, Winston defends single foundation migration, Sally & Mary challenge purge/password UX.
+- (outcome) Decided: test purge logic via SQL function in rollback (pg_cron presence only in migration); soften 'Esqueci minha senha' panel tone to avoid dead-end without promising a reset link.

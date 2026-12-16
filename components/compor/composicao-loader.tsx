@@ -1,7 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
 import Composicao from "@/components/compor/composicao";
 import { useAcoesDaComposicao } from "@/components/pedido/acoes";
 import type { Escolha, LeituraDaEscolha, Servico } from "@/lib/dominio/catalogo";
@@ -14,6 +12,13 @@ import type { Locale } from "@/lib/i18n";
  * Existe por uma razão só: a página `/entrar` é um Server Component que lê a
  * base e decide o que mostrar — não pode ter `"use client"`. O `"use client"`
  * da composição mora aqui, no fio entre os dois.
+ *
+ * Sem `router.refresh()` depois de criar: a página que já tem sessão lê o
+ * pendente no servidor (decisão 2). Recarregar a partir do cliente era um
+ * segundo desenho da composição depois do mesmo servidor que acabou de dizer
+ * quais são os pendentes — nenhum, no caso de quem tinha criado o primeiro — e
+ * esse desenho chegava com a simulação por resolver (ver `onCriado` em
+ * `composicao.tsx`).
  */
 type Props = {
   escolha: Escolha;
@@ -32,17 +37,6 @@ type Props = {
 
 export default function ComposicaoLoader({ apenasCatalogo = false, ...props }: Props) {
   const { simular, criar } = useAcoesDaComposicao();
-  const router = useRouter();
 
-  return (
-    <Composicao
-      {...props}
-      simular={simular}
-      criar={criar}
-      apenasCatalogo={apenasCatalogo}
-      // O pedido nasceu: a visita recarrega para que `/entrar` já traga o
-      // pendente (decisão 2), e o Pix fica no mesmo ecrã.
-      onCriado={() => router.refresh()}
-    />
-  );
+  return <Composicao {...props} simular={simular} criar={criar} apenasCatalogo={apenasCatalogo} />;
 }

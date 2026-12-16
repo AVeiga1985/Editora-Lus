@@ -107,7 +107,19 @@ async function main() {
       // `{"throws_ok":"not ok 2 - …"}`) e o `finish()` como `{"finish":"# …"}`.
       const sql = readFileSync(path.join(RAIZ, ficheiro), "utf8");
       console.log(`\n▸ ${ficheiro}`);
-      const resultado = await client.query(sql);
+      let resultado;
+      try {
+        resultado = await client.query(sql);
+      } catch (erro) {
+        // O PostgreSQL diz o comando e a linha do ficheiro (`LINE 3: …`); sem
+        // eles uma falha de permissão a meio de 800 linhas não se localiza.
+        const posicao = erro.position
+          ? ` (linha ${sql.slice(0, Number(erro.position)).split("\n").length})`
+          : "";
+        console.error(`  ✗ A suíte parou: ${erro.message}${posicao}`);
+        falhou = true;
+        continue;
+      }
       const linhas = [];
       for (const comando of Array.isArray(resultado) ? resultado : [resultado]) {
         for (const linha of comando.rows ?? []) {
@@ -125,8 +137,11 @@ async function main() {
                 linhas.push({ ok: true, description: `plano ${valor}`, final: true });
                 continue;
               }
-              const ok = valor.startsWith("ok ");
-              linhas.push({ ok, description: valor.replace(/^(not )?ok \d+ - /, "") });
+              // Só o que tem a forma de TAP conta: a suíte também chama
+              // `set_config(…)`, que devolve um texto que não é `ok N - …`.
+              const tap = valor.match(/^(not )?ok (\d+) - /);
+              if (!tap) continue;
+              linhas.push({ ok: !tap[1], description: valor.slice(tap[0].length) });
             }
           }
         }

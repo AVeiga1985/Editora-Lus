@@ -8,12 +8,9 @@ baseline_revision: '519762b30afa65d7c28ec0695962c1159aeb32a5'
 route: 'full'
 route_source: 'auto'
 risk: 'medium'
-review: quick
+review_source: pinned
 lenses_ran: [quick]
 review_loop_iteration: 1
-review_source: pinned
-lenses_ran: []
-review_loop_iteration: 0
 context:
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md
@@ -121,6 +118,9 @@ context:
 - E01-REQ-38: WHEN se lê `/consultar` ou o recibo de uma consulta, the system shall mostrar data, serviços e «a combinar», sem preço, sem total e sem bloco Pix.
 - E01-REQ-39: IF um visitante sem sessão confirma a consulta, THEN the system shall levá-lo a `/entrar?destino=/consultar?servicos=…` e devolver-lhe a mesma escolha depois do login.
 - E01-REQ-40: WHEN a consulta fica gravada, the system shall mostrar «Consulta recebida» seja qual for o estado da linha de aviso.
+- **Correção (2026-12-15) — a base gerida não tinha as vistas da consulta, e a primeira verificação mentiu por omissão.** O histórico de `supabase_migrations` diz que a `20261218000000_consulta_de_servicos` correu, mas as duas vistas `public.consultas`/`public.consulta_itens` não existiam (PostgREST respondia `404`; `pg_views` não as listava; as funções, o tipo e a conversão de `estado` *existiam*). Consequência real: gravar uma consulta funcionava, e **abrir a consulta gravada** (`/consultar?consulta=<id>`, a nota `com_aberta`, o recibo depois de recarregar) morria com `Could not find the table 'public.consultas' in the schema cache` — a página de erro do servidor. Não se viu antes porque `test:sql` e `verificar:migracao` aplicam as migrações dentro de uma transação e a desfazem: nascem no estado "migrado", e nunca aquele em que a base gerida estava. **Aplicado** (2026-12-15, transação com `commit`, o ficheiro é idempotente e só criou o que faltava): as duas vistas existem e as contagens de `app.consultas`/`app.consulta_itens` não mudaram. **A causa da falha a meio não ficou provada:** a transação fez `commit` (a versão gravada só é possível num `commit`), e por isso uma exceção depois dela não explica o estado. O que é certo: as vistas não existiram até hoje, e reaplicar o ficheiro cria-as.
+- **Falta um teste que morda:** nenhum comando do projeto responde "a base a que o browser fala está completa?". `verificar-migracao` e `test:sql` provam a migração no estado "aplicada agora", e `seed:check` prova o catálogo. Fica registado, não implementado aqui (é trabalho de ticket próprio): uma verificação de vistas e funções contra a base real, e não contra uma transação recente.
+
 - INV-1/INV-2/INV-3: WHEN um cliente tenta ler ou criar sobre a consulta de outro, the system shall negar sem revelar a existência dessa consulta.
 - E01-REQ-40: WHEN o cliente já tem uma consulta aberta, the system shall mostrar a nota com a data e deixar claro que ela não impede pedir outra, sem desabilitar a seleção nem o botão.
 - AC de i18n: WHEN o texto de um dos 8 consultáveis muda numa das duas chaves, the `npm run test` shall falhar enquanto `servico.<nome>.desc` e `consulta.<nome>` não forem iguais nos três idiomas.
@@ -129,6 +129,7 @@ context:
 
 ## Plan Change Log
 
+- **2026-12-15 — verificação contra a base gerida, e as vistas que faltavam.** O cabeçalho tinha dois blocos de `lenses_ran`/`review_loop_iteration` a contradizer-se (`[quick]`/iteração 1 e `[]`/iteração 0); ficou o primeiro, que é o que o Change Log e o Triage Log descrevem. A verificação mediu os seis degraus (ver `## Verification`) e apanhou uma falha que nenhum teste do projeto podia apanhar: as vistas da consulta não existiam na base gerida. Corrigido e registado nas Acceptance Criteria.
 - **2026-12-14 — ronda de revisão (Quick), iteração 1.** Disparado pela triagem: (a) a migração criou `app.estado_consulta` (`aberta`/`atendida`) em vez do `estado = 'em_analise'` que a matriz congelada pedia; (b) a matriz congelada (E01-REQ-37 EDGE_CASE) manda a nota «deixou de estar disponível» e as tarefas não a tinham; (c) o Code Map dizia «`contaDoPedido` serve o envio» e a ação usa só a sessão. Emenda: Code Map documenta a conversão de tipo (o estado novo é o que a espinha AD-22 fixa e o E05 lê; a linha congelada `em_analise` está **ultrapassada** — renegociação humana pendente, ver Triage Log), a tarefa da página ganha a nota, a frase do `contaDoPedido` foi corrigida. **KEEP:** a migração com `app.estado_consulta` + conversão (verde em `test:sql`, `verificar:migracao` e e2e), a RPC e os privilégios como estão, a estrutura loader/componente puro, o recibo por `?consulta=` com `notFound()`, e o `verificar-migracao.mjs` reconstruído da origem limpa. Conhecido-mau evitado: escrever `estado_pedido` numa consulta (violaria REQ-38 congelado) e uma nota de id indisponível que muda a escolha (a nota é só informativa).
 
 ## Review Triage Log
@@ -170,6 +171,20 @@ context:
 - `npm run verificar:migracao` -- esperado: verde, `consulta_criar` listada entre as RPCs públicas e inalcançável para `anon`.
 - `npm run e2e` -- esperado: verde nos três viewports; `e2e/consultar.spec.ts` prova REQ-38 e REQ-39 no browser.
 - `npm run seed:check` -- esperado: verde, catálogo 11 + 8 (a consulta lê os 8 consultáveis).
+
+**Medido a 2026-12-15** (sobre `bac14ca` + este diff, contra a base gerida, depois de as vistas serem criadas — ver a correção nas Acceptance Criteria):
+
+| Degrau | Comando | Resultado |
+|---|---|---|
+| Código | `npm run lint -- --ignore-pattern ".scratch/**"` + `npx tsc --noEmit` | **verde (exit 0)**, sem erros nem avisos |
+| Código | `npx vitest run` | **verde, 201/201 em 26 ficheiros** (inclui `lib/dominio/consulta.test.ts` e `components/consulta/consulta.test.tsx`) |
+| Ecrãs | `npm run e2e` | **verde, 78/78** nos três viewports |
+| Base | `npm run test:sql` | **verde, 144/144** (`plan(144)`) |
+| Base | `npm run verificar:migracao` | **verde**: 17 tabelas, 11 RPCs `public.*`, 7 portas, a consulta sem Pix nem total, B cria a própria consulta, idempotente |
+| Base | `npm run seed:check` | **verde**: catálogo 11 vendáveis + 8 a consultar |
+| Sessão real | sonda Playwright (criada e apagada no fim; 9 contas de teste removidas, 0 consultas deixadas) | **o ciclo inteiro, 10 passos**: a lista sem sessão com a nota «Entre para pedir o orçamento» e zero Pix/total; a escolha na URL; o envio sem sessão a `/entrar?destino=/consultar?servicos=…`; a conta criada e o «Continuar» a devolver a consulta com as **2 caixas marcadas** (REQ-39); o envio com sessão a gravar e a mostrar o recibo (REQ-36, REQ-40); o recibo com **4 linhas**, `R$ 0`, blocos Pix 0 e «Não é um pedido · sem Pix» (REQ-38); a recarga com `?consulta=` a devolver o recibo **e a trazê-lo no HTML do servidor**; «Pedir outra consulta» a voltar à lista com a URL limpa; um id que não é do cliente a dar a página de 404, sem recibo (INV-1); **0 erros de consola**. |
+
+O passo do recibo é o que a base gerida escondia: antes de as vistas existirem, a recarga com `?consulta=` dava a página de erro do servidor, e o ciclo parecia fechar só porque o recibo do envio direto não lê a base.
 
 ## Code Review
 

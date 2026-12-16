@@ -1,0 +1,70 @@
+# Build order: S1 -> S2 -> S3 -> S4 -> S5 -> S6. A S1 mede os alvos que o MESA promete e entra primeiro;
+# a S2 abre o catálogo ao teclado, a S3 leva quem não tem conta à entrada, a S4 anuncia o regresso, a S5 fecha o recibo
+# e a S6 põe a composição a mostrar o total depois do cadastro, sem recarga.
+# E07 não tem CAP no PRD: `covers` cita só os requisitos do próprio épico.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Os alvos ao tamanho prometido"
+description = "O botão quieto, o botão de cada bandeira, as ligações secundárias da entrada, a ponte dos oito serviços e o rótulo do comprovante passam a 44 px no telemóvel, e um teste e2e próprio mede-os e falha abaixo do piso."
+verify = "Correr `npx playwright test e2e/alvos.spec.ts --project=telemovel-390` e medir o botão quieto, a bandeira e o rótulo do comprovante a 390 px."
+risk = "high"
+refine = true
+covers = ["E07-REQ-01", "E07-REQ-02", "E07-REQ-03", "E07-REQ-04", "E07-REQ-05"]
+after = []
+
+[[entry]]
+id = 2
+type = "story"
+title = "O catálogo fechado aberto ao teclado"
+description = "Sem sessão, as caixas do catálogo de `/entrar` deixam de levar `disabled`, passam a ser focáveis, a anunciar-se como indisponíveis e a dizer por `aria-describedby` por que estão fechadas — sem nunca aceitar a marcação."
+verify = "Abrir `/entrar` sem sessão, percorrer o catálogo só com Tab e confirmar que cada caixa recebe foco, anuncia o motivo e não fica marcada."
+risk = "medium"
+refine = true
+covers = ["E07-REQ-06", "E07-REQ-07"]
+after = [1]
+
+[[entry]]
+id = 3
+type = "story"
+title = "Quem chega à consulta sem conta entra ali"
+description = "Sem sessão, a barra de `/consultar` oferece «Entrar e pedir o orçamento» em vez do botão que envia, leva a `/entrar` com a escolha no destino e devolve a pessoa à consulta com os serviços que tinha marcado."
+verify = "Abrir `/consultar` sem sessão, escolher dois serviços, carregar em «Entrar e pedir o orçamento», entrar e confirmar os dois serviços ainda marcados."
+risk = "medium"
+refine = true
+covers = ["E07-REQ-08", "E07-REQ-09", "E07-REQ-10"]
+after = [2]
+
+[[entry]]
+id = 4
+type = "story"
+title = "Quem volta vê o que escolheu"
+description = "No regresso a `/consultar` com a escolha da URL, uma região viva anuncia os serviços repostos e nenhuma outra visita anuncia nada; a varredura de alvos passa a cobrir `/consultar` e `/entrar`."
+verify = "Entrar depois do desvio da história 7.3 e confirmar que a região viva anuncia os dois serviços; abrir `/consultar` sem escolha e confirmar que nada é anunciado."
+risk = "medium"
+refine = true
+covers = ["E07-REQ-11"]
+after = [3]
+
+[[entry]]
+id = 5
+type = "story"
+title = "A consulta fecha a resposta"
+description = "O recibo da consulta leva o foco ao título, e a recusa do servidor fica anunciada em `role=\"alert\"` com foco e a escolha intacta, mesmo quando a falha é de rede."
+verify = "Enviar uma consulta com sessão e confirmar o foco no título do recibo; provocar um erro de envio e confirmar o alerta com foco e a escolha ainda marcada."
+risk = "medium"
+refine = true
+covers = ["E07-REQ-12", "E07-REQ-13", "E07-REQ-14", "E07-REQ-15"]
+after = [4]
+
+[[entry]]
+id = 6
+type = "story"
+title = "A composição depois do cadastro"
+description = "Depois de a conta nascer em `/entrar`, a composição mostra o total do servidor sem recarga: o documento servido com sessão entrega o carregamento certo, e o e2e prova o ciclo inteiro — criar, Pix, avisar e cancelar — sem recarregar a página."
+verify = "Criar uma conta em /entrar e confirmar que o total aparece sem recarregar; pedir /entrar com o cookie de sessão e confirmar que o HTML traz o total; correr o e2e autenticado do ciclo inteiro."
+risk = "high"
+refine = true
+covers = ["E07-REQ-16", "E07-REQ-17", "E07-REQ-18"]
+after = [5]

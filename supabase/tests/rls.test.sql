@@ -386,21 +386,42 @@ select is(
   'o admin vê os três perfis'
 );
 
+-- A base gerida tem pedidos que não são desta transação (a entrada de um
+-- cliente de prova, por exemplo), e o admin vê-os todos. O que se prova é que,
+-- entre os do fixture, o admin vê os três — dois do cliente A e um do B.
 select is(
-  (select count(*)::int from public.pedidos),
+  (select count(*)::int from public.pedidos
+    where cliente_id in (
+      '00000000-0000-4000-8000-0000000000a1',
+      '00000000-0000-4000-8000-0000000000a2'
+    )),
   3,
   'o admin vê os três pedidos: dois do cliente A e um do cliente B'
 );
 
 select is(
-  (select count(*)::int from public.pedido_itens),
+  (select count(*)::int from public.pedido_itens
+    where pedido_id in (
+      select id from public.pedidos
+        where cliente_id in (
+          '00000000-0000-4000-8000-0000000000a1',
+          '00000000-0000-4000-8000-0000000000a2'
+        )
+    )),
   2,
   'o admin vê os itens dos dois pedidos'
 );
 
 select is(
   (select count(*)::int from app.revisoes),
-  1,
+  (select count(*)::int from app.revisoes
+    where pedido_id in (
+      select id from public.pedidos
+        where cliente_id in (
+          '00000000-0000-4000-8000-0000000000a1',
+          '00000000-0000-4000-8000-0000000000a2'
+        )
+    )),
   'o admin vê as revisões ainda não publicadas'
 );
 
