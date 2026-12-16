@@ -17,7 +17,7 @@ import type { QrDoPix } from "@/lib/pix/qr";
 /** A margem de respiro do QR, em módulos; sem margem, o desenho é colado. */
 export const MARGEM_DO_QR = 0;
 
-export function svgDoQr(qr: QrDoPix, { margem = MARGEM_DO_QR }: { margem?: number } = {}): string {
+export function caminhoDoQr(qr: QrDoPix, margem = MARGEM_DO_QR): { total: number; caminho: string } {
   const { lado, modulos } = qr;
   const espaco = Number.isInteger(margem) && margem > 0 ? margem : 0;
   const total = lado + espaco * 2;
@@ -39,11 +39,17 @@ export function svgDoQr(qr: QrDoPix, { margem = MARGEM_DO_QR }: { margem?: numbe
     }
   }
 
+  return { total, caminho: partes.join("") };
+}
+
+export function svgDoQr(qr: QrDoPix, { margem = MARGEM_DO_QR }: { margem?: number } = {}): string {
+  const { total, caminho } = caminhoDoQr(qr, margem);
+
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" ` +
     `shape-rendering="crispEdges">` +
     `<path fill="#FFFFFF" d="M0 0h${total}v${total}H0z"/>` +
-    (partes.length > 0 ? `<path stroke="#000000" d="${partes.join("")}"/>` : "") +
+    (caminho ? `<path stroke="#000000" d="${caminho}"/>` : "") +
     `</svg>`
   );
 }

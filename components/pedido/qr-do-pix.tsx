@@ -1,4 +1,5 @@
 import type { QrDoPix } from "@/lib/pix/qr";
+import { caminhoDoQr } from "@/lib/pix/qr-svg";
 
 /**
  * O QR do BR Code gravado (E01-REQ-59, E01-REQ-60).
@@ -14,24 +15,16 @@ import type { QrDoPix } from "@/lib/pix/qr";
  */
 const MARGEM = 2;
 
-export function QrDoPixSvg({ qr, nome }: { qr: QrDoPix; nome: string }) {
-  const { lado, modulos } = qr;
-  const total = lado + MARGEM * 2;
-
-  const partes: string[] = [];
-  for (let linha = 0; linha < lado; linha += 1) {
-    let coluna = 0;
-    while (coluna < lado) {
-      if (modulos[linha * lado + coluna] !== 1) {
-        coluna += 1;
-        continue;
-      }
-      let fim = coluna;
-      while (fim < lado && modulos[linha * lado + fim] === 1) fim += 1;
-      partes.push(`M${coluna + MARGEM} ${linha + MARGEM + 0.5}h${fim - coluna}`);
-      coluna = fim;
-    }
-  }
+export function QrDoPixSvg({
+  qr,
+  nome,
+  descritoPor,
+}: {
+  qr: QrDoPix;
+  nome: string;
+  descritoPor?: string;
+}) {
+  const { total, caminho } = caminhoDoQr(qr, MARGEM);
 
   return (
     <svg
@@ -40,12 +33,13 @@ export function QrDoPixSvg({ qr, nome }: { qr: QrDoPix; nome: string }) {
       shapeRendering="crispEdges"
       role="img"
       aria-label={nome}
+      aria-describedby={descritoPor}
       data-pix-qr-svg
     >
       <path fill="#FFFFFF" d={`M0 0h${total}v${total}H0z`} />
       {/* Um QR sem módulos escuros não existe (a matriz tem sempre o padrão
           de posição); o `<path>` vazio é só para o tipo não mentir. */}
-      {partes.length > 0 ? <path stroke="#000000" d={partes.join("")} /> : null}
+      {caminho ? <path stroke="#000000" d={caminho} /> : null}
     </svg>
   );
 }

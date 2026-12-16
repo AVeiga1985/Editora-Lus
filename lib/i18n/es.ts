@@ -302,7 +302,8 @@ export const es: Textos = {
   "pedido.pix.copiar.falhou": "Falló · copia a mano",
   "pedido.pix.nota": "El valor del Pix es el que queda grabado al crear el pedido.",
   "pedido.pix.escaneie": "Escanea en la app del banco",
-  "pedido.pix.qr.rotulo": "Código Pix del pedido {numero}",
+  "pedido.pix.qr.rotulo":
+    "Código Pix del pedido {numero}. Si prefieres, copia la clave o el código al lado.",
   "pedido.pix.qr.indisponivel":
     "No pudimos dibujar el QR de tu Pix. Copia la clave o el código de abajo, que pagan lo mismo.",
   "pedido.pix.favorecido": "Beneficiario",

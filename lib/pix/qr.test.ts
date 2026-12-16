@@ -64,4 +64,8 @@ describe("svgDoQr", () => {
     expect(svgDoQr(a)).toBe(svgDoQr(a));
     expect(svgDoQr(a)).not.toBe(svgDoQr(b));
   });
+
+  it("rejeita entrada vazia em gerarQrDados", async () => {
+    await expect(gerarQrDados("")).rejects.toThrow();
+  });
 });

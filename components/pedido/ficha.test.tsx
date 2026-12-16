@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlocoPix } from "@/components/pedido/ficha";
 import type { FichaDoPedido } from "@/lib/dominio/pedido";
 import { gerarQrDados } from "@/lib/pix/qr";
+import { caminhoDoQr } from "@/lib/pix/qr-svg";
 import { textos } from "@/lib/i18n";
 
 /**
@@ -79,8 +80,16 @@ describe("BlocoPix", () => {
     montar({ qr });
     const qrSvg = document.querySelector("[data-pix-qr] svg[role='img']");
     expect(qrSvg).toBeTruthy();
-    // O nome é do catálogo, com o número do pedido — não "Escaneie no app".
-    expect(qrSvg?.getAttribute("aria-label")).toBe("Código Pix do pedido #4");
+    // O nome é do catálogo, com o número do pedido e a alternativa de cópia.
+    expect(qrSvg?.getAttribute("aria-label")).toBe(
+      "Código Pix do pedido #4. Se preferir, copie a chave ou o código ao lado.",
+    );
+    expect(qrSvg?.getAttribute("aria-describedby")).toBe("pix-99999999-9999-4999-8999-999999999999-qr-legenda");
+    expect(qrSvg?.getAttribute("viewBox")).toBe(`0 0 ${qr.lado + 4} ${qr.lado + 4}`);
+    expect(qrSvg?.querySelector('path[fill="#FFFFFF"]')).toBeTruthy();
+    expect(qrSvg?.querySelector('path[stroke="#000000"]')?.getAttribute("d")).toBe(
+      caminhoDoQr(qr, 2).caminho,
+    );
     // O código à vista é o mesmo de que o QR nasceu.
     expect(document.querySelector("[data-pix-codigo]")?.textContent).toBe(ficha().pix_codigo);
   });
@@ -90,6 +99,7 @@ describe("BlocoPix", () => {
     expect(document.querySelector("[data-pix-qr]")).toBeNull();
     const nota = document.querySelector("[data-pix-qr-ausente]");
     expect(nota?.textContent).toBe(TEXTO["pedido.pix.qr.indisponivel"]);
+    expect(screen.getAllByText(TEXTO["pedido.pix.qr.indisponivel"]).length).toBe(1);
   });
 
   it("a chave leva a classe do token mono-display, não um font-size à parte", () => {

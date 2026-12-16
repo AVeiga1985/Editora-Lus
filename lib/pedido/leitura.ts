@@ -159,7 +159,8 @@ export async function lerPixDaBase(): Promise<PixDaBase | null> {
   const bruto = data as { pix_chave?: unknown; pix_nome?: unknown; pix_banco?: unknown } | null;
   const pixChave = typeof bruto?.pix_chave === "string" ? bruto.pix_chave : "";
   const pixNome = typeof bruto?.pix_nome === "string" ? bruto.pix_nome : "";
-  const pixBanco = typeof bruto?.pix_banco === "string" && bruto.pix_banco ? bruto.pix_banco : null;
+  const pixBanco =
+    typeof bruto?.pix_banco === "string" && bruto.pix_banco.trim() ? bruto.pix_banco.trim() : null;
   if (!pixChave) return null;
   return { chave: pixChave, nome: pixNome, banco: pixBanco };
 }

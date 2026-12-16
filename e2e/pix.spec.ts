@@ -107,16 +107,83 @@ test.describe("com sessão e base migrada", () => {
     await page.goto("/entrar");
     await expect(page.locator("[data-pedido-criado]")).toBeVisible();
 
-    await page.getByRole("button", { name: "Copiar chave" }).click();
+    await page.getByRole("button", { name: "Copiar a chave Pix" }).click();
     await expect(page.locator("[data-aviso-copia='copiado']").first()).toHaveText("Chave copiada");
     // O rótulo não muda enquanto o aviso está aceso.
-    await expect(page.getByRole("button", { name: "Copiar chave" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copiar a chave Pix" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Copiar código" }).click();
+    await page.getByRole("button", { name: "Copiar o código Pix completo" }).click();
     await expect(page.locator("[data-aviso-copia='copiado']")).toHaveCount(2);
 
     // 2,8 s depois, os dois avisos saem.
     await page.waitForTimeout(2_900);
     await expect(page.locator("[data-aviso-copia]")).toHaveCount(0);
+  });
+});
+
+test.describe("estilos computados do bloco Pix (CSS real)", () => {
+  const HTML_BLOCO = `
+    <section class="m-pix" data-pix>
+      <div class="m-pix__vias">
+        <figure class="m-pix__qr" data-pix-qr>
+          <svg class="m-pix__qr-svg" viewBox="0 0 25 25" role="img" aria-label="Código Pix do pedido #4"></svg>
+          <figcaption class="m-pix__legenda">Escaneie no app do banco</figcaption>
+        </figure>
+        <div class="m-pix__copias">
+          <div class="m-copy" data-alvo="chave">
+            <div class="m-copy__alvo">
+              <p class="m-pix__chave" data-pix-chave>pagamentos-longos-editora-lus@exemplo.com.br</p>
+            </div>
+          </div>
+          <div class="m-copy" data-alvo="codigo">
+            <div class="m-copy__alvo">
+              <pre class="m-pix__codigo" data-pix-codigo>00020126580058BR.GOV.BCB.PIX0136face-cafe-faca-caco-fifi-faca-cafecefe5204000053039865406147.905802BR5907EDITORA6006BRASIL62070503***6304ABCD</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+
+  test("QR mantém fundo #FFFFFF nos temas claro e escuro (E01-REQ-60)", async ({ page }) => {
+    await page.goto("/entrar");
+    await page.evaluate((html) => {
+      document.body.insertAdjacentHTML("beforeend", html);
+    }, HTML_BLOCO);
+
+    const claro = await page.locator("[data-pix-qr]").evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(claro).toBe("rgb(255, 255, 255)");
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    const escuro = await page.locator("[data-pix-qr]").evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(escuro).toBe("rgb(255, 255, 255)");
+  });
+
+  test("chave em mono-display quebra sem rolagem horizontal a 390 px e código exibe 2 linhas (E01-REQ-61)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/entrar");
+    await page.evaluate((html) => {
+      document.body.insertAdjacentHTML("beforeend", html);
+    }, HTML_BLOCO);
+
+    const medidas = await page.locator("[data-pix-chave]").evaluate((el) => {
+      const estilo = getComputedStyle(el);
+      return {
+        fonte: parseFloat(estilo.fontSize),
+        familia: estilo.fontFamily,
+        rolagem: el.scrollWidth > el.clientWidth,
+      };
+    });
+    expect(medidas.fonte).toBeGreaterThanOrEqual(26);
+    expect(medidas.familia).toMatch(/IBM Plex Mono/i);
+    expect(medidas.rolagem).toBe(false);
+
+    const pagina = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(pagina).toBe(false);
+
+    const alturaCodigo = await page.locator("[data-pix-codigo]").evaluate((el) => el.clientHeight);
+    expect(alturaCodigo).toBeGreaterThan(30);
   });
 });

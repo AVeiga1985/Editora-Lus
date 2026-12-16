@@ -12,11 +12,9 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
  * acessível a meio da ação. A bolha é ligada por `aria-describedby`, para um
  * leitor de ecrã anunciar o desfecho sem que o foco se mova.
  *
- * A API é a moderna `command`/`commandfor` com `command="copy"`, que o browser
- * resolve sem JavaScript; onde ela não existe (`command` ainda experimental),
- * o `onClick` faz o mesmo com `navigator.clipboard`. A verificação corre uma
- * vez, no cliente, para não divergir do HTML do servidor — e dentro de um
- * `useState` preguiçoso, que o lint (`react-hooks/set-state-in-effect`) exige.
+ * A cópia usa `onClick` com `navigator.clipboard.writeText(texto)` e, se a
+ * permissão falhar, seleciona o conteúdo do elemento alvo (`alvoId`) para que
+ * um Ctrl+C manual resolva.
  *
  * `texto` é o que se copia: o código do Pix vive num `<pre>`, e a chave pode
  * vir com espaços de formatação que não interessam a quem cola.
@@ -50,19 +48,25 @@ export default function BotaoDeCopia({
 }: Props) {
   const [desfecho, setDesfecho] = useState<DesfechoDaCopia>("quieto");
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const montado = useRef(true);
   const idDoAviso = useId();
 
   useEffect(() => {
+    montado.current = true;
     return () => {
+      montado.current = false;
       if (temporizador.current) clearTimeout(temporizador.current);
     };
   }, []);
 
   /** O aviso é do alvo: cada botão tem o seu, e o último clique manda. */
   const anunciar = useCallback((resultado: DesfechoDaCopia) => {
+    if (!montado.current) return;
     setDesfecho(resultado);
     if (temporizador.current) clearTimeout(temporizador.current);
-    temporizador.current = setTimeout(() => setDesfecho("quieto"), ESPERA_MS);
+    temporizador.current = setTimeout(() => {
+      if (montado.current) setDesfecho("quieto");
+    }, ESPERA_MS);
   }, []);
 
   const copiar = useCallback(async () => {
@@ -101,17 +105,15 @@ export default function BotaoDeCopia({
       >
         {rotulo}
       </button>
-      {aviso ? (
-        <p
-          id={idDoAviso}
-          className="m-copy__aviso"
-          role="status"
-          aria-live="polite"
-          data-aviso-copia={desfecho}
-        >
-          {aviso}
-        </p>
-      ) : null}
+      <p
+        id={idDoAviso}
+        className="m-copy__aviso"
+        role="status"
+        aria-live="polite"
+        data-aviso-copia={desfecho === "quieto" ? undefined : desfecho}
+      >
+        {aviso}
+      </p>
     </div>
   );
 }

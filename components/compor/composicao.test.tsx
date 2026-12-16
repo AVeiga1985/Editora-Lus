@@ -370,6 +370,8 @@ describe("Composicao", () => {
     expect(document.querySelector("[data-pix-chave]")?.textContent).toBe("18996289263");
     const qrSvg = document.querySelector("[data-pix-qr] svg[role='img']");
     expect(qrSvg).toBeTruthy();
-    expect(qrSvg?.getAttribute("aria-label")).toBe("Código Pix do pedido #3");
+    expect(qrSvg?.getAttribute("aria-label")).toBe(
+      "Código Pix do pedido #3. Se preferir, copie a chave ou o código ao lado.",
+    );
   });
 });

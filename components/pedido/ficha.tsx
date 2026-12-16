@@ -129,11 +129,13 @@ export function BlocoPix({
   const idDoCodigo = `pix-${ficha.id}`;
   const idDaChave = `chave-pix-${ficha.id}`;
 
-  const nomeDoQr = preencher(t("pedido.pix.qr.rotulo"), {
-    numero: preencher(t("pedido.ficha.numero"), { numero: ficha.numero ?? "" }),
-  });
-  // A legenda diz o que o QR faz e nomeia a alternativa; é a descrição do
-  // `role="img"` e o texto que resta quando o desenho falhou.
+  const numeroFormatado =
+    ficha.numero != null ? preencher(t("pedido.ficha.numero"), { numero: ficha.numero }) : "";
+  const nomeDoQr = preencher(t("pedido.pix.qr.rotulo"), { numero: numeroFormatado }).replace(
+    /\s+\./g,
+    ".",
+  );
+  // A legenda diz o que o QR faz; quando o desenho falhou, fica só o alerta.
   const legendaDoQr = qr ? t("pedido.pix.escaneie") : t("pedido.pix.qr.indisponivel");
   const rodape = [
     favorecido ? `${t("pedido.pix.favorecido")}: ${favorecido}` : null,
@@ -155,12 +157,11 @@ export function BlocoPix({
 
       <div className="m-pix__vias">
         {qr ? (
-          <figure
-            className="m-pix__qr"
-            data-pix-qr
-            aria-describedby={`${idDoCodigo}-qr-legenda`}
-          >
-            <QrDoPixSvg qr={qr} nome={nomeDoQr} />
+          <figure className="m-pix__qr" data-pix-qr>
+            <QrDoPixSvg qr={qr} nome={nomeDoQr} descritoPor={`${idDoCodigo}-qr-legenda`} />
+            <figcaption className="m-pix__legenda" id={`${idDoCodigo}-qr-legenda`}>
+              {legendaDoQr}
+            </figcaption>
           </figure>
         ) : (
           <p className="m-alert" data-pix-qr-ausente>
@@ -221,10 +222,6 @@ export function BlocoPix({
           )}
         </div>
       </div>
-
-      <p className="m-pix__legenda" id={`${idDoCodigo}-qr-legenda`}>
-        {legendaDoQr}
-      </p>
 
       {rodape.length > 0 ? (
         <footer className="m-pix__rodape" data-pix-rodape>

@@ -299,7 +299,8 @@ export const en: Textos = {
   "pedido.pix.copiar.falhou": "Failed · copy it by hand",
   "pedido.pix.nota": "The Pix amount is the one recorded when the order was created.",
   "pedido.pix.escaneie": "Scan it in your bank app",
-  "pedido.pix.qr.rotulo": "Pix code for order {numero}",
+  "pedido.pix.qr.rotulo":
+    "Pix code for order {numero}. Or copy the key or code alongside.",
   "pedido.pix.qr.indisponivel":
     "We couldn't draw the QR for your Pix. Copy the key or the code below — they pay the same.",
   "pedido.pix.favorecido": "Payee",

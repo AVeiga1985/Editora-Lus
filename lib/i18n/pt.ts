@@ -318,7 +318,8 @@ export const pt = {
   "pedido.pix.copiar.falhou": "Falhou · copie manualmente",
   "pedido.pix.nota": "O valor do Pix é o que fica gravado na criação do pedido.",
   "pedido.pix.escaneie": "Escaneie no app do banco",
-  "pedido.pix.qr.rotulo": "Código Pix do pedido {numero}",
+  "pedido.pix.qr.rotulo":
+    "Código Pix do pedido {numero}. Se preferir, copie a chave ou o código ao lado.",
   "pedido.pix.qr.indisponivel":
     "O QR do seu Pix não foi desenhado. Copie a chave ou o código abaixo, que valem o mesmo.",
   "pedido.pix.favorecido": "Favorecido",

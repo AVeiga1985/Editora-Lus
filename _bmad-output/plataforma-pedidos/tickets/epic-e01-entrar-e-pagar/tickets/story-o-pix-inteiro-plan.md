@@ -3,13 +3,13 @@ title: 'O Pix inteiro — o QR do BR Code gravado, a chave em dado e o aviso de 
 type: feature
 ticket: '5'
 created: '2026-12-16'
-status: built
+status: done
 route: full
 route_source: auto
 risk: 'high'
 review: quick
 review_source: pinned
-lenses_ran: []
+lenses_ran: [quick]
 context:
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md
@@ -92,7 +92,7 @@ context:
 - [x] `components/pedido/botao-de-copia.tsx` — reescrito para a primitiva do DESIGN: volta ao rótulo original aos **2,8 s**, nome acessível próprio (`ariaLabel`), aviso num `role="status"` **fora** do botão (`data-aviso-copia`), `aria-describedby` a ligar botão e aviso, texto de falha próprio ("Falhou · copie manualmente") com o alvo selecionado, botão nunca desabilitado; `command`/`commandfor` continua a ser o caminho nativo e o `onClick` o fallback; os dois usos (`/perfil`? não: só o Pix) mantêm o aviso onde já existia -- E01-REQ-61.
 - [x] `components/pedido/ficha.tsx` — `BlocoPix` recebe o QR como dados (`qrDados`) e o `banco`, a chave ganha o alvo do botão com nome acessível e rótulos **distintos** por alvo ("Copiar chave" / "Copiar código"), o QR entra **antes** da chave e do código, o rodapé passa a ser favorecido · banco, e sai o "R$ … gravados em …" que repete o valor -- E01-REQ-59, E01-REQ-60, E01-REQ-61.
 - [x] `app/globals.css` — `.m-pix__qr` (coluna 172 px, 240 px centrada abaixo de 560 px, fundo `#FFFFFF` fixo, moldura 1 px tinta, raio 2 px, 7 px de respiro, legenda mono), `.m-pix__chave` em `var(--font-sys)` com `clamp(26px, 5vw, 34px)`, `letter-spacing: -0.04em`, `overflow-wrap: anywhere`, `.m-pix__codigo` a duas linhas visíveis com o texto inteiro no DOM, `.m-pix__rodape` e `.m-copy__aviso` (bolha com filete de tinta, fundo tinta, texto papel, mono 11 px) -- E01-REQ-60, E01-REQ-61.
-- [x] `supabase/migrations/20261217000000_composicao_e_pix.sql` (só a porta) — `public.configuracao_pix()` passa a devolver também `pix_banco`; `scripts/verificar-migracao.mjs` e `supabase/tests/rls.test.sql` passam a declarar os três campos. `lib/pedido/leitura.ts` — `PixDaBase` e `lerPixDaBase()` trazem `banco` -- o rodapé do DESIGN, E01-REQ-60.
+- [x] `supabase/migrations/20261219000000_configuracao_pix_banco.sql` (nova) — `create or replace public.configuracao_pix()` para devolver também `pix_banco`, sem tocar na migração já aplicada `20261217000000_composicao_e_pix.sql` (que fica como estava, só chave e nome); `scripts/verificar-migracao.mjs` e `supabase/tests/rls.test.sql` passam a declarar os três campos. `lib/pedido/leitura.ts` — `PixDaBase` e `lerPixDaBase()` trazem `banco` -- o rodapé do DESIGN, E01-REQ-60.
 - [x] `actions/compor.ts` — `criarPedido` desenha o QR **depois** do `montarOGravarPix` e devolve `qrDados` na resposta `ok`; se a montagem do código falhar, a resposta continua a ser `ok` com a ficha e sem QR -- E01-REQ-59.
 - [x] `app/(chrome)/entrar/page.tsx`, `app/(chrome)/pedido/[id]/page.tsx` — desenham o QR com `gerarQrDados` a partir do `pix_codigo` da ficha e o `banco` de `lerPixDaBase`, dentro de um `try/catch` (um leitor óptico não derruba a página), e passam-no ao `BlocoPix`; o caminho da composição recebe `qrDados` e `banco` por `ComposicaoLoader` -- E01-REQ-59.
 - [x] `components/compor/{pedido-criado,composicao,composicao-loader}.tsx` — a composição entrega ao `PedidoCriado` o QR do pedido que acabou de nascer (da resposta de `criarPedido`) e o banco; nenhuma prop nova é opcional por omissão silenciosa -- E01-REQ-59.
@@ -146,8 +146,39 @@ Lente corrida: `quick` (`lenses_ran: [quick]`, 2026-12-16), sobre o mesmo `5ea2d
 - `npm run lint` — esperado: sem erros nem avisos.
 - `npm run typecheck` — esperado: `tsc --noEmit` limpo (as chaves novas obrigam os três catálogos a compilar).
 - `npm test` — esperado: verde, com `lib/pix/qr.test.ts` e `components/pedido/ficha.test.tsx` a provarem o QR, a acessibilidade e o aviso, e `composicao.test.tsx` a provar o QR do pedido criado.
-- `npm run e2e` — esperado: verde nos três viewports; `e2e/pix.spec.ts` com o caso sem sessão a correr e o caso autenticado documentado como dependente de base.
+- `npm run e2e` — esperado: verde nos três viewports; `e2e/pix.spec.ts` com o bloco sem sessão (`estilos computados do bloco Pix`) a correr e só o fluxo autenticado em `test.fixme`.
 
 **Manual checks (se nenhum comando cobrir):**
 - Num pedido criado em `/entrar` contra a base gerida, o QR lê-se num app de banco (o teste decodifica o SVG; a leitura óptica real não é automatizável aqui) e o fundo continua branco com o tema escuro escolhido.
 - A 390 px, a chave quebra em duas ou mais linhas e a página não ganha rolagem horizontal.
+
+**Resultado (2026-12-16):**
+- `npm run check` verde: lint e `tsc` limpos, 228/228 em 28 ficheiros.
+- `npm run test:sql` verde: 144/144, com a cadeia de seis migrações aplicada por ordem (a `20261219000000_configuracao_pix_banco` é a última) e `public.configuracao_pix` a devolver chave, favorecido e banco.
+- `npm run e2e` verde: 111 passaram, 12 `test.fixme` (o fluxo autenticado, por decisão 2), nenhuma falha, nos três viewports. Os dois testes da 1.4 que falhavam (`main` de `/consultar` e largura do filete da 404) foram corrigidos fora desta história, no commit `dcf5239`.
+- A prova manual do QR num leitor óptico real continua pendente: fica registada aqui, como as da 1.2 e da 1.3.
+
+## Code Review
+
+### 2026-12-16
+> **Code review complete.** 2 `decision-needed`, 12 `patch`, 0 `defer`, 3 rejected.
+
+- [x] [Review][Decision] Migração já aplicada editada no lugar em vez de nova migração com timestamp — Editar `public.configuracao_pix()` em `20261217000000_composicao_e_pix.sql` faz runners que rastreiam nomes aplicados em `schema_migrations` pularem a mudança em bases existentes, deixando `pix_banco` ausente. Options: (1) Criar nova migração com timestamp novo contendo `create or replace function public.configuracao_pix()` e reverter a edição no arquivo antigo. (2) Manter a edição em `20261217000000_composicao_e_pix.sql` e reaplicar manualmente em bases já migradas. Recommended: (1) — evita drift silencioso em ambientes geridos. **Resolvido a 2026-12-16: opção (1).** A edição no ficheiro antigo foi revertida e a porta vive em `supabase/migrations/20261219000000_configuracao_pix_banco.sql`. O timestamp é `20261219000000` e não `20261218000000` porque esse já é de `20261218000000_consulta_de_servicos.sql`: duas migrações com a mesma versão fazem o runner registar uma e ignorar a outra — o mesmo drift que esta decisão fecha.
+- [x] [Review][Decision] Testes E2E autenticados de E01-REQ-59..61 marcados como `test.fixme` — As verificações de estilo computado (fundo `#FFFFFF` nos temas claro/escuro, quebra da chave a 390 px, feedback de 2,8 s e equivalência QR↔BR Code) em `e2e/pix.spec.ts` não rodam no `npm run e2e`. Options: (1) Adicionar fixture autenticada ou harness local de teste para executar as asserções de estilo computado no `npm run e2e`. (2) Manter os testes autenticados como `test.fixme` (padrão de `e2e/composicao.spec.ts`), corrigindo os locators quebrados (F8) e mantendo a verificação manual documentada. Recommended: (1) se o CI deve validar tema escuro e 390 px automaticamente; (2) se `e2e/` não deve criar rotas/fixtures de teste. **Resolvido a 2026-12-16: caminho intermédio.** O bloco `estilos computados do bloco Pix (CSS real)` corre sem sessão em `npm run e2e` e guarda no CI o fundo `#FFFFFF` nos dois temas, a chave em `mono-display` a 390 px sem rolagem e as duas linhas do código; só o fluxo autenticado completo (QR↔BR Code num pedido real e o aviso de 2,8 s a partir do clique) continua em `test.fixme`, com a prova manual registada em Verification. Não nasce fixture que crie conta ou pedido na base gerida.
+- [x] [Review][Patch] `.m-pix__legenda` fora de `.m-pix__qr` duplica mensagem de QR indisponível e quebra contraste no tema escuro [components/pedido/ficha.tsx:225]
+- [x] [Review][Patch] `aria-describedby` está em `<figure>` em vez de `<svg role="img">` e texto acessível do QR omite alternativa de copiar código (E01-REQ-60) [components/pedido/ficha.tsx:158]
+- [x] [Review][Patch] `.m-pix__codigo` com `max-height: 3em` corta para menos de uma linha sob `border-box` [app/globals.css:663]
+- [x] [Review][Patch] Região viva `role="status"` montada condicionalmente em `BotaoDeCopia` [components/pedido/botao-de-copia.tsx:104]
+- [x] [Review][Patch] Construtor de `<path>` SVG duplicado com margens padrão divergentes entre `QrDoPixSvg` e `svgDoQr` [components/pedido/qr-do-pix.tsx:15]
+- [x] [Review][Patch] Nomes acessíveis dos botões de cópia divergentes em `e2e/pix.spec.ts` [e2e/pix.spec.ts:1]
+- [x] [Review][Patch] `actions/compor.test.ts` não verifica `qrDados` nem fallback de erro em `criarPedido`, e `lib/pix/qr.test.ts` não testa entrada inválida/vazia [actions/compor.test.ts:69]
+- [x] [Review][Patch] Geometria do `<path>` renderizado por `QrDoPixSvg` não é verificada em `components/pedido/ficha.test.tsx` [components/pedido/ficha.test.tsx:1]
+- [x] [Review][Patch] JSDoc desatualizado de `command`/`commandfor` em `BotaoDeCopia` [components/pedido/botao-de-copia.tsx:15]
+- [x] [Review][Patch] `#` solto no `aria-label` do QR quando `ficha.numero` é nulo/indefinido [components/pedido/ficha.tsx:132]
+- [x] [Review][Patch] `clipboard.writeText` pendente pode agendar `setTimeout` após desmontagem de `BotaoDeCopia` [components/pedido/botao-de-copia.tsx:62]
+- [x] [Review][Patch] `pix_banco` contendo apenas espaços em branco renderiza rótulo `Banco:` vazio [lib/pedido/leitura.ts:162]
+
+#### Rejected
+- `R9` (`low`, `blind-hunter`): `try/catch` repetido em 3 chamadores de `gerarQrDados` — rejeitado: duplicação menor sem impacto funcional; extrair wrapper adiciona indireção desnecessária.
+- `R22` (`false`, `intent-alignment`): rótulo do botão de cópia não muda, usando bolha `role="status"` externa — rejeitado: comportamento explicitamente definido no plano congelado (L37).
+- `R23` (`false`, `intent-alignment`): `pix_banco` no rodapé e regra de worktrees em `AGENTS.md` — rejeitado: `pix_banco`/rodapé foram aprovados no plano congelado (L41) e `AGENTS.md` pertence a commit de documentação separado (`09f7e30`).
