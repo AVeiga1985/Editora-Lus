@@ -86,7 +86,7 @@ export default function Consulta({
     recibo ? { nome: "recebida", recibo } : { nome: "escolhendo" },
   );
   const inicioDaLista = useRef<HTMLHeadingElement>(null);
-  const inicioDoRecibo = useRef<HTMLDivElement>(null);
+  const inicioDoRecibo = useRef<HTMLElement>(null);
 
   const n = selecao.length;
   const vazio = n === 0;
@@ -229,7 +229,17 @@ export default function Consulta({
   return (
     <>
       {anuncio("")}
-      <div className="m-consulta__corpo mx-auto w-full max-w-[720px] px-5 pt-4 sm:pt-6" lang={locale}>
+      {/*
+        O `<main id="conteudo">` é da página, não da moldura do grupo
+        (`app/(chrome)/layout.tsx`): é ele o destino do salto «Ir para o
+        conteúdo», e o `tabIndex={-1}` é o que o deixa receber o foco.
+      */}
+      <main
+        id="conteudo"
+        tabIndex={-1}
+        className="m-consulta__corpo mx-auto w-full max-w-[720px] px-5 pt-4 sm:pt-6"
+        lang={locale}
+      >
       <a className="m-button m-button--quiet self-start" href="/entrar">
         {t("consulta.voltar")}
       </a>
@@ -378,7 +388,7 @@ export default function Consulta({
           </button>
         </div>
       </form>
-    </div>
+      </main>
     </>
   );
 }
@@ -399,10 +409,11 @@ function ReciboDaConsulta({
   locale: Locale;
   t: (chave: string) => string;
   onOutra: () => void;
-  inicio: React.RefObject<HTMLDivElement | null>;
+  inicio: React.RefObject<HTMLElement | null>;
 }) {
   return (
-    <div
+    <main
+      id="conteudo"
       className="mx-auto w-full max-w-[720px] px-5 pt-4 pb-14 sm:pt-6"
       lang={locale}
       ref={inicio}
@@ -458,6 +469,6 @@ function ReciboDaConsulta({
           {t("consulta.recebida.voltar")}
         </a>
       </div>
-    </div>
+    </main>
   );
 }

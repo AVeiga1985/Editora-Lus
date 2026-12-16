@@ -134,7 +134,12 @@ test("o salto existe também nas páginas com chrome", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: landing.pt.pular })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.locator("main#conteudo").first()).toBeFocused();
+  // `/consultar` chega em streaming: o primeiro desenho é a reserva do `<main>`
+  // (um `<div>` com `id="conteudo"`), e o salto entra por ela. O `<main>` real
+  // chega depois e é ele que fica com o foco — por isso a espera é por ele e
+  // não pelo instante do Enter.
+  await expect(page.locator("main#conteudo")).toBeFocused();
+  expect(page.url()).toContain("#conteudo");
 });
 
 test("o salto fala a língua da visita (INV-6)", async ({ page }) => {

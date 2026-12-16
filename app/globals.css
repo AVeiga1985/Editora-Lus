@@ -118,6 +118,10 @@
     white-space: nowrap;
   }
 
+  .m-copy__aviso:empty {
+    display: none;
+  }
+
   /*
    * button (DESIGN.md §components.button): mono maiúsculo 10.5px, raio 2px,
    * alvo >= 44px. Primário enche com `--accent-fill` e levanta −1px com sombra
@@ -476,6 +480,10 @@
     white-space: nowrap;
   }
 
+  .m-copy__aviso:empty {
+    display: none;
+  }
+
   .m-servico--base {
     border-top: 1px solid var(--ink);
     border-bottom: 1px solid var(--ink);
@@ -566,6 +574,10 @@
     font-variant-numeric: tabular-nums;
     color: var(--ink-2);
     white-space: nowrap;
+  }
+
+  .m-copy__aviso:empty {
+    display: none;
   }
 
   .m-ficha__total .m-ficha__valor {
@@ -659,8 +671,8 @@
     display: block;
     width: 100%;
     /* Duas linhas visíveis (DESIGN §`pix-code`), com o texto inteiro no DOM:
-       11 px × 1.5 de linha × 2. */
-    max-height: 3em;
+       11 px × 1.5 de linha × 2 + 20 px de padding vertical + 2 px de borda. */
+    max-height: calc(3em + 22px);
     overflow: auto;
     padding: 10px 12px;
     border: 1px dashed var(--rule-2);
@@ -735,6 +747,10 @@
     white-space: nowrap;
   }
 
+  .m-copy__aviso:empty {
+    display: none;
+  }
+
   .m-copy__botao[data-falhou="sim"] {
     border-color: var(--signal-text);
     color: var(--signal-text);
@@ -756,6 +772,10 @@
     text-transform: uppercase;
     color: var(--ink-2);
     white-space: nowrap;
+  }
+
+  .m-copy__aviso:empty {
+    display: none;
   }
 
   .m-tag--estado {
@@ -973,8 +993,14 @@
     display: block;
   }
 
-  /* O filete de 2px é o filete da casa: `hr` de tinta sobre a coluna. */
+  /*
+   * O filete de 2px é o filete da casa: `hr` de tinta atravessado na coluna.
+   * A coluna é `flex` em coluna com `align-items: flex-start`, que dá ao `hr`
+   * largura de conteúdo (0 px, sem texto) — `align-self: stretch` devolve-lhe a
+   * largura da coluna, que é o desenho do DESIGN.
+   */
   .m-erro__filete {
+    align-self: stretch;
     height: 2px;
     margin: 8px 0;
     border: 0;
