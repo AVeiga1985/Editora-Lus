@@ -26,6 +26,12 @@
 
 <!-- /bmad:context -->
 
+## Worktrees de história — ciclo e regra inegociável
+
+- Cada história nasce num worktree próprio **dentro deste projeto**, em `worktrees/<story>` (ex.: `worktrees/story-1-5-e01`), num branch próprio a partir do `main`. A pasta fica invisível ao git do checkout principal pela linha `/worktrees/` no `.git/info/exclude` dele.
+- Ciclo de fechamento de história: construir e verificar no worktree → merge do branch no `main` (passo explícito, nunca automático) → revisão externa (os harnesses do utilizador leem a pasta dentro do projeto) → só depois, e só com confirmação, remover a pasta.
+- **É extremamente proibido remover um worktree sem a confirmação explícita do utilizador** — nem após o merge, nem por hook (`post-merge` ou similar), nem por limpeza de espaço, nem por decisão de agente. O merge não apaga worktree nenhum e o git não remove nada sozinho: a remoção (`git worktree remove`) é sempre manual e depende de um «sim» do utilizador.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
