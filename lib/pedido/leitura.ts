@@ -143,7 +143,7 @@ export async function lerPedidoPendente(): Promise<FichaDoPedido | null> {
 }
 
 /** O Pix que a base guarda (decisão 1): a chave que recebe, o nome e o banco. */
-export type PixDaBase = { chave: string; nome: string };
+export type PixDaBase = { chave: string; nome: string; banco: string | null };
 
 /**
  * O Pix gravado, lido do lado do servidor. A tabela `app.configuracao` não é
@@ -156,11 +156,12 @@ export async function lerPixDaBase(): Promise<PixDaBase | null> {
   const admin = criarClienteAdmin();
   const { data, error } = await admin.rpc("configuracao_pix");
   if (error) return null;
-  const bruto = data as { pix_chave?: unknown; pix_nome?: unknown } | null;
+  const bruto = data as { pix_chave?: unknown; pix_nome?: unknown; pix_banco?: unknown } | null;
   const pixChave = typeof bruto?.pix_chave === "string" ? bruto.pix_chave : "";
   const pixNome = typeof bruto?.pix_nome === "string" ? bruto.pix_nome : "";
+  const pixBanco = typeof bruto?.pix_banco === "string" && bruto.pix_banco ? bruto.pix_banco : null;
   if (!pixChave) return null;
-  return { chave: pixChave, nome: pixNome };
+  return { chave: pixChave, nome: pixNome, banco: pixBanco };
 }
 
 /**

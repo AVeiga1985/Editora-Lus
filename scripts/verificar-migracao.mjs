@@ -260,6 +260,16 @@ async function main() {
       "app.configuracao.pix_chave nasce anulável e sem omissão: a chave vem de npm run seed, não da migração",
       JSON.stringify(pixDaLinha[0] ?? null),
     );
+    // A porta que o servidor do Next lê devolve a chave, o favorecido e o banco
+    // (o rodapé «favorecido · banco» do bloco Pix) — e nada mais: nem o preço,
+    // que a porta `preco_centavos` já dá.
+    const { rows: portaPix } = await client.query("select public.configuracao_pix() as porta");
+    const camposDaPorta = Object.keys(portaPix[0]?.porta ?? {}).sort().join(",");
+    ok(
+      camposDaPorta === "pix_banco,pix_chave,pix_nome",
+      `public.configuracao_pix devolve a chave, o favorecido e o banco (${camposDaPorta || "vazio"})`,
+      JSON.stringify(portaPix[0] ?? null),
+    );
     const { rows: pacote } = await client.query(
       `select count(*)::int as n
          from app.servico_pacote_itens pi

@@ -309,11 +309,20 @@ export const pt = {
   "pedido.pix.valor": "Valor",
   "pedido.pix.chave": "Chave Pix",
   "pedido.pix.copia": "Pix copia e cola",
-  "pedido.pix.copiar": "Copiar",
-  "pedido.pix.copiado": "Copiado",
+  "pedido.pix.copiar.chave": "Copiar chave",
+  "pedido.pix.copiar.codigo": "Copiar código",
+  "pedido.pix.a11y.copiar.chave": "Copiar a chave Pix",
+  "pedido.pix.a11y.copiar.codigo": "Copiar o código Pix completo",
+  "pedido.pix.copiado.chave": "Chave copiada",
+  "pedido.pix.copiado.codigo": "Código copiado",
+  "pedido.pix.copiar.falhou": "Falhou · copie manualmente",
   "pedido.pix.nota": "O valor do Pix é o que fica gravado na criação do pedido.",
   "pedido.pix.escaneie": "Escaneie no app do banco",
+  "pedido.pix.qr.rotulo": "Código Pix do pedido {numero}",
+  "pedido.pix.qr.indisponivel":
+    "O QR do seu Pix não foi desenhado. Copie a chave ou o código abaixo, que valem o mesmo.",
   "pedido.pix.favorecido": "Favorecido",
+  "pedido.pix.banco": "Banco",
 
   "pedido.pix.gravado": "Valor gravado na criação · não muda depois",
   "pedido.pix.sem_chave":
@@ -331,7 +340,6 @@ export const pt = {
   "pedido.ficha.uma_linha.servico": "1 serviço",
   "pedido.ficha.uma_linha.servicos": "{n} serviços",
   "pedido.ficha.uma_linha.sem_livro": "Serviços, sem criação do livro",
-  "pedido.ficha.gravado_em": "{total} gravados em {data}",
   "pedido.ficha.numero": "#{numero}",
 
   "pedido.estado.pendente": "Aguardando o pagamento",

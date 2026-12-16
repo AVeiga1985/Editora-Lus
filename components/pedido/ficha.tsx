@@ -1,6 +1,8 @@
 import BotaoDeCopia from "@/components/pedido/botao-de-copia";
+import { QrDoPixSvg } from "@/components/pedido/qr-do-pix";
 import { podeAvisarPagamento, resumoDaComposicao, type FichaDoPedido } from "@/lib/dominio/pedido";
-import { chaveDoServico, dataDaEditora, preencher, reais, type Locale } from "@/lib/i18n";
+import type { QrDoPix } from "@/lib/pix/qr";
+import { chaveDoServico, preencher, reais, type Locale } from "@/lib/i18n";
 
 /**
  * A composição congelada e o bloco Pix (REQ-17, EXPERIENCE §`pedido-new`).
@@ -91,24 +93,35 @@ export function ComposicaoCongelada({
  * ou pago não tem o que pagar. Mostrar um código a quem já pagou seria pedir
  * dinheiro duas vezes.
  *
- * O código copia e cola fica num bloco com deslocamento próprio — a string tem
- * mais de 100 caracteres e não pode empurrar a coluna. Quando ele não está
- * gravado, as páginas refez a montagem na leitura; só chega aqui a nota quando
- * nem assim há código — e, nesse caso, é a chave Pix que serve para pagar.
+ * Os três caminhos do DESIGN (§`pix`) ficam lado a lado, sem margem para
+ * duvidar de que são o mesmo pagamento (E01-REQ-59): o **QR** desenhado do
+ * `pix_codigo` gravado (E01-REQ-59/60), a **chave** em `mono-display`
+ * (E01-REQ-61) e o **copia e cola** em mono pequeno, num bloco com
+ * deslocamento próprio — a string tem mais de 100 caracteres e não pode
+ * empurrar a coluna. Cada um tem o seu botão e o seu aviso de 2,8 s, porque
+ * cada um copia uma coisa diferente.
+ *
+ * Quando o código não está gravado, as páginas refazem a montagem na leitura;
+ * só chega aqui a nota quando nem assim há código — e, nesse caso, é a chave
+ * Pix que serve para pagar.
  */
 export function BlocoPix({
   ficha,
   textos,
   chavePix,
   favorecido,
-  qrSvg,
+  banco,
+  qr,
 }: {
   ficha: FichaDoPedido;
   textos: Textos;
   /** A chave Pix gravada em `app.configuracao`, já lida no servidor. */
   chavePix: string | null;
   favorecido: string | null;
-  qrSvg?: string | null;
+  /** O banco que recebe, para o rodapé (DESIGN §`pix`: favorecido e banco). */
+  banco?: string | null;
+  /** O QR do BR Code gravado, em dados — ou `null` quando não há código. */
+  qr?: QrDoPix | null;
 }) {
   const t = (chave: string) => textos[chave] ?? chave;
   if (!podeAvisarPagamento(ficha)) return null;
@@ -116,9 +129,20 @@ export function BlocoPix({
   const idDoCodigo = `pix-${ficha.id}`;
   const idDaChave = `chave-pix-${ficha.id}`;
 
+  const nomeDoQr = preencher(t("pedido.pix.qr.rotulo"), {
+    numero: preencher(t("pedido.ficha.numero"), { numero: ficha.numero ?? "" }),
+  });
+  // A legenda diz o que o QR faz e nomeia a alternativa; é a descrição do
+  // `role="img"` e o texto que resta quando o desenho falhou.
+  const legendaDoQr = qr ? t("pedido.pix.escaneie") : t("pedido.pix.qr.indisponivel");
+  const rodape = [
+    favorecido ? `${t("pedido.pix.favorecido")}: ${favorecido}` : null,
+    banco ? `${t("pedido.pix.banco")}: ${banco}` : null,
+  ].filter((linha): linha is string => linha !== null);
+
   return (
     <section className="m-pix" aria-labelledby={`${idDoCodigo}-titulo`} data-pix>
-      <div>
+      <header className="m-pix__cabecalho">
         <p className="m-label" id={`${idDoCodigo}-titulo`}>
           {t("pedido.pix.titulo")}
         </p>
@@ -127,76 +151,88 @@ export function BlocoPix({
           {reais(ficha.valor_total_centavos)}
         </p>
         <p className="m-field__hint">{t("pedido.pix.gravado")}</p>
+      </header>
+
+      <div className="m-pix__vias">
+        {qr ? (
+          <figure
+            className="m-pix__qr"
+            data-pix-qr
+            aria-describedby={`${idDoCodigo}-qr-legenda`}
+          >
+            <QrDoPixSvg qr={qr} nome={nomeDoQr} />
+          </figure>
+        ) : (
+          <p className="m-alert" data-pix-qr-ausente>
+            {legendaDoQr}
+          </p>
+        )}
+
+        <div className="m-pix__copias">
+          {chavePix ? (
+            <div className="m-copy" data-alvo="chave">
+              <div className="m-copy__alvo">
+                <p className="m-label">{t("pedido.pix.chave")}</p>
+                <p className="m-pix__chave" id={idDaChave} data-pix-chave lang="pt-BR">
+                  {chavePix}
+                </p>
+              </div>
+              <BotaoDeCopia
+                alvoId={idDaChave}
+                rotulo={t("pedido.pix.copiar.chave")}
+                ariaLabel={t("pedido.pix.a11y.copiar.chave")}
+                rotuloCopiado={t("pedido.pix.copiado.chave")}
+                rotuloFalhou={t("pedido.pix.copiar.falhou")}
+                texto={chavePix}
+              />
+            </div>
+          ) : (
+            // A configuração do Pix não chegou à base (a semente não correu):
+            // dizer isso é melhor do que um bloco a que falta a chave.
+            <p className="m-alert" data-pix-ausente>
+              {t("pedido.pix.sem_chave")}
+            </p>
+          )}
+
+          {ficha.pix_codigo ? (
+            <div className="m-copy" data-alvo="codigo">
+              <div className="m-copy__alvo">
+                <p className="m-label">{t("pedido.pix.copia")}</p>
+                <pre className="m-pix__codigo" id={idDoCodigo} data-pix-codigo tabIndex={-1}>
+                  {ficha.pix_codigo}
+                </pre>
+              </div>
+              <BotaoDeCopia
+                alvoId={idDoCodigo}
+                rotulo={t("pedido.pix.copiar.codigo")}
+                ariaLabel={t("pedido.pix.a11y.copiar.codigo")}
+                rotuloCopiado={t("pedido.pix.copiado.codigo")}
+                rotuloFalhou={t("pedido.pix.copiar.falhou")}
+                texto={ficha.pix_codigo}
+              />
+            </div>
+          ) : (
+            // Se a montagem do BR Code falhou na criação (decisão 1), as
+            // páginas refazem-na na leitura; a nota que resta aqui é para
+            // quando nem assim há código — a chave Pix acima ainda serve.
+            <p className="m-field__hint" data-pix-sem-codigo>
+              {t("pedido.pix.nota")}
+            </p>
+          )}
+        </div>
       </div>
 
-      {chavePix ? (
-        <div className="m-copy">
-          <div className="m-copy__alvo">
-            <p className="m-label">{t("pedido.pix.chave")}</p>
-            <p className="m-pix__chave" id={idDaChave} data-pix-chave>
-              {chavePix}
-            </p>
-            {favorecido ? (
-              <p className="m-field__hint">
-                {t("pedido.pix.favorecido")}: {favorecido}
-              </p>
-            ) : null}
-          </div>
-          <BotaoDeCopia
-            alvoId={idDaChave}
-            rotulo={t("pedido.pix.copiar")}
-            rotuloCopiado={t("pedido.pix.copiado")}
-            texto={chavePix}
-          />
-        </div>
-      ) : (
-        // A configuração do Pix não chegou à base (a semente não correu): dizer
-        // isso é melhor do que um bloco a que falta a chave.
-        <p className="m-alert" data-pix-ausente>
-          {t("pedido.pix.sem_chave")}
-        </p>
-      )}
-
-      {ficha.pix_codigo ? (
-        <div className="m-copy">
-          <div className="m-copy__alvo">
-            <p className="m-label">{t("pedido.pix.copia")}</p>
-            <pre className="m-pix__codigo" id={idDoCodigo} data-pix-codigo tabIndex={-1}>
-              {ficha.pix_codigo}
-            </pre>
-          </div>
-          <BotaoDeCopia
-            alvoId={idDoCodigo}
-            rotulo={t("pedido.pix.copiar")}
-            rotuloCopiado={t("pedido.pix.copiado")}
-            texto={ficha.pix_codigo}
-          />
-        </div>
-      ) : (
-        // Se a montagem do BR Code falhou na criação (decisão 1), as páginas
-        // refazem-na na leitura; a nota que resta aqui é para quando nem
-        // assim há código — a chave Pix acima ainda serve para pagar.
-        <p className="m-field__hint" data-pix-sem-codigo>
-          {t("pedido.pix.nota")}
-        </p>
-      )}
-
-      {qrSvg ? (
-        <div
-          className="w-[172px] shrink-0 overflow-hidden rounded border border-rule bg-white p-1"
-          data-pix-qr
-          aria-label={t("pedido.pix.escaneie")}
-          dangerouslySetInnerHTML={{ __html: qrSvg }}
-        />
-      ) : null}
-
-      <p className="m-field__hint">{t("pedido.pix.escaneie")}</p>
-      <p className="m-composicao" data-gravado-em>
-        {preencher(t("pedido.ficha.gravado_em"), {
-          total: reais(ficha.valor_total_centavos),
-          data: dataDaEditora(ficha.criado_em),
-        })}
+      <p className="m-pix__legenda" id={`${idDoCodigo}-qr-legenda`}>
+        {legendaDoQr}
       </p>
+
+      {rodape.length > 0 ? (
+        <footer className="m-pix__rodape" data-pix-rodape>
+          {rodape.map((linha) => (
+            <span key={linha}>{linha}</span>
+          ))}
+        </footer>
+      ) : null}
     </section>
   );
 }

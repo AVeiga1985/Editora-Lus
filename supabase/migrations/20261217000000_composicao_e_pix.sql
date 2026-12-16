@@ -856,7 +856,9 @@ grant execute on function public.configuracao_semear(integer, text, text, text)
 -- nunca vê a chave do Pix, a montagem acontece no servidor do Next — e este é o
 -- único caminho de escrita que ele tem.
 
--- A leitura devolve a chave e o nome (nunca ao cliente) e nada mais.
+-- A leitura devolve a chave, o nome e o banco (nunca ao cliente) e nada mais.
+-- O banco entra para o rodapé «favorecido · banco» do bloco Pix (DESIGN §`pix`,
+-- E01-REQ-60): o mesmo campo que a semente grava, pela mesma porta.
 create or replace function public.configuracao_pix()
 returns jsonb
 language sql
@@ -864,7 +866,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select jsonb_build_object('pix_chave', c.pix_chave, 'pix_nome', c.pix_nome)
+  select jsonb_build_object('pix_chave', c.pix_chave, 'pix_nome', c.pix_nome, 'pix_banco', c.pix_banco)
     from app.configuracao c
    where c.id;
 $$;

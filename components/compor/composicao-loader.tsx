@@ -30,6 +30,7 @@ type Props = {
   textos: Record<string, string>;
   chavePix: string | null;
   favorecido: string | null;
+  banco: string | null;
   outros: Record<string, string | undefined>;
   /** Sem sessão: catálogo legível, sem total e sem «Criar pedido» (REQ-10). */
   apenasCatalogo?: boolean;

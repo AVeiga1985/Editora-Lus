@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RespostaDaComposicao, RespostaDaCriacao } from "@/actions/compor";
 import type { Servico } from "@/lib/dominio/catalogo";
 import type { Criacao, FichaDoPedido, Simulacao } from "@/lib/dominio/pedido";
+import { gerarQrDados } from "@/lib/pix/qr";
 import { reais, textos } from "@/lib/i18n";
 
 /**
@@ -137,6 +138,7 @@ function montar(
       chave: "pedido.criado",
       criacao: criacaoOk({ divergente: false, total_previsto_centavos: 14790 }),
       ficha: ficha(),
+      qrDados: null,
     }));
 
   render(
@@ -150,6 +152,7 @@ function montar(
       textos={TEXTO}
       chavePix="18996289263"
       favorecido="EDITORA LUS"
+      banco="ITAU"
       outros={{}}
       simular={simular}
       criar={criar}
@@ -329,6 +332,7 @@ describe("Composicao", () => {
         chave: "pedido.criado",
         criacao: criacaoOk({ divergente: true, total_previsto_centavos: 14790 }),
         ficha: ficha({ valor_total_centavos: 34190 }),
+        qrDados: null,
       }),
     });
     fireEvent.click(screen.getByRole("button", { name: TEXTO["compor.criar"] }));
@@ -342,15 +346,30 @@ describe("Composicao", () => {
     expect(cancelar?.getAttribute("href")).toBe(`/pedido/${ficha().id}#cancelar`);
   });
 
-  it("pedido criado: a ficha congela o total gravado e o Pix aparece (REQ-16, REQ-17)", async () => {
-    montar();
+  it("pedido criado: a ficha congela o total gravado, o Pix e o QR aparecem (REQ-16, REQ-17, E01-REQ-59)", async () => {
+    // O caso que a auditoria chamou Critical: o pedido criado tem o QR do
+    // mesmo BR Code que o copia e cola — desenhado do servidor, em dados.
+    const qrDados = await gerarQrDados(ficha().pix_codigo as string);
+    montar({
+      criar: async () => ({
+        ok: true,
+        codigo: "pedido_criado",
+        chave: "pedido.criado",
+        criacao: criacaoOk({ divergente: false, total_previsto_centavos: 14790 }),
+        ficha: ficha(),
+        qrDados,
+      }),
+    });
     fireEvent.click(screen.getByRole("button", { name: TEXTO["compor.criar"] }));
 
     await waitFor(() => expect(screen.queryByRole("button", { name: TEXTO["compor.criar"] })).toBeNull());
     expect(document.querySelector("[data-pedido-criado]")).toBeTruthy();
-    // O Pix do valor da ficha, e a chave de onde receber.
+    // O Pix do valor da ficha, a chave de onde receber e o QR dos dados.
     expect(document.querySelector("[data-pix-valor]")?.textContent).toMatch(/236,90/);
     expect(document.querySelector("[data-pix-codigo]")?.textContent).toBe("00020126");
     expect(document.querySelector("[data-pix-chave]")?.textContent).toBe("18996289263");
+    const qrSvg = document.querySelector("[data-pix-qr] svg[role='img']");
+    expect(qrSvg).toBeTruthy();
+    expect(qrSvg?.getAttribute("aria-label")).toBe("Código Pix do pedido #3");
   });
 });

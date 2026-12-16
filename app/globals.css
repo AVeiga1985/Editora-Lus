@@ -592,9 +592,64 @@
     color: var(--ink);
   }
 
+  /*
+   * As duas vias do Pix (DESIGN §`pix`): a coluna do QR à esquerda, a chave e
+   * o código à direita. Abaixo de 560 px a coluna do QR cresce a 240 px e
+   * centra, para o leitor óptico ter espaço no telemóvel.
+   */
+  .m-pix__vias {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .m-pix__copias {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /*
+   * O QR vive sobre papel branco FIXO (`#FFFFFF` literal, nunca `--paper`): no
+   * tema escuro o papel da tela é quase-preto e um leitor óptico perde o
+   * contraste (DESIGN §`qr`, §Do's and Don'ts). Moldura de tinta 1 px, raio 2 px,
+   * 7 px de respiro e legenda mono minúscula.
+   */
+  .m-pix__qr {
+    flex: 0 0 172px;
+    width: 172px;
+    margin: 0;
+    padding: 7px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: #FFFFFF;
+  }
+
+  .m-pix__qr-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 560px) {
+    .m-pix__qr {
+      flex-basis: 240px;
+      width: 240px;
+      margin-inline: auto;
+    }
+  }
+
+  /* A chave é o número em pé: {typography.mono-display}, quebra de palavra em
+   * vez de corte, legível a 390 px sem rolagem horizontal (E01-REQ-61). */
   .m-pix__chave {
     font-family: var(--font-sys);
-    font-size: 13px;
+    font-size: clamp(26px, 5vw, 34px);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
     color: var(--ink);
     overflow-wrap: anywhere;
@@ -603,7 +658,9 @@
   .m-pix__codigo {
     display: block;
     width: 100%;
-    max-height: 96px;
+    /* Duas linhas visíveis (DESIGN §`pix-code`), com o texto inteiro no DOM:
+       11 px × 1.5 de linha × 2. */
+    max-height: 3em;
     overflow: auto;
     padding: 10px 12px;
     border: 1px dashed var(--rule-2);
@@ -618,9 +675,34 @@
     user-select: all;
   }
 
+  /* A legenda do QR (DESIGN §`qr`): mono 8 px, cinza quente fixo — o texto
+     vive sobre o branco do papel do QR, não sobre o papel do tema. */
+  .m-pix__legenda {
+    font-family: var(--font-sys);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    color: #4A453E;
+  }
+
+  /* O rodapé diz para quem se paga: favorecido · banco, rótulo mono à
+     esquerda — nunca o valor, que já está no cabeçalho. */
+  .m-pix__rodape {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-sys);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
   /*
-   * copy-button: o copiar fica ao lado da chave; o estado "Copiado" é o próprio
-   * rótulo por 1,6s, sem toast (EXPERIENCE §Interaction Primitives).
+   * copy-button: o copiar fica ao lado do alvo; o estado "Copiado"/"Falhou" é
+   * uma bolha `role="status"` ao lado do botão, por 2,8 s (DESIGN §`copy-button`),
+   * fundo tinta, texto papel, mono 11 px, com filete de tinta.
    */
   .m-copy {
     display: flex;
@@ -629,14 +711,33 @@
     gap: 8px;
   }
 
+  .m-copy__acao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
   .m-copy__alvo {
     flex: 1;
     min-width: 0;
   }
 
-  .m-copy__botao[data-copiado="sim"] {
-    border-color: var(--ink);
-    color: var(--ink);
+  .m-copy__aviso {
+    padding: 3px 8px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sys);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .m-copy__botao[data-falhou="sim"] {
+    border-color: var(--signal-text);
+    color: var(--signal-text);
   }
 
   /* Etiqueta mono tracejada ("pacote", o estado do pedido). */

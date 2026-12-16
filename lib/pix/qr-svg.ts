@@ -1,0 +1,49 @@
+import type { QrDoPix } from "@/lib/pix/qr";
+
+/**
+ * O QR do Pix como string SVG — o formato que um leitor óptico desenharia e
+ * que a verificação lê.
+ *
+ * A tela **não** usa isto: `components/pedido/qr-do-pix.tsx` desenha o mesmo
+ * `<svg>` como React, a partir dos mesmos dados. Este serializador existe
+ * porque há consumidores que não têm React à mão — o teste de browser e
+ * qualquer ferramenta que queira o ficheiro —, e porque uma segunda forma de
+ * montar o SVG seria uma segunda verdade sobre a mesma matriz.
+ *
+ * Tudo o que entra na string já passou por `lerMatriz` (`lib/pix/qr.ts`):
+ * nenhum texto do chamador chega aqui, e por isso não há o que escapar.
+ */
+
+/** A margem de respiro do QR, em módulos; sem margem, o desenho é colado. */
+export const MARGEM_DO_QR = 0;
+
+export function svgDoQr(qr: QrDoPix, { margem = MARGEM_DO_QR }: { margem?: number } = {}): string {
+  const { lado, modulos } = qr;
+  const espaco = Number.isInteger(margem) && margem > 0 ? margem : 0;
+  const total = lado + espaco * 2;
+
+  // Cada linha contígua de módulos escuros vira um `hN` (largura N), no meio
+  // da sua linha de grelha: a forma mais curta de um QR em SVG.
+  const partes: string[] = [];
+  for (let linha = 0; linha < lado; linha += 1) {
+    let coluna = 0;
+    while (coluna < lado) {
+      if (modulos[linha * lado + coluna] !== 1) {
+        coluna += 1;
+        continue;
+      }
+      let fim = coluna;
+      while (fim < lado && modulos[linha * lado + fim] === 1) fim += 1;
+      partes.push(`M${coluna + espaco} ${linha + espaco + 0.5}h${fim - coluna}`);
+      coluna = fim;
+    }
+  }
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" ` +
+    `shape-rendering="crispEdges">` +
+    `<path fill="#FFFFFF" d="M0 0h${total}v${total}H0z"/>` +
+    (partes.length > 0 ? `<path stroke="#000000" d="${partes.join("")}"/>` : "") +
+    `</svg>`
+  );
+}
