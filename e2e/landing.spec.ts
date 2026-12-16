@@ -90,6 +90,9 @@ test("a landing mostra as seis peças, e o preço vem do catálogo", async ({ pa
   );
   expect(pintados).toBe(1);
 
+  // Sem texto de construtor no corpo da landing (E01-REQ-55).
+  await expect(page.locator("body")).not.toContainText(/scaffold/i);
+
   // O chrome público: sem rótulo de espaço nem links de sessão, com o logo
   // que leva à entrada e as bandeiras.
   const banner = page.getByRole("banner");
@@ -119,7 +122,19 @@ test("o primeiro Tab mostra o salto e Enter leva ao conteúdo", async ({ page })
 test("o salto existe também nas páginas com chrome", async ({ page }) => {
   await page.goto("/entrar");
   await page.keyboard.press("Tab");
+  const salto = page.getByRole("link", { name: landing.pt.pular });
+  await expect(salto).toBeFocused();
+  const caixa = await salto.boundingBox();
+  expect(caixa?.x ?? -1).toBeGreaterThanOrEqual(0);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main#conteudo").first()).toBeFocused();
+  expect(page.url()).toContain("#conteudo");
+
+  await page.goto("/consultar");
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: landing.pt.pular })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main#conteudo").first()).toBeFocused();
 });
 
 test("o salto fala a língua da visita (INV-6)", async ({ page }) => {
@@ -145,6 +160,8 @@ test("a landing segue a língua do chrome, no html e no preço", async ({ page }
   // …e a bandeira inglesa muda a página inteira, preço incluído (REQ-57).
   await page.getByRole("group", { name: /Idioma/i }).getByRole("button", { name: /English/i }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en", paciencia);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en", paciencia);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Your story has/, paciencia);
   await expect(page.getByRole("link", { name: landing.en.cta })).toBeVisible();
   await expect(page.getByText(landing.en.entrar, { exact: true })).toBeVisible();
@@ -164,43 +181,96 @@ test("a landing segue a língua do chrome, no html e no preço", async ({ page }
 });
 
 test("a 404 fala a língua do chrome e leva à entrada", async ({ page }) => {
-  const response = await page.goto("/pagina-que-nao-existe");
-  expect(response?.status()).toBe(404);
+  const casos = [
+    {
+      langCookie: "pt",
+      htmlLang: "pt-BR",
+      titulo: "Esta página não existe.",
+      cta: /Começar o meu pedido/,
+    },
+    {
+      langCookie: "en",
+      htmlLang: "en",
+      titulo: "This page doesn't exist.",
+      cta: /Start my order/,
+    },
+    {
+      langCookie: "es",
+      htmlLang: "es",
+      titulo: "Esta página no existe.",
+      cta: /Empezar mi pedido/,
+    },
+  ] as const;
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta página não existe.");
-  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  const saida = page.getByRole("link", { name: /Começar o meu pedido/ });
-  await expect(saida).toHaveAttribute("href", "/entrar");
-  // A moldura pública: o header do sítio, sem rótulo de espaço — a mesma arte
-  // da landing, e não uma segunda moldura.
-  const banner = page.getByRole("banner");
-  await expect(banner).toBeVisible();
-  await expect(banner).not.toContainText(/Espaço do autor/);
-  await expect(banner.getByRole("link", { name: "Editora LUS" })).toHaveAttribute(
-    "href",
-    "/entrar",
-  );
+  for (const caso of casos) {
+    await page
+      .context()
+      .addCookies([{ name: "lang", value: caso.langCookie, url: "http://127.0.0.1:3100" }]);
+    const response = await page.goto("/pagina-que-nao-existe");
+    expect(response?.status()).toBe(404);
 
-  // Na mesma rota, com o cookie em inglês, a 404 é inglesa.
-  await page.context().addCookies([{ name: "lang", value: "en", url: "http://127.0.0.1:3100" }]);
-  await page.goto("/pagina-que-nao-existe");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This page doesn't exist.", paciencia);
-  await expect(page.locator("html")).toHaveAttribute("lang", "en", paciencia);
-  await expect(page.getByRole("link", { name: /Start my order/ })).toHaveAttribute("href", "/entrar");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(caso.titulo, paciencia);
+    await expect(page.locator("html")).toHaveAttribute("lang", caso.htmlLang, paciencia);
+    await expect(page.locator("body")).not.toContainText(/This page could not be found/i);
+
+    const saida = page.getByRole("link", { name: caso.cta });
+    await expect(saida).toHaveAttribute("href", "/entrar");
+
+    // Filete visível na moldura de erro.
+    const filete = page.locator("hr, .m-erro__filete").first();
+    await expect(filete).toBeVisible();
+    const caixaFilete = await filete.boundingBox();
+    expect(caixaFilete?.width ?? 0).toBeGreaterThan(0);
+
+    // A moldura pública: o header do sítio, sem rótulo de espaço — a mesma arte
+    // da landing, e não uma segunda moldura.
+    const banner = page.getByRole("banner");
+    await expect(banner).toBeVisible();
+    await expect(banner).not.toContainText(/Espaço do autor/);
+    await expect(banner.getByRole("link", { name: "Editora LUS" })).toHaveAttribute(
+      "href",
+      "/entrar",
+    );
+  }
 });
 
 test("a 404 de uma rota do grupo mantém o chrome do sítio", async ({ page }) => {
-  // `/pedidos` é a lista de E02/E05: até lá, a 404 na língua do chrome.
-  // Cookie em espanhol para provar que a moldura do grupo também o segue.
-  await page.context().addCookies([{ name: "lang", value: "es", url: "http://127.0.0.1:3100" }]);
-  const response = await page.goto("/pedidos");
-  expect(response?.status()).toBe(404);
+  const casos = [
+    {
+      langCookie: "pt",
+      htmlLang: "pt-BR",
+      titulo: "Esta página não existe.",
+      cta: /Começar o meu pedido/,
+    },
+    {
+      langCookie: "en",
+      htmlLang: "en",
+      titulo: "This page doesn't exist.",
+      cta: /Start my order/,
+    },
+    {
+      langCookie: "es",
+      htmlLang: "es",
+      titulo: "Esta página no existe.",
+      cta: /Empezar mi pedido/,
+    },
+  ] as const;
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Esta página no existe.", paciencia);
-  await expect(page.locator("html")).toHaveAttribute("lang", "es", paciencia);
-  // A 404 não perde o header do sítio nem o `<main>` do salto.
-  await expect(page.getByRole("banner")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Editora LUS" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Empezar mi pedido/ })).toHaveAttribute("href", "/entrar");
-  await expect(page.locator("#conteudo")).toBeVisible();
+  for (const caso of casos) {
+    await page
+      .context()
+      .addCookies([{ name: "lang", value: caso.langCookie, url: "http://127.0.0.1:3100" }]);
+    const response = await page.goto("/pedidos");
+    expect(response?.status()).toBe(404);
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(caso.titulo, paciencia);
+    await expect(page.locator("html")).toHaveAttribute("lang", caso.htmlLang, paciencia);
+    await expect(page.locator("body")).not.toContainText(/This page could not be found/i);
+
+    // A 404 não perde o header do sítio nem o `<main>` do salto.
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Editora LUS" })).toBeVisible();
+    await expect(page.getByRole("link", { name: caso.cta })).toHaveAttribute("href", "/entrar");
+    await expect(page.locator("#conteudo")).toBeVisible();
+  }
 });
