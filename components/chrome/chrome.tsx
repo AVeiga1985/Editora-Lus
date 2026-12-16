@@ -14,6 +14,12 @@ import SairDoChrome from "./sair";
  * superfície ("Espaço do autor") com filete vertical, e à direita quem tem
  * sessão (nome, "Meus dados", "Sair"), o seletor de língua e o tema.
  *
+ * **Modo público** (`publica`, decisão do party mode de 2026-12-16): a mesma
+ * arte, sem rótulo de espaço e sem links de sessão, para a landing (`/`) e a
+ * 404 fora do grupo. O logotipo leva a `/entrar`, que é a única porta de quem
+ * já é cliente. Uma segunda moldura pública seria uma segunda arte a divergir
+ * deste `header`.
+ *
  * Não é assíncrono e não lê cookies: os rótulos chegam em `cromo`, já na
  * língua de quem está a ver (ver `components/chrome/com-sessao.tsx`). Assim a
  * moldura é estática e só a identidade espera pelo servidor.
@@ -21,11 +27,25 @@ import SairDoChrome from "./sair";
  * O nome de quem entrou substitui o rótulo de espaço — não há item novo de
  * navegação, e a lista de pedidos alcança-se pelo nome (E01).
  */
-export default function Chrome({ cromo, perfil }: { cromo: ChavesDoCromo; perfil: Perfil | null }) {
+export default function Chrome({
+  cromo,
+  perfil,
+  publica = false,
+}: {
+  cromo: ChavesDoCromo;
+  perfil: Perfil | null;
+  publica?: boolean;
+}) {
+  const visivel = publica ? null : perfil;
+
   return (
-    <header className="sticky top-0 z-40 border-b border-rule bg-paper">
+    <header className="sticky top-0 z-40 border-b border-rule bg-paper" lang={cromo.locale}>
       <div className="mx-auto flex w-full max-w-[1140px] items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5">
-        <Link href="/" className="flex items-center" aria-label="Editora LUS">
+        <Link
+          href={publica ? "/entrar" : "/"}
+          className="flex items-center"
+          aria-label="Editora LUS"
+        >
           <Image
             src="/logo-lus-claro.png"
             alt="Editora LUS"
@@ -46,18 +66,22 @@ export default function Chrome({ cromo, perfil }: { cromo: ChavesDoCromo; perfil
           />
         </Link>
 
-        <span className="m-chrome__filete" aria-hidden="true" />
+        {publica ? null : (
+          <>
+            <span className="m-chrome__filete" aria-hidden="true" />
 
-        {perfil ? (
-          <Link href="/perfil" className="m-label hover:text-ink">
-            {perfil.nome || cromo.perfil}
-          </Link>
-        ) : (
-          <span className="m-label hidden sm:inline">{cromo.espaco}</span>
+            {visivel ? (
+              <Link href="/perfil" className="m-label hover:text-ink">
+                {visivel.nome || cromo.perfil}
+              </Link>
+            ) : (
+              <span className="m-label hidden sm:inline">{cromo.espaco}</span>
+            )}
+          </>
         )}
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          {perfil ? (
+          {visivel ? (
             <>
               <Link href="/perfil" className="m-label hidden hover:text-ink sm:inline">
                 {cromo.perfil}

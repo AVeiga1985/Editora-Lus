@@ -105,8 +105,8 @@ describe("lib/i18n", () => {
   });
 
   it("formata reais com vírgula e dois dígitos", () => {
-    expect(reais(34190).replace(/\u00a0/g, " ")).toBe("R$ 341,90");
-    expect(reais(0).replace(/\u00a0/g, " ")).toBe("R$ 0,00");
+    expect(reais(34190)).toBe("R$ 341,90");
+    expect(reais(0)).toBe("R$ 0,00");
   });
 
   it("mostra as datas no fuso da editora", () => {

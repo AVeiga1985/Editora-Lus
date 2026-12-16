@@ -30,9 +30,15 @@ export default function LayoutDoChrome({ children }: { children: React.ReactNode
       <Suspense fallback={<Chrome cromo={chavesDoCromoEm("pt")} perfil={null} />}>
         <ChromeDoPedido />
       </Suspense>
-      <main id="conteudo" className="flex-1">
-        {children}
-      </main>
+      {/*
+       * O `<main id="conteudo">` é de cada página do grupo, não da moldura: o
+       * salto «Ir para o conteúdo» vive no <body> do layout raiz e alcança
+       * todas as rotas, por isso o destino tem de existir na landing e na 404
+       * (que não passam por aqui) **e** em cada página com chrome. Cada uma
+       * desenha `<main id="conteudo" tabIndex={-1}>` com o seu próprio
+       * conteúdo e o seu padding (ver `app/page.tsx`).
+       */}
+      {children}
       <Suspense fallback={<Rodape cromo={chavesDoCromoEm("pt")} />}>
         <RodapeDoPedido />
       </Suspense>

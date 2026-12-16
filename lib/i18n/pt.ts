@@ -15,6 +15,29 @@
 export const pt = {
   "site.nome": "Editora LUS",
   "site.rodape": "Editora LUS · Plataforma de pedidos",
+  /*
+   * A porta de entrada (E01-REQ-55): o que a página mostra é o texto desta
+   * tabela (EXPERIENCE §"As três línguas da landing"). O preço não mora aqui:
+   * vem do catálogo e é formatado por `reais()` (AD-19).
+   */
+  "landing.rotulo": "Editora LUS · pedido de livro",
+  "landing.titulo": "Sua história já esperou demais.",
+  "landing.titulo.destaque": "já esperou demais.",
+  "landing.frase":
+    "A editora publica o seu livro: criação completa, capa e publicação, com Pix e sem sair da plataforma.",
+  "landing.prazo":
+    "Blueprint em até {blueprint}h depois das {respostas} respostas. Livro em até {livro}h depois da aprovação.",
+  "landing.total.rotulo": "Total parcial",
+  "landing.total.nota": "Criação do livro · serviços à parte",
+  "landing.cta": "Começar o meu pedido →",
+  "landing.entrar": "Já tenho conta",
+  "erro.rotulo": "Editora LUS · erro.",
+  "erro.titulo": "Esta página não existe.",
+  "erro.frase":
+    "O link pode ter mudado de lugar ou já ter sido fechado. Seu pedido começa na entrada, com o mesmo e-mail de sempre.",
+  "erro.voltar": "Começar o meu pedido →",
+  "erro.tentar": "Tentar outra vez",
+  "comum.pular": "Ir para o conteúdo",
   "chrome.espaco": "Espaço do autor",
   "chrome.tema": "Tema escuro",
   "chrome.tema.claro": "Tema claro",

@@ -4,6 +4,24 @@ import type { Textos } from "./pt";
 export const es: Textos = {
   "site.nome": "Editora LUS",
   "site.rodape": "Editora LUS · Plataforma de pedidos",
+  "landing.rotulo": "Editora LUS · pedido de libro",
+  "landing.titulo": "Tu historia ya esperó demasiado.",
+  "landing.titulo.destaque": "ya esperó demasiado.",
+  "landing.frase":
+    "La editorial publica tu libro: creación completa, portada y publicación, con Pix y sin salir de la plataforma.",
+  "landing.prazo":
+    "Blueprint en hasta {blueprint}h después de las {respostas} respuestas. Libro en hasta {livro}h después de la aprobación.",
+  "landing.total.rotulo": "Total parcial",
+  "landing.total.nota": "Creación del libro · servicios aparte",
+  "landing.cta": "Empezar mi pedido →",
+  "landing.entrar": "Ya tengo cuenta",
+  "erro.rotulo": "Editora LUS · error",
+  "erro.titulo": "Esta página no existe.",
+  "erro.frase":
+    "Puede que el enlace haya cambiado de lugar o ya se haya cerrado. Tu pedido empieza en la entrada, con el mismo correo de siempre.",
+  "erro.voltar": "Empezar mi pedido →",
+  "erro.tentar": "Intentarlo otra vez",
+  "comum.pular": "Ir al contenido",
   "chrome.espaco": "Espacio del autor",
   "chrome.tema": "Tema oscuro",
   "chrome.tema.claro": "Tema claro",

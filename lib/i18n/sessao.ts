@@ -1,7 +1,7 @@
 import "server-only";
 
 import { perfilAtual } from "../auth/sessao";
-import { COOKIE_DO_IDIOMA, idiomaDoPedido, isLocale, type Locale } from "./index";
+import { COOKIE_DO_IDIOMA, DEFAULT_LOCALE, idiomaDoPedido, isLocale, type Locale } from "./index";
 
 /**
  * A língua desta visita (CAP-8): o perfil quando há sessão, senão o cookie
@@ -15,6 +15,23 @@ export async function idiomaAtual(): Promise<Locale> {
   const perfil = await perfilAtual();
   if (perfil && isLocale(perfil.idioma)) return perfil.idioma;
   return idiomaDoPedido();
+}
+
+/**
+ * `idiomaAtual()` para a casca e as páginas públicas, onde a base em baixo não
+ * pode apagar a página: sem perfil, a visita fala a língua do cookie, e o
+ * português é a última reserva. É a mesma regra do chrome — só que a falha de
+ * `perfilAtual()` deixa de ser uma excepção (a landing e a 404 continuam a
+ * desenhar-se, na língua que o cookie souber).
+ */
+export async function idiomaSeguro(): Promise<Locale> {
+  try {
+    const perfil = await perfilAtual();
+    if (perfil && isLocale(perfil.idioma)) return perfil.idioma;
+  } catch {
+    // A base não respondeu: a língua de quem não tem sessão é a do cookie.
+  }
+  return idiomaDoPedido().catch(() => DEFAULT_LOCALE);
 }
 
 export { COOKIE_DO_IDIOMA };

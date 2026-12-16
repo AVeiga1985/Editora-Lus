@@ -58,7 +58,12 @@ function ColunaDoPerfil({
   const t = (chave: string) => chaves.textos[chave] ?? chave;
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14" lang={chaves.locale}>
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14"
+      lang={chaves.locale}
+    >
       <section className="flex flex-col gap-3" aria-labelledby="perfil-titulo">
         <p className="m-label">{chaves.rotulo}</p>
         <h1
@@ -88,6 +93,6 @@ function ColunaDoPerfil({
       <hr className="my-8 border-0 border-t border-rule" />
 
       <p className="m-label">{chaves.rodape}</p>
-    </div>
+    </main>
   );
 }

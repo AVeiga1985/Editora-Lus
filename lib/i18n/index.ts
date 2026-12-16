@@ -80,6 +80,46 @@ export async function idiomaDoPedido(): Promise<Locale> {
 }
 
 /**
+ * O `lang` do documento para uma língua do chrome (E01-REQ-57): `pt-BR` para
+ * o português, o próprio código nas outras duas. A regra mora aqui, num só
+ * lugar, para o `<html>` e o texto da tela nunca discordarem.
+ */
+export function idiomaDoDocumento(locale: string | null | undefined): string {
+  return isLocale(locale) && locale !== DEFAULT_LOCALE ? locale : "pt-BR";
+}
+
+/**
+ * A porta de entrada (`/`, E01-REQ-55): as seis peças da landing mais o salto
+ * para o conteúdo. O preço não está na lista porque não está no catálogo: vem
+ * do catálogo de serviços (AD-19) e chega formatado por `reais()`.
+ */
+export const CHAVES_DA_LANDING = [
+  "landing.rotulo",
+  "landing.titulo",
+  "landing.titulo.destaque",
+  "landing.frase",
+  "landing.prazo",
+  "landing.total.rotulo",
+  "landing.total.nota",
+  "landing.cta",
+  "landing.entrar",
+  "comum.pular",
+] as const satisfies readonly ChaveI18n[];
+
+/**
+ * As páginas de erro e a 404 (E01-REQ-58): o mesmo vocabulário nas três
+ * línguas, com uma única saída — a entrada.
+ */
+export const CHAVES_DO_ERRO = [
+  "erro.rotulo",
+  "erro.titulo",
+  "erro.frase",
+  "erro.voltar",
+  "erro.tentar",
+  "comum.pular",
+] as const satisfies readonly ChaveI18n[];
+
+/**
  * As chaves do formulário da entrada e da linha `conta-ok`. Uma lista
  * explícita: o catálogo inteiro não atravessa a fronteira servidor →
  * browser (React recusa funções e objetos grandes), e a lista é o contrato.
@@ -455,6 +495,7 @@ export function chavesDoCromoEm(locale: Locale): ChavesDoCromo {
   const t = getTextos(locale);
   return {
     locale,
+    id: idiomaDoDocumento(locale),
     titulo: t("entrar.titulo"),
     rotulo: t("entrar.rotulo"),
     apoio: t("entrar.apoio"),
@@ -473,14 +514,45 @@ export function chavesDoCromoEm(locale: Locale): ChavesDoCromo {
 export type ChavesDoChrome = Omit<ChavesDoCromo, "formulario">;
 
 export function chavesDoChrome(cromo: ChavesDoCromo): ChavesDoChrome {
-  const { locale, titulo, rotulo, apoio, rodape, espaco, perfil, tema, sair, idioma, seguir } =
+  const { locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, tema, sair, idioma, seguir } =
     cromo;
-  return { locale, titulo, rotulo, apoio, rodape, espaco, perfil, tema, sair, idioma, seguir };
+  return { locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, tema, sair, idioma, seguir };
+}
+
+/** O chrome (com e sem sessão) mais o recorte de uma tela: a mochila de cada página. */
+export type ChavesDaMoldura = {
+  cromo: ChavesDoCromo;
+  textos: ChavesDaTela;
+};
+
+/** O chrome com sessão lida e o recorte de uma tela, na língua da visita. */
+export async function chavesDaMoldura<const T extends readonly ChaveI18n[]>(
+  chaves: T,
+): Promise<ChavesDaMoldura> {
+  const cromo = await chavesDoCromo();
+  return { cromo, textos: chavesDaTela(cromo.locale, chaves) };
+}
+
+/**
+ * A landing (E01-REQ-55): o chrome e os textos de `CHAVES_DA_LANDING` na
+ * língua da visita.
+ *
+ * **O preço não se lê aqui.** Isso é `lerPrecoDaLanding()` em
+ * `lib/preco/landing.ts`, que é `server-only`, e a página junta as duas
+ * metades. Este módulo chega a componentes de cliente (a composição lê `reais`,
+ * o `app/error.tsx` lê os textos), e por isso não pode alcançar o Supabase de
+ * servidor por nenhum caminho — nem por import estático, nem por
+ * `await import()` (o grafo do cliente resolve os dois; provado em 2026-12-16).
+ */
+export async function chavesDaLanding(): Promise<ChavesDaMoldura> {
+  return chavesDaMoldura(CHAVES_DA_LANDING);
 }
 
 export type ChavesDoCromo = {
   /** A língua que estes textos têm. */
   locale: Locale;
+  /** O `lang` que o documento declara para esta língua (`pt-BR`, `en`, `es`). */
+  id: string;
   titulo: string;
   rotulo: string;
   apoio: string;
@@ -549,11 +621,22 @@ export function horaDaEditora(instante: Date | string): string {
   return `${valor("hour")}:${valor("minute")}`;
 }
 
-/** Centavos para `R$ 341,90` (sempre com vírgula e dois dígitos). */
-export function reais(centavos: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 2,
-  }).format(centavos / 100);
+/**
+ * Centavos para reais (`R$ 341,90` no português, `R$ 341.90` nas outras
+ * línguas, que usam o ponto como separador decimal — EXPERIENCE §`landing`).
+ *
+ * O símbolo e o espaço são os da casa em todas as línguas — é a moeda do Pix,
+ * não uma conversão, e o `Intl` do inglês escreveria `R$341.90`, sem espaço. O
+ * espanhol do `Intl` volta ao formato do português, daí a decisão dos dois
+ * separadores sem depender dele. Sempre dois dígitos, nunca centavos
+ * escondidos, e o milhar separado como antes (`R$ 1.234,56`, não `R$ 1234,56`):
+ * os totais do pedido são lidos por `Intl` no português e essa parte não muda.
+ */
+export function reais(centavos: number, locale: Locale = DEFAULT_LOCALE): string {
+  const [inteiros, decimais] = (centavos / 100).toFixed(2).split(".");
+  const milhar = inteiros.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  // O espaço é o comum, não o não-separável do `Intl`: as frases dos catálogos
+  // encostam a `{total}` a uma palavra, e um espaço que não parte mudava a
+  // quebra de linha das composições que já existem.
+  return locale === DEFAULT_LOCALE ? `R$ ${milhar},${decimais}` : `R$ ${milhar}.${decimais}`;
 }

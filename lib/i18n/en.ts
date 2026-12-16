@@ -4,6 +4,24 @@ import type { Textos } from "./pt";
 export const en: Textos = {
   "site.nome": "Editora LUS",
   "site.rodape": "Editora LUS · Orders platform",
+  "landing.rotulo": "Editora LUS · book order",
+  "landing.titulo": "Your story has waited long enough.",
+  "landing.titulo.destaque": "waited long enough.",
+  "landing.frase":
+    "The publisher brings out your book: full creation, cover and publishing, paid by Pix inside the platform.",
+  "landing.prazo":
+    "Blueprint within {blueprint}h after the {respostas} answers. Book within {livro}h after approval.",
+  "landing.total.rotulo": "Partial total",
+  "landing.total.nota": "Book creation · services separate",
+  "landing.cta": "Start my order →",
+  "landing.entrar": "I already have an account",
+  "erro.rotulo": "Editora LUS · error.",
+  "erro.titulo": "This page doesn't exist.",
+  "erro.frase":
+    "The link may have moved or already closed. Your order starts at the entrance, with the same e-mail as always.",
+  "erro.voltar": "Start my order →",
+  "erro.tentar": "Try again",
+  "comum.pular": "Skip to content",
   "chrome.espaco": "Author's space",
   "chrome.tema": "Dark theme",
   "chrome.tema.claro": "Light theme",

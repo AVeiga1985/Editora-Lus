@@ -145,7 +145,13 @@ function ReservaDaConsulta() {
   const cromo = chavesDoCromoEm("pt");
   const textos = chavesDaTela(cromo.locale, CHAVES_DA_CONSULTA);
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14" lang={cromo.locale} aria-busy="true">
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14"
+      lang={cromo.locale}
+      aria-busy="true"
+    >
       <p className="m-label">{textos["consulta.rotulo"]}</p>
       <h1 className="mt-3 font-voice text-[clamp(30px,5vw,44px)] leading-[1.04] font-medium tracking-[-0.03em]">
         {textos["consulta.titulo"]}
@@ -153,6 +159,6 @@ function ReservaDaConsulta() {
       <p className="mt-3 text-ink-2">{textos["consulta.apoio"]}</p>
       <hr className="my-8 border-0 border-t border-rule" />
       <p className="m-label">{cromo.rodape}</p>
-    </div>
+    </main>
   );
 }

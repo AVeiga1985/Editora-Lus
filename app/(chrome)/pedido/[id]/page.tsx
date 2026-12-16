@@ -86,7 +86,12 @@ function ColunaDoPedido({
   if (!ficha) return <ReservaDoPedido chaves={chaves} />;
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14" lang={chaves.locale}>
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14"
+      lang={chaves.locale}
+    >
       <p className="m-label">{chaves.rotulo}</p>
 
       <section className="mt-3 flex flex-col gap-3" aria-labelledby="pedido-titulo">
@@ -120,7 +125,7 @@ function ColunaDoPedido({
       <hr className="my-8 border-0 border-t border-rule" />
 
       <p className="m-label">{chaves.rodape}</p>
-    </div>
+    </main>
   );
 }
 
@@ -130,7 +135,12 @@ function ColunaDoPedido({
  */
 function ReservaDoPedido({ chaves }: { chaves: ReturnType<typeof chavesDoEcra> }) {
   return (
-    <div className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14" lang={chaves.locale}>
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-[720px] px-5 py-10 sm:py-14"
+      lang={chaves.locale}
+    >
       <p className="m-label">{chaves.rotulo}</p>
       <section className="mt-3 flex flex-col gap-3" aria-busy="true">
         <p className="font-voice text-[clamp(30px,5vw,44px)] leading-[1.04] font-medium tracking-[-0.03em]">
@@ -140,6 +150,6 @@ function ReservaDoPedido({ chaves }: { chaves: ReturnType<typeof chavesDoEcra> }
       </section>
       <hr className="my-8 border-0 border-t border-rule" />
       <p className="m-label">{chaves.rodape}</p>
-    </div>
+    </main>
   );
 }
