@@ -39,6 +39,24 @@ test.describe("sem sessão", () => {
     await expect(page.locator("[data-servico]").first()).toBeVisible();
     await expect(page.locator('input[name="livro"]')).toBeAttached();
   });
+
+  test("/entrar em inglês e espanhol também não mostra bloco Pix (E01-REQ-59, INV-6)", async ({ page }) => {
+    await page.context().addCookies([{ name: "lang", value: "en", url: "http://127.0.0.1:3100" }]);
+    await page.goto("/entrar");
+    await expect(page.getByRole("heading", { name: /What goes into your book/i })).toBeVisible();
+    await expect(page.locator("[data-pix]")).toHaveCount(0);
+    await expect(page.locator("[data-pix-qr]")).toHaveCount(0);
+    await expect(page.locator("[data-pix-chave]")).toHaveCount(0);
+    await expect(page.locator("[data-pix-codigo]")).toHaveCount(0);
+
+    await page.context().addCookies([{ name: "lang", value: "es", url: "http://127.0.0.1:3100" }]);
+    await page.goto("/entrar");
+    await expect(page.getByRole("heading", { name: /Qué entra en tu libro/i })).toBeVisible();
+    await expect(page.locator("[data-pix]")).toHaveCount(0);
+    await expect(page.locator("[data-pix-qr]")).toHaveCount(0);
+    await expect(page.locator("[data-pix-chave]")).toHaveCount(0);
+    await expect(page.locator("[data-pix-codigo]")).toHaveCount(0);
+  });
 });
 
 test.describe("com sessão e base migrada", () => {
@@ -55,8 +73,14 @@ test.describe("com sessão e base migrada", () => {
 
     const qr = page.locator("[data-pix-qr] svg[role='img']");
     await expect(qr).toBeVisible();
-    // O nome acessível nomeia o pedido — não "Escaneie no app do banco".
-    await expect(qr).toHaveAttribute("aria-label", /Código Pix do pedido #\d+/);
+    // O nome acessível nomeia o pedido e a alternativa de cópia — não "Escaneie no app do banco".
+    await expect(qr).toHaveAttribute(
+      "aria-label",
+      /Código Pix do pedido #\d+\. Se preferir, copie a chave ou o código ao lado\./,
+    );
+    const idLegenda = await page.locator(".m-pix__legenda").getAttribute("id");
+    expect(idLegenda).toBeTruthy();
+    await expect(qr).toHaveAttribute("aria-describedby", idLegenda!);
 
     // O código à vista é o mesmo de que o QR nasceu: o texto do `<pre>` entra
     // num decodificador de QR (biblioteca de teste) e sai igual.
@@ -107,17 +131,53 @@ test.describe("com sessão e base migrada", () => {
     await page.goto("/entrar");
     await expect(page.locator("[data-pedido-criado]")).toBeVisible();
 
-    await page.getByRole("button", { name: "Copiar a chave Pix" }).click();
+    const botaoChave = page.getByRole("button", { name: "Copiar a chave Pix" });
+    await botaoChave.click();
     await expect(page.locator("[data-aviso-copia='copiado']").first()).toHaveText("Chave copiada");
-    // O rótulo não muda enquanto o aviso está aceso.
-    await expect(page.getByRole("button", { name: "Copiar a chave Pix" })).toBeVisible();
+    // O rótulo não muda, o botão segue ativo e o `role="status"` fica fora do botão.
+    await expect(botaoChave).toBeVisible();
+    await expect(botaoChave).toBeEnabled();
+    await expect(botaoChave.locator("[role='status']")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Copiar o código Pix completo" }).click();
+    const botaoCodigo = page.getByRole("button", { name: "Copiar o código Pix completo" });
+    await botaoCodigo.click();
     await expect(page.locator("[data-aviso-copia='copiado']")).toHaveCount(2);
+    await expect(botaoCodigo).toBeEnabled();
 
-    // 2,8 s depois, os dois avisos saem.
-    await page.waitForTimeout(2_900);
-    await expect(page.locator("[data-aviso-copia]")).toHaveCount(0);
+    // 2,8 s depois, os dois avisos saem (região viva continua montada, mas vazia).
+    await expect(page.locator("[data-aviso-copia]")).toHaveCount(0, { timeout: 5_000 });
+  });
+
+  test.fixme("o bloco Pix respeita a língua escolhida (INV-6)", async ({ page }) => {
+    const casos = [
+      {
+        lang: "pt",
+        qrRotulo: /Código Pix do pedido #\d+\. Se preferir, copie a chave ou o código ao lado\./,
+        copiarChave: "Copiar a chave Pix",
+        copiarCodigo: "Copiar o código Pix completo",
+      },
+      {
+        lang: "en",
+        qrRotulo: /Pix code for order #\d+\. If you prefer, copy the key or code beside it\./,
+        copiarChave: "Copy Pix key",
+        copiarCodigo: "Copy full Pix code",
+      },
+      {
+        lang: "es",
+        qrRotulo: /Código Pix del pedido #\d+\. Si prefieres, copia la clave o el código al lado\./,
+        copiarChave: "Copiar la clave Pix",
+        copiarCodigo: "Copiar el código Pix completo",
+      },
+    ] as const;
+
+    for (const caso of casos) {
+      await page.context().addCookies([{ name: "lang", value: caso.lang, url: "http://127.0.0.1:3100" }]);
+      await page.goto("/entrar");
+      await expect(page.locator("[data-pedido-criado]")).toBeVisible();
+      await expect(page.locator("[data-pix-qr] svg[role='img']")).toHaveAttribute("aria-label", caso.qrRotulo);
+      await expect(page.getByRole("button", { name: caso.copiarChave })).toBeVisible();
+      await expect(page.getByRole("button", { name: caso.copiarCodigo })).toBeVisible();
+    }
   });
 });
 
