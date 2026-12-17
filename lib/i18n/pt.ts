@@ -371,6 +371,14 @@ export const pt = {
   "pedido.cancelar.confirmar":
     "Cancelar o pedido? Ele deixa de aguardar o pagamento e não se retoma.",
 
+  "pedido.confirmar.titulo": "Confirmar o aviso de pagamento?",
+  "pedido.confirmar.numero": "Pedido",
+  "pedido.confirmar.valor": "Valor",
+  "pedido.confirmar.comprovante": "Comprovante",
+  "pedido.confirmar.comprovante.sem": "Sem comprovante",
+  "pedido.confirmar.comprovante.enviado": "Comprovante enviado.",
+  "pedido.confirmar.enviar": "Enviar o aviso",
+
   "pedido.divergente.titulo": "O total gravado é outro",
   "pedido.divergente.nota": "O total ficou em R$ {novo} e não em R$ {visto}.",
   "pedido.divergente.seguir": "Seguir com este total",
@@ -404,6 +412,7 @@ export const pt = {
   "comum.erro.sessao": "Sua sessão terminou. Entre outra vez.",
   "comum.voltar": "Voltar",
   "comum.fechar": "Fechar",
+  "comum.cancelar": "Cancelar",
   "comum.mostrarSenha": "Mostrar senha",
   "comum.esconderSenha": "Ocultar senha",
   "comum.semConexao": "Sem conexão. Seus dados continuam aqui.",

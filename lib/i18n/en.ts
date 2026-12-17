@@ -351,6 +351,14 @@ export const en: Textos = {
   "pedido.cancelar.confirmar":
     "Cancel the order? It stops waiting for payment and can't be resumed.",
 
+  "pedido.confirmar.titulo": "Confirm the payment notice?",
+  "pedido.confirmar.numero": "Order",
+  "pedido.confirmar.valor": "Amount",
+  "pedido.confirmar.comprovante": "Receipt",
+  "pedido.confirmar.comprovante.sem": "No receipt",
+  "pedido.confirmar.comprovante.enviado": "Receipt sent.",
+  "pedido.confirmar.enviar": "Send the notice",
+
   "pedido.divergente.titulo": "The recorded total is different",
   "pedido.divergente.nota": "The total came to R$ {novo} instead of R$ {visto}.",
   "pedido.divergente.seguir": "Continue with this total",
@@ -384,6 +392,7 @@ export const en: Textos = {
   "comum.erro.sessao": "Your session ended. Sign in again.",
   "comum.voltar": "Back",
   "comum.fechar": "Close",
+  "comum.cancelar": "Cancel",
   "comum.mostrarSenha": "Show password",
   "comum.esconderSenha": "Hide password",
   "comum.semConexao": "No connection. Your details stay here.",

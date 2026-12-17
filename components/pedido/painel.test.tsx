@@ -7,36 +7,47 @@ beforeAll(() => {
     this.setAttribute("open", "");
   };
   HTMLDialogElement.prototype.close ??= function () {
+    if (!this.hasAttribute("open")) return;
     this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
   };
 });
 
 import type { FichaDoPedido } from "@/lib/dominio/pedido";
-import { textos } from "@/lib/i18n";
+import { textos, type Locale } from "@/lib/i18n";
 
 /**
- * O painel do pedido (E01-REQ-20, REQ-21, REQ-22, REQ-51, REQ-52).
+ * O painel do pedido (E01-REQ-20..22, REQ-51..53, REQ-62..65).
  *
  * O que este teste cobra:
- *   · o Pix some depois do aviso e o painel passa a `em_analise`;
- *   · avisar não espera pelo anexo, e uma falha de envio **não** desfaz o aviso
- *     (decisão 3) — a linha de estado diz que o comprovante não seguiu;
+ *   · o clique em «Já fiz o pagamento» **só abre a confirmação** — zero
+ *     chamadas, e o diálogo repete número, valor gravado e comprovante;
+ *   · o foco inicial é «Cancelar»; Esc e «Cancelar» fecham e devolvem o foco
+ *     ao gatilho; confirmar chama `avisar` uma vez, anuncia no toast e, se o
+ *     gatilho desmontou na transição para `em_analise`, o foco vai ao bloco
+ *     de estado do painel;
+ *   · a recusa é `role="alert"` com foco, botão ativo e pedido `pendente`;
+ *   · escolher ficheiro só arma: nada na rede até «Enviar o aviso», e o
+ *     upload corre depois do aviso (AD-22) — falhar mantém `em_analise`,
+ *     fecha o toast ativo e oferece o reenvio direto;
+ *   · o diálogo de cancelar usa o mesmo `.m-dialog`;
  *   · cancelar só existe enquanto não há pagamento confirmado (AD-20), e é a
- *     regra de `lib/dominio/pedido.ts` que decide, não uma cópia da tela;
+ *     regra de `lib/dominio/pedido.ts` que decide;
  *   · um comprovante recusado à saída (MIME/tamanho) nunca chega a pedir URL
  *     assinada (REQ-53);
  *   · a ficha que a página traz depois de uma recarga manda no painel (19), a
- *     âncora `#cancelar` leva o foco ao botão (6), a recusa "pagamento já
- *     confirmado" diz a razão própria (12) e o comprovante a subir desativa o
- *     avisar (11).
+ *     âncora `#cancelar` leva o foco ao botão (6) e a recusa "pagamento já
+ *     confirmado" diz a razão própria (12).
  */
 
 const ambiente = vi.hoisted(() => ({
+  caminho: "/pedido/99999999-9999-4999-8999-999999999999",
   navegou: [] as string[],
   refrescou: 0,
 }));
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => ambiente.caminho,
   useRouter: () => ({
     refresh: () => {
       ambiente.refrescou += 1;
@@ -52,6 +63,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   ambiente.refrescou = 0;
   ambiente.navegou = [];
+  ambiente.caminho = "/pedido/99999999-9999-4999-8999-999999999999";
 });
 
 const { default: PainelDoPedido } = await import("@/components/pedido/painel");
@@ -83,7 +95,9 @@ function montar(
     registar?: () => Promise<{ ok: true; chave: string } | { ok: false; codigo: string; chave: string }>;
     enviar?: () => Promise<boolean>;
   } = {},
+  locale: Locale = "pt",
 ) {
+  const T = textos(locale) as Record<string, string>;
   // Contadores próprios: uma ação passada por override também tem de poder ser
   // contada (um `vi.fn` só conta quando é o próprio a responder).
   const contagem = { avisar: 0, cancelar: 0, preparar: 0, registar: 0, enviar: 0 };
@@ -125,7 +139,8 @@ function montar(
   render(
     <PainelDoPedido
       ficha={overrides.ficha ?? ficha()}
-      textos={TEXTO}
+      textos={T}
+      locale={locale}
       avisar={avisar as never}
       cancelar={cancelar as never}
       preparar={preparar as never}
@@ -148,6 +163,18 @@ const escolher = (ficheiro: File) => {
   fireEvent.change(entrada, { target: { files: [ficheiro] } });
 };
 
+const abrirConfirmacao = (t: Record<string, string> = TEXTO) => {
+  fireEvent.click(screen.getByRole("button", { name: t["pedido.aviso"] }));
+  return document.querySelector<HTMLDialogElement>('dialog[aria-labelledby="confirmar-aviso-titulo"]');
+};
+
+const dialogoDeCancelamento = () =>
+  document.querySelector<HTMLDialogElement>('dialog[aria-labelledby="cancelar-dialogo-titulo"]');
+
+const escNo = (dialogo: HTMLDialogElement) => {
+  fireEvent(dialogo, new Event("cancel", { bubbles: false, cancelable: true }));
+};
+
 describe("PainelDoPedido", () => {
   it("num pendente mostra avisar, o comprovante e o cancelar (REQ-20..22)", () => {
     montar();
@@ -157,37 +184,211 @@ describe("PainelDoPedido", () => {
     expect(document.querySelector("[data-comprovante]")).toBeTruthy();
   });
 
-  it("avisar passa a `em_analise` e tira o avisar e o comprovante", async () => {
+  it("abrir a confirmação não faz pedido nenhum e repete número, valor e comprovante (E01-REQ-62)", () => {
     const { contagem } = montar();
-    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.aviso"] }));
+    const dialogo = abrirConfirmacao();
+
+    expect(dialogo?.hasAttribute("open")).toBe(true);
+    expect(dialogo?.classList.contains("m-dialog")).toBe(true);
+    expect(screen.getByText(TEXTO["pedido.confirmar.titulo"])).toBeTruthy();
+    // Nada inventado: `ficha.numero` e `ficha.valor_total_centavos`, por `reais()`.
+    expect(screen.getByText("#4")).toBeTruthy();
+    expect(screen.getByText("R$ 341,90")).toBeTruthy();
+    expect(screen.getByText(TEXTO["pedido.confirmar.comprovante.sem"])).toBeTruthy();
+    // Zero chamadas: abrir não fala com o servidor.
+    expect(contagem).toEqual({ avisar: 0, cancelar: 0, preparar: 0, registar: 0, enviar: 0 });
+  });
+
+  it("o foco inicial da confirmação é «Cancelar» (E01-REQ-62)", () => {
+    montar();
+    abrirConfirmacao();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: TEXTO["comum.cancelar"] }),
+    );
+  });
+
+  it("Esc fecha a confirmação e devolve o foco ao gatilho, sem aviso (E01-REQ-62)", () => {
+    const { contagem } = montar();
+    const dialogo = abrirConfirmacao();
+    escNo(dialogo as HTMLDialogElement);
+
+    expect(dialogo?.hasAttribute("open")).toBe(false);
+    expect(contagem.avisar).toBe(0);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: TEXTO["pedido.aviso"] }),
+    );
+  });
+
+  it("«Cancelar» fecha a confirmação e devolve o foco; nada é enviado (E01-REQ-62)", () => {
+    const { contagem } = montar();
+    const dialogo = abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["comum.cancelar"] }));
+
+    expect(dialogo?.hasAttribute("open")).toBe(false);
+    expect(contagem).toEqual({ avisar: 0, cancelar: 0, preparar: 0, registar: 0, enviar: 0 });
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: TEXTO["pedido.aviso"] }),
+    );
+  });
+
+  it("confirmar chama avisar uma vez, anuncia no toast e leva o foco ao fallback quando o gatilho desmonta (E01-REQ-62, REQ-64)", async () => {
+    const { contagem } = montar();
+    const confirmacao = abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
 
     await waitFor(() => expect(contagem.avisar).toBe(1));
-    await waitFor(() => expect(screen.getByText(TEXTO["pedido.estado.em_analise"])).toBeTruthy());
-    expect(screen.getByText(TEXTO["pedido.em_analise.titulo"])).toBeTruthy();
+    await waitFor(() => expect(confirmacao?.hasAttribute("open")).toBe(false));
+    // O anúncio vai à região viva do toast, não a um texto inerte.
+    await waitFor(() =>
+      expect(document.querySelector("[data-toast][data-aberto]")?.textContent).toContain(
+        TEXTO["pedido.aviso.registado"],
+      ),
+    );
+    // O pedido passa a `em_analise`: o gatilho sai do DOM, e o foco cai no
+    // bloco de estado do painel.
+    await waitFor(() =>
+      expect(screen.getByText(TEXTO["pedido.estado.em_analise"])).toBeTruthy(),
+    );
     expect(screen.queryByRole("button", { name: TEXTO["pedido.aviso"] })).toBeNull();
-    // O registado (chave do servidor) é o que se anuncia.
-    expect(screen.getByText(TEXTO["pedido.aviso.registado"])).toBeTruthy();
+    expect(document.activeElement).toBe(document.querySelector("[data-estado-fallback]"));
     // E a visita recarrega para trazer o estado novo do servidor.
     expect(ambiente.refrescou).toBe(1);
   });
 
-  it("aviso repetido também é sucesso: o aviso já estava lá", async () => {
-    montar({
-      avisar: async () => ({ ok: true, codigo: "pedido_aviso_repetido", chave: "pedido.aviso.jaRegistado" }),
-    });
-    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.aviso"] }));
-    await waitFor(() => expect(screen.getByText(TEXTO["pedido.aviso.jaRegistado"])).toBeTruthy());
+  it("em /entrar o refresh espera o toast fechar, para o anúncio não ser desmontado (E01-REQ-64)", async () => {
+    ambiente.caminho = "/entrar";
+    montar();
+    abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
+
+    await waitFor(() =>
+      expect(document.querySelector("[data-toast][data-aberto]")?.textContent).toContain(
+        TEXTO["pedido.aviso.registado"],
+      ),
+    );
+    // O refresh imediato desmontaria a secção `pendente` (e o toast) em /entrar.
+    expect(ambiente.refrescou).toBe(0);
+
+    fireEvent.click(document.querySelector("[data-toast] button") as HTMLButtonElement);
+    expect(ambiente.refrescou).toBe(1);
   });
 
-  it("um aviso recusado não passa o pedido a em_analise", async () => {
-    montar({ avisar: async () => ({ ok: false, codigo: "sistema", chave: "pedido.erro.sistema" }) });
-    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.aviso"] }));
-    await waitFor(() => expect(screen.getByText(TEXTO["pedido.erro.sistema"])).toBeTruthy());
+  it("enquanto o aviso corre, «Cancelar» fica desativado e Esc não fecha (E01-REQ-62)", async () => {
+    let resolver!: (r: {
+      ok: boolean;
+      codigo: string;
+      chave: string;
+      ficha?: FichaDoPedido | null;
+    }) => void;
+    const resposta = new Promise<{
+      ok: boolean;
+      codigo: string;
+      chave: string;
+      ficha?: FichaDoPedido | null;
+    }>((resolve) => {
+      resolver = resolve;
+    });
+    montar({ avisar: () => resposta });
+    const dialogo = abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
+
+    expect(screen.getByRole("button", { name: TEXTO["comum.cancelar"] })).toBeDisabled();
+    escNo(dialogo as HTMLDialogElement);
+    expect(dialogo?.hasAttribute("open")).toBe(true);
+
+    resolver({ ok: true, codigo: "pedido_aviso_registado", chave: "pedido.aviso.registado" });
+    await waitFor(() => expect(dialogo?.hasAttribute("open")).toBe(false));
+  });
+
+  it("um aviso recusado é alerta com foco, botão ativo e pedido pendente (E01-REQ-65)", async () => {
+    const { contagem } = montar({ avisar: async () => ({ ok: false, codigo: "sistema", chave: "pedido.erro.sistema" }) });
+    abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
+
+    await waitFor(() => expect(contagem.avisar).toBe(1));
+    const alerta = await waitFor(() => {
+      const el = document.querySelector("[data-erro-painel]");
+      expect(el?.getAttribute("role")).toBe("alert");
+      return el;
+    });
+    expect(document.activeElement).toBe(alerta);
     expect(screen.getByText(TEXTO["pedido.estado.pendente"])).toBeTruthy();
     expect(ambiente.refrescou).toBe(0);
+    // O controlo volta a ativo: o diálogo fechou e o botão está lá, habilitado.
+    const botao = screen.getByRole("button", { name: TEXTO["pedido.aviso"] }) as HTMLButtonElement;
+    expect(botao.disabled).toBe(false);
   });
 
-  it("escolher um comprovante avisa primeiro e envia depois (REQ-52)", async () => {
+  it("uma rede que cai no aviso é alerta com foco e o pedido continua pendente (E01-REQ-65)", async () => {
+    const { contagem } = montar({
+      avisar: async () => {
+        throw new Error("offline");
+      },
+    });
+    abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
+
+    await waitFor(() => expect(contagem.avisar).toBe(1));
+    const alerta = await waitFor(() => {
+      const el = document.querySelector("[data-erro-painel]");
+      expect(el?.textContent).toBe(TEXTO["comum.erro.rede"]);
+      return el;
+    });
+    expect(alerta?.getAttribute("role")).toBe("alert");
+    expect(document.activeElement).toBe(alerta);
+    expect(screen.getByText(TEXTO["pedido.estado.pendente"])).toBeTruthy();
+    expect(screen.getByRole("button", { name: TEXTO["pedido.aviso"] })).toBeEnabled();
+  });
+
+  it("em EN e ES, o diálogo e o toast falam a língua escolhida, sem chaves cruas (INV-6)", async () => {
+    for (const locale of ["en", "es"] as const) {
+      const t = textos(locale) as Record<string, string>;
+      montar({}, locale);
+      const dialogo = abrirConfirmacao(t);
+      expect(dialogo?.textContent).toContain(t["pedido.confirmar.titulo"]);
+      expect(dialogo?.textContent).toContain(t["pedido.confirmar.numero"]);
+      expect(dialogo?.textContent).toContain(t["pedido.confirmar.valor"]);
+      expect(dialogo?.textContent).toContain(t["pedido.confirmar.comprovante"]);
+      expect(dialogo?.textContent).toContain(t["comum.cancelar"]);
+      expect(dialogo?.textContent).not.toMatch(/pedido\.|comum\./);
+
+      fireEvent.click(screen.getByRole("button", { name: t["pedido.confirmar.enviar"] }));
+      await waitFor(() =>
+        expect(document.querySelector("[data-toast][data-aberto]")?.textContent).toContain(
+          t["pedido.aviso.registado"],
+        ),
+      );
+      expect(document.querySelector("[data-toast]")?.textContent).not.toMatch(/pedido\.|comum\./);
+      cleanup();
+    }
+  });
+
+  it("em EN e ES, o erro do aviso fala a língua escolhida (INV-6)", async () => {
+    for (const locale of ["en", "es"] as const) {
+      const t = textos(locale) as Record<string, string>;
+      montar(
+        {
+          avisar: async () => {
+            throw new Error("offline");
+          },
+        },
+        locale,
+      );
+      abrirConfirmacao(t);
+      fireEvent.click(screen.getByRole("button", { name: t["pedido.confirmar.enviar"] }));
+
+      const alerta = await waitFor(() => {
+        const el = document.querySelector("[data-erro-painel]");
+        expect(el?.textContent).toBe(t["comum.erro.rede"]);
+        return el;
+      });
+      expect(alerta?.getAttribute("role")).toBe("alert");
+      expect(document.activeElement).toBe(alerta);
+      cleanup();
+    }
+  });
+
+  it("escolher ficheiro não avisa nem envia; confirmar avisa e o upload corre depois (E01-REQ-62, AD-22)", async () => {
     const ordem: string[] = [];
     const { contagem } = montar({
       avisar: async () => {
@@ -209,31 +410,66 @@ describe("PainelDoPedido", () => {
     });
 
     escolher(comprovante("recibo.pdf", "application/pdf"));
-    await waitFor(() => expect(ordem).toEqual(["avisar", "preparar", "enviar", "registar"]));
-    expect(contagem).toEqual({ avisar: 1, cancelar: 0, preparar: 1, registar: 1, enviar: 1 });
-    // O campo fica montado depois do aviso: o resultado do envio tem de ver-se.
-    await waitFor(() => expect(document.querySelector('[data-comprovante="escolher"]')).toBeTruthy());
+    // Armar não fala com ninguém; o campo diz o nome.
+    expect(contagem).toEqual({ avisar: 0, cancelar: 0, preparar: 0, registar: 0, enviar: 0 });
     expect(document.querySelector("[data-estado-comprovante]")?.textContent).toBe(
-      TEXTO["pedido.comprovante.enviado"],
+      "Escolhido: recibo.pdf",
     );
-  });
 
-  it("um envio que falha não desfaz o aviso e pede o reenvio (decisão 3)", async () => {
-    const { contagem } = montar({ enviar: async () => false });
-    escolher(comprovante("recibo.pdf", "application/pdf"));
+    // E o diálogo repete a verdade (o campo também a mostra: dois nós).
+    abrirConfirmacao();
+    expect(screen.getAllByText("Escolhido: recibo.pdf").length).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
 
-    await waitFor(() => expect(contagem.avisar).toBe(1));
+    await waitFor(() => expect(ordem).toEqual(["avisar", "preparar", "enviar", "registar"]));
     await waitFor(() =>
-      expect(document.querySelector("[data-estado-comprovante]")?.textContent).toBe(
-        TEXTO["pedido.comprovante.falhou"],
+      expect(document.querySelector("[data-toast][data-aberto]")?.textContent).toContain(
+        TEXTO["pedido.comprovante.enviado"],
       ),
     );
-    // O aviso ficou registado: o pedido está em análise, e a linha do
-    // comprovante continua no ecrã para se reenviar.
+    // O campo continua a mostrar o resultado, mas quem o anuncia é o toast:
+    // uma segunda região viva repetiria a mesma frase (E01-REQ-64).
+    const estado = document.querySelector("[data-estado-comprovante]");
+    expect(estado?.getAttribute("role")).toBeNull();
+    expect(estado?.getAttribute("aria-live")).toBeNull();
+    expect(contagem.avisar).toBe(1);
+    expect(contagem.registar).toBe(1);
+  });
+
+  it("um envio que falha mantém `em_analise`, fecha o toast e oferece o reenvio direto (E01-REQ-65, REQ-51)", async () => {
+    let sobe = false;
+    const { contagem } = montar({ enviar: async () => sobe });
+    escolher(comprovante("recibo.pdf", "application/pdf"));
+    abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
+
+    // O aviso ficou: o pedido passa a `em_analise` mesmo com o upload falhado.
+    await waitFor(() =>
+      expect(document.querySelector("[data-estado-comprovante]")?.getAttribute("role")).toBe("alert"),
+    );
+    expect(document.querySelector("[data-estado-comprovante]")?.textContent).toBe(
+      TEXTO["pedido.comprovante.falhou"],
+    );
+    // O alerta do campo fecha qualquer toast ativo (sem dois anúncios).
+    expect(document.querySelector("[data-toast]")?.hasAttribute("data-aberto")).toBe(false);
+    // O foco está no alerta do campo.
+    expect(document.activeElement).toBe(document.querySelector("[data-estado-comprovante]"));
     expect(contagem.registar).toBe(0);
     expect(screen.getByText(TEXTO["pedido.estado.em_analise"])).toBeTruthy();
-    expect(document.querySelector('[data-comprovante="escolher"]')?.textContent).toBe(
-      TEXTO["pedido.comprovante.reenviar"],
+
+    // O reenvio chama a subida diretamente, sem repetir o aviso.
+    sobe = true;
+    fireEvent.click(document.querySelector('[data-comprovante="reenviar"]') as HTMLButtonElement);
+    await waitFor(() =>
+      expect(document.querySelector("[data-estado-comprovante]")?.textContent).toBe(
+        TEXTO["pedido.comprovante.enviado"],
+      ),
+    );
+    expect(contagem).toEqual({ avisar: 1, cancelar: 0, preparar: 2, registar: 1, enviar: 2 });
+    await waitFor(() =>
+      expect(document.querySelector("[data-toast][data-aberto]")?.textContent).toContain(
+        TEXTO["pedido.comprovante.enviado"],
+      ),
     );
   });
 
@@ -258,15 +494,22 @@ describe("PainelDoPedido", () => {
     expect(contagem.preparar).toBe(0);
   });
 
-  it("cancelar com confirmação e mostra o pedido cancelado", async () => {
-    vi.stubGlobal("confirm", () => true);
+  it("cancelar com confirmação e mostra o pedido cancelado (AD-20)", async () => {
     const { contagem } = montar();
     fireEvent.click(document.querySelector("#cancelar") as HTMLButtonElement);
+    const dialogo = dialogoDeCancelamento();
+    expect(dialogo?.classList.contains("m-dialog")).toBe(true);
+    expect(dialogo?.getAttribute("aria-modal")).toBe("true");
+    // O foco inicial é o botão seguro («Voltar»).
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: TEXTO["comum.voltar"] }));
+
     fireEvent.click(document.querySelector("[data-confirmar-cancelamento]") as HTMLButtonElement);
 
     await waitFor(() => expect(contagem.cancelar).toBe(1));
     await waitFor(() => expect(document.querySelector("[data-cancelado]")).toBeTruthy());
     expect(document.querySelector("#cancelar")).toBeNull();
+    // O gatilho desmontou: o foco vai ao bloco de estado, como no aviso.
+    expect(document.activeElement).toBe(document.querySelector("[data-estado-fallback]"));
   });
 
   it("sem confirmar, nada é cancelado", () => {
@@ -274,6 +517,7 @@ describe("PainelDoPedido", () => {
     fireEvent.click(document.querySelector("#cancelar") as HTMLButtonElement);
     fireEvent.click(screen.getByRole("button", { name: TEXTO["comum.voltar"] }));
     expect(contagem.cancelar).toBe(0);
+    expect(dialogoDeCancelamento()?.hasAttribute("open")).toBe(false);
   });
 
   it("um pedido com pagamento confirmado não tem cancelar nem aviso (AD-20)", () => {
@@ -343,56 +587,35 @@ describe("PainelDoPedido", () => {
     }
   });
 
-  it("um comprovante recusado porque o pagamento já foi confirmado diz a razão própria", async () => {
-    const { contagem } = montar({
-      preparar: async () => ({
-        ok: false,
-        codigo: "pedido_pagamento_confirmado",
-        chave: "pedido.comprovante.confirmado",
+  it("um aviso repetido também é sucesso: o aviso já estava lá", async () => {
+    montar({
+      avisar: async () => ({
+        ok: true,
+        codigo: "pedido_aviso_repetido",
+        chave: "pedido.aviso.jaRegistado",
       }),
     });
-    escolher(comprovante("recibo.pdf", "application/pdf"));
+    abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
+
     await waitFor(() =>
-      expect(document.querySelector("[data-estado-comprovante]")?.textContent).toBe(
-        TEXTO["pedido.comprovante.confirmado"],
+      expect(document.querySelector("[data-toast][data-aberto]")?.textContent).toContain(
+        TEXTO["pedido.aviso.jaRegistado"],
       ),
     );
-    expect(contagem.enviar).toBe(0);
-    expect(contagem.registar).toBe(0);
-  });
-
-  it("enquanto o comprovante sobe, o avisar não fica ativo em paralelo", async () => {
-    let soltar: () => void = () => {};
-    const porteiro = new Promise<void>((liberar) => {
-      soltar = liberar;
-    });
-    const { contagem } = montar({
-      // O aviso fica em curso enquanto `porteiro` não solta: o botão fica
-      // desabilitado durante o envio e volta a ativo quando termina em erro.
-      avisar: async () => {
-        await porteiro;
-        return { ok: false, codigo: "sistema", chave: "pedido.erro.sistema" };
-      },
-    });
-
-    escolher(comprovante("recibo.pdf", "application/pdf"));
-    const aMeio = screen.getByRole("button", { name: TEXTO["pedido.aviso.enviando"] });
-    expect((aMeio as HTMLButtonElement).disabled).toBe(true);
-
-    soltar();
-    await waitFor(() => expect(contagem.avisar).toBe(1));
-    const parado = screen.getByRole("button", { name: TEXTO["pedido.aviso"] });
-    expect((parado as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText(TEXTO["pedido.estado.em_analise"])).toBeTruthy();
   });
 
   it("recusa o cancelamento quando o pagamento já foi confirmado (REQ-22)", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     montar({
       cancelar: async () => ({
         ok: false,
         codigo: "pedido_pagamento_confirmado",
         chave: "pedido.cancelar.recusado",
-        ficha: ficha({ estado: "em_producao", pagamento_confirmado_em: "2026-12-17T10:00:00Z" }),
+        ficha: ficha({
+          estado: "em_producao",
+          pagamento_confirmado_em: "2026-12-17T10:00:00Z",
+        }),
       }),
     });
 
@@ -403,5 +626,26 @@ describe("PainelDoPedido", () => {
       expect(screen.getByText(TEXTO["pedido.cancelar.recusado"])).toBeInTheDocument(),
     );
     expect(document.querySelector("#cancelar")).toBeNull();
+  });
+
+  it("um comprovante recusado porque o pagamento já foi confirmado diz a razão própria", async () => {
+    const { contagem } = montar({
+      preparar: async () => ({
+        ok: false,
+        codigo: "pedido_pagamento_confirmado",
+        chave: "pedido.comprovante.confirmado",
+      }),
+    });
+    escolher(comprovante("recibo.pdf", "application/pdf"));
+    abrirConfirmacao();
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.confirmar.enviar"] }));
+
+    await waitFor(() =>
+      expect(document.querySelector("[data-estado-comprovante]")?.textContent).toBe(
+        TEXTO["pedido.comprovante.confirmado"],
+      ),
+    );
+    expect(contagem.enviar).toBe(0);
+    expect(contagem.registar).toBe(0);
   });
 });

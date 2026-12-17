@@ -133,7 +133,7 @@ function ColunaDoPedido({
       />
 
       <div className="mt-6">
-        <PainelDoPedidoLoader ficha={ficha} textos={chaves.textos} credenciais={credenciais} />
+        <PainelDoPedidoLoader ficha={ficha} textos={chaves.textos} locale={chaves.locale} credenciais={credenciais} />
       </div>
 
       <hr className="my-8 border-0 border-t border-rule" />
