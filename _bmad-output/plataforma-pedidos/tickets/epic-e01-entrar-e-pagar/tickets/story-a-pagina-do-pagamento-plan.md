@@ -3,7 +3,7 @@ title: 'A página do pagamento — confirmar o aviso, o diálogo do DESIGN, o to
 type: feature
 ticket: '6'
 created: '2026-12-17'
-status: ready-for-dev
+status: in-progress
 baseline_revision: '0a49407e6a0b910ee74b2aef5429198de8d2e44b'
 route: full
 route_source: auto
