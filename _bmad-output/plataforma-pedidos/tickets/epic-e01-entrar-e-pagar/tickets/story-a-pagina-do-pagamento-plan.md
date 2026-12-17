@@ -1,0 +1,129 @@
+---
+title: 'A página do pagamento — confirmar o aviso, o diálogo do DESIGN, o toast e os erros vivos'
+type: feature
+ticket: '6'
+created: '2026-12-17'
+status: draft
+baseline_revision: '0a49407e6a0b910ee74b2aef5429198de8d2e44b'
+route: full
+route_source: auto
+risk: medium
+review: ''
+review_source: ''
+lenses_ran: []
+review_loop_iteration: 0
+context:
+  - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md
+  - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md
+  - _bmad-output/plataforma-pedidos/tickets/epic-e01-entrar-e-pagar/ux-audit-no-frontend/ux-audit-no-frontend.md
+  - _bmad-output/plataforma-pedidos/arch-epic-e01-entrar-e-pagar/arch-epic-e01-entrar-e-pagar.md
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Traces:** E01-REQ-62, E01-REQ-63, E01-REQ-64, E01-REQ-65 · INV-6
+
+**Problem:** «Já fiz o pagamento» grava o aviso num clique, sem confirmação; o diálogo de cancelar usa classes ad hoc; o sucesso e a falha do aviso são texto inerte, sem região viva nem foco; e o comprovante dispara o aviso ao ser escolhido, antes de qualquer confirmação.
+
+**Approach:** Um `<dialog>` nativo do DESIGN abre com número, valor gravado e comprovante; anexar passa a guardar o ficheiro sem enviar nada, e só «Enviar o aviso» regista o aviso e deixa o comprovante subir. O sucesso vai para um toast `role="status"` de 6 s e a falha para um `role="alert"` com foco, no mesmo sistema dos dois diálogos.
+
+## Boundaries & Constraints
+
+**Always:**
+- INV-6 — todo o texto novo (diálogo, toast, erro) vem do catálogo `lib/i18n` nas três línguas; nenhuma string solta no componente.
+- E01-REQ-62 — abrir a confirmação não faz pedido nenhum; o aviso só sai de «Enviar o aviso»; Esc e «Cancelar» fecham e devolvem o foco ao gatilho; o foco inicial é «Cancelar».
+- E01-REQ-63 — a confirmação e o diálogo de cancelar usam a mesma componente `.m-dialog` (borda de tinta, sombra dura `6px 6px 0`, largura máx. 440 px, backdrop de tinta a 42 %); nenhuma classe Tailwind ad hoc no diálogo.
+- E01-REQ-64 — o aviso registado e o comprovante enviado usam a **mesma** região viva `role="status"`, visível 6 s; com movimento reduzido, aparece sem transição.
+- E01-REQ-65 — a falha do aviso e a do comprovante são `role="alert"`, recebem foco e não desfazem o que já ficou gravado; o controlo volta a ativo.
+- Manter — o aviso é gravado antes do upload e do webhook (AD-22); o anexo continua opcional (REQ-52) e a falha do upload nunca perde o aviso (REQ-51).
+
+**Never:**
+- Fora do âmbito — migrações, RPCs, RLS, `actions/*`, `lib/dominio/*` e o dispatcher do n8n. Esta história é só UI, i18n, CSS e testes.
+- Fora do âmbito — o feedback de `/perfil` e o alvo de 44 px dos botões quietos (R6); o toast fica pronto a servir o perfil, mas não se liga lá.
+- Não usar `window.confirm`, nem diálogo por cima de diálogo; não enviar o aviso ao escolher o ficheiro, ao abrir a confirmação ou ao fechá-la.
+- Não inventar número nem valor: usar `ficha.numero` e `ficha.valor_total_centavos`, com `pedido.ficha.numero` e `reais()`.
+
+## I/O & Edge-Case Matrix
+
+| ID | Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----|----------|--------------|---------------------------|----------------|
+| E01-REQ-62 | HAPPY_PATH | Pedido `pendente`; clique em «Já fiz o pagamento» | Abre o diálogo com `#0004`, `R$ 341,90` e «Sem comprovante»; zero chamadas a `avisar`, `preparar` ou `enviar` | Nenhum erro esperado |
+| E01-REQ-62 | HAPPY_PATH | Escolher `recibo.pdf` e depois «Já fiz o pagamento» | O campo diz «Escolhido: recibo.pdf»; o diálogo repete o nome; nada é enviado | Ficheiro inválido fica no campo como erro, sem rede |
+| E01-REQ-62 | EDGE_CASE | Diálogo aberto; Esc ou «Cancelar» | Fecha, não faz pedido, o foco volta ao botão «Já fiz o pagamento» | — |
+| E01-REQ-62 | HAPPY_PATH | «Enviar o aviso» com ou sem ficheiro armado | Fecha o diálogo, chama `avisar` uma vez e passa a `em_analise`; com ficheiro, o upload corre depois do aviso | Recusa do servidor → alerta com foco, pedido continua `pendente` |
+| E01-REQ-63 | HAPPY_PATH | Ler qualquer dos dois diálogos abertos | `dialog.m-dialog`, `aria-modal="true"`, `max-width` ≤ 440 px, `box-shadow` contém `6px 6px 0` | — |
+| E01-REQ-64 | HAPPY_PATH | Aviso registado ou comprovante enviado | Um `[data-toast] role="status"` mostra a chave do servidor e desaparece aos 6 s; o mesmo nó serve os dois | — |
+| E01-REQ-64 | EDGE_CASE | `prefers-reduced-motion: reduce` | O toast aparece sem transição | — |
+| E01-REQ-65 | ERROR_CASE | `avisar` recusa ou a rede cai | `role="alert"` com o texto, foco no alerta, botão «Já fiz o pagamento» outra vez ativo | O pedido não muda de estado |
+| E01-REQ-65 | ERROR_CASE | Upload do comprovante falha depois do aviso | Alerta no campo com foco; o pedido fica `em_analise` e o campo oferece reenviar | O aviso não é desfeito |
+| INV-6 | EDGE_CASE | Trocar para EN/ES antes de abrir | Título, rótulos, botões, toast e erros na língua escolhida | Nenhuma chave crua no ecrã |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `components/pedido/painel.tsx` — o centro: `confirmarAviso` L94-120 chama a ação; o botão L195-207 chama-a diretamente; o aviso inline L211-215 é `role="status"` para sucesso e erro; o diálogo de cancelar L239-266 usa classes Tailwind. Passa a abrir `ConfirmarAviso`, separar `erro` de `toast`, montar `Toast`, e a passar `avisoRegistado`/`onEscolhido` ao campo.
+- `components/pedido/campo-comprovante.tsx` — L91-183 escolhe o ficheiro e chama `onAvisar()` antes do upload; L185-200 decide o rótulo; L232-241 tem um só `role="status"` para todos os estados. Passa a: validar e **armar** o ficheiro em `escolhido`, não falar com o servidor; fazer o upload quando `avisoRegistado` virar verdadeiro; e trocar para `role="alert"` + foco em `falhou`/`recusado`.
+- `components/pedido/confirmar-aviso.tsx` — **novo**. Conteúdo do diálogo: `dl` com Pedido/Valor/Comprovante, «Cancelar» com `data-foco-inicial`, «Enviar o aviso».
+- `components/chrome/dialogo.tsx` — **novo**. `<dialog>` nativo com `showModal()`/`close()`, `aria-modal`, `.m-dialog`, foco inicial em `[data-foco-inicial]` e devolução ao `origem` (ref do gatilho, porque o Safari não foca botões ao clicar); `onCancel`/Esc e `onClose` sincronizam o estado do painel.
+- `components/chrome/toast.tsx` — **novo**. Nó persistente `role="status"` `aria-live="polite"`, 6 s, fecho por Esc e por botão; `data-aberto` para o CSS. Não usar `display:none` no repouso: a região tem de existir antes da mensagem.
+- `app/globals.css` — acrescentar `.m-dialog`/`::backdrop`/`.m-dialog__linhas|rotulo|valor|acoes` e `.m-toast`/`.m-toast__fechar`; o `@media (prefers-reduced-motion)` L1032 já zera transições. Não tocar em `.m-button--quiet` (R6).
+- `lib/i18n/pt.ts`, `en.ts`, `es.ts` — chaves `pedido.confirmar.*` e `comum.cancelar`, `comum.fechar`; `lib/i18n/index.ts` L358-436 acrescenta-as a `CHAVES_DO_PEDIDO`.
+- `components/pedido/painel.test.tsx` — o molde dos testes do painel: `montar()` conta ações, `HTMLDialogElement` já tem polyfill L5-12. Atualizar os testes que clicavam «Já fiz» e esperavam envio imediato.
+- `components/chrome/dialogo.test.tsx`, `components/chrome/toast.test.tsx` — **novos** testes de foco/6 s; o teste do diálogo lê também `app/globals.css` para provar a largura e a sombra do DESIGN.
+- `e2e/pagamento.spec.ts` — **novo**: guarda sem sessão; casos autenticados em `test.fixme` com o motivo, como `e2e/pix.spec.ts` L62-67, porque o projeto não tem fixture de sessão.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [ ] `lib/i18n/pt.ts`, `lib/i18n/en.ts`, `lib/i18n/es.ts` + `lib/i18n/index.ts` — acrescentar `pedido.confirmar.titulo`, `.numero`, `.valor`, `.comprovante`, `.comprovante.sem`, `.comprovante.enviado`, `.enviar` e `comum.cancelar`; `comum.fechar` já existe mas entra em `CHAVES_DO_PEDIDO` — sem elas o diálogo mostra chaves cruas e o INV-6 falha.
+- [ ] `components/chrome/dialogo.tsx` — componente nativa `<dialog>` com `showModal`, `aria-modal`, foco inicial e devolução ao gatilho; usada pelos dois diálogos — fecha E01-REQ-63 e a mecânica de foco da REQ-62.
+- [ ] `components/chrome/toast.tsx` — host persistente `role="status"`, temporizador de 6 s, fecho por Esc/botão — fecha E01-REQ-64 e evita o anúncio duplicado.
+- [ ] `components/pedido/confirmar-aviso.tsx` — linhas Pedido/Valor/Comprovante, «Cancelar» à esquerda com foco, «Enviar o aviso» à direita — o diálogo que a EXPERIENCE desenha.
+- [ ] `components/pedido/campo-comprovante.tsx` — `escolhido` como estado novo; `onEscolhido(nome)` para o painel; upload por efeito quando `avisoRegistado`; `role="alert"` + foco em erro; `aria-live` só nos estados que precisam — anexar deixa de avisar e o comprovante do diálogo passa a ser verdadeiro.
+- [ ] `components/pedido/painel.tsx` — `botaoAvisar` ref, `confirmarAberto`/`cancelarAberto`, `erro` e `toast` separados; o botão só abre o diálogo; «Enviar o aviso» chama `confirmarAviso`; `onEstadoMudou("enviado")` põe «Comprovante enviado.» no toast; passar `avisoRegistado` e `onEscolhido` ao campo — a orquestração do fluxo.
+- [ ] `app/globals.css` — `.m-dialog` com largura 440 px, borda de tinta, sombra `6px 6px 0`, `::backdrop` de tinta a 42 %; `.m-toast` fixo no pé, tinta/papel, mono 11 px, transição curta e sem transição no movimento reduzido — o sistema em vez de classes ad hoc.
+- [ ] `components/pedido/painel.test.tsx` — provar: abrir não chama `avisar`; o diálogo mostra número/valor/comprovante; Esc/Cancel devolve foco; confirmar chama uma vez e anuncia; recusa é alerta com foco e botão ativo; escolher ficheiro não avisa, confirmar avisa e envia; upload falhado mantém `em_analise`; diálogo de cancelar tem `m-dialog`.
+- [ ] `components/chrome/dialogo.test.tsx` e `components/chrome/toast.test.tsx` — foco inicial/devolução e temporizador de 6 s; o teste do diálogo afirma `max-width: 440px` e `box-shadow: 6px 6px 0` no CSS.
+- [ ] `e2e/pagamento.spec.ts` — `/pedido/<uuid>` sem sessão vai a `/entrar?destino=…`; os casos com sessão (rede vazia, foco, toast, erros) ficam `test.fixme` com o motivo, provados em jsdom.
+
+**Acceptance Criteria:**
+- E01-REQ-62: WHEN o cliente carrega em «Já fiz o pagamento», the system shall abrir a confirmação com número, valor gravado e comprovante sem enviar pedido nenhum.
+- E01-REQ-62: WHEN a confirmação abre, the system shall pôr o foco em «Cancelar».
+- E01-REQ-62: WHEN o cliente carrega em Esc ou em «Cancelar», the system shall fechar a confirmação e devolver o foco ao botão de origem.
+- E01-REQ-62: WHILE a confirmação está aberta, the system shall não enviar o aviso de pagamento.
+- E01-REQ-62: WHEN o cliente carrega em «Enviar o aviso», the system shall enviar o aviso uma vez e fechar a confirmação.
+- E01-REQ-63: WHEN qualquer dos diálogos abre, the system shall usar `.m-dialog` com `aria-modal="true"`, largura máxima de 440 px, sombra dura `6px 6px 0` e backdrop de tinta a 42 %.
+- E01-REQ-64: WHEN o aviso ou o comprovante é registado, the system shall anunciar a resposta numa única região `role="status"` que desaparece aos 6 s.
+- E01-REQ-64: WHILE o sistema pedir menos movimento, the system shall mostrar o toast sem transição.
+- E01-REQ-65: IF o aviso ou o comprovante falhar, THEN the system shall anunciar o erro em `role="alert"` e receber o foco nesse alerta.
+- E01-REQ-65: IF o aviso ou o comprovante falhar, THEN the system shall deixar o controlo outra vez ativo sem desfazer o que ficou gravado.
+- INV-6: WHEN a língua é EN ou ES, the system shall mostrar todo o diálogo, toast e erro nessa língua, sem chaves cruas.
+
+## Implementation Notes
+
+## Plan Change Log
+
+## Review Triage Log
+
+## Design Notes
+
+- **Anexar primeiro, confirmar depois.** A escolha do ficheiro deixa de chamar `onAvisar`: valida, guarda o `File` no campo e passa o nome ao painel. O aviso só sai do «Enviar o aviso» do diálogo; quando `avisou` vira verdadeiro, o campo vê `avisoRegistado` e corre o upload que já tinha. É o passo 9 do Fluxo 1 (`ux-epic-e01…md` L301: «Anexa o comprovante (opcional) e clica “Já fiz o pagamento”»), mantém o aviso antes do upload (AD-22) e torna a linha «Comprovante» do diálogo verdadeira. Cancelar deixa o ficheiro armado, sem rede; reabrir mostra-o outra vez.
+- **Um só toast, sempre montado.** O host vive no painel e nunca desmonta; a mensagem entra num nó `role="status"` que já existe. Se o nó nascesse com o texto, os leitores de ecrã podiam perder o anúncio (a lição do recibo da consulta). O CSS esconde-o por `transform`/`opacity`, não por `display:none`.
+- **O foco volta ao gatilho por referência, não por `document.activeElement`.** O Safari não foca botões ao clicar; o `Dialogo` recebe o `ref` do botão que o abriu e devolve-lhe o foco no `close`. O foco inicial é explícito (`data-foco-inicial`), não o primeiro elemento do DOM.
+- **Erro é alerta, não toast.** O toast é só para o que o servidor confirmou; a falha fica num `role="alert"` com `tabIndex={-1}` e foco, como o aviso de sistema de `components/entrada/formulario.tsx` L253-255. O erro do comprovante vive no campo, para o reenvio ficar ao lado.
+- **Sem dependências novas.** `<dialog>` nativo, `reais()` e `pedido.ficha.numero` já existem; `Dialogo` é partilhado pelos dois diálogos, mas não se cria uma abstração genérica de formulário.
+
+## Verification
+
+**Commands:**
+- `npm run check` — esperado: lint sem erros, `tsc --noEmit` limpo, vitest todo verde, incluindo `painel.test.tsx`, `dialogo.test.tsx` e `toast.test.tsx`.
+- `npm run e2e` — esperado: verde nos três viewports; os casos autenticados de `e2e/pagamento.spec.ts` ficam `fixme` e os restantes (guarda de sessão) correm.
+- `npm run lint` — esperado: verde; o `npm run check` já o inclui.
+
+**Manual checks (se não houver sessão no browser):**
+- Abrir `/pedido/<id>` de um pedido `pendente`: o clique em «Já fiz o pagamento» não cria pedido na aba Network; o diálogo mostra `#`, `R$` e «Sem comprovante»; Esc devolve o foco.
+- Anexar um PDF, confirmar, ver o toast «Aviso registado» 6 s e o campo passar a «Comprovante enviado.»; repetir com `prefers-reduced-motion: reduce` e confirmar que o toast não desliza.
+- Simular falha de rede no envio: o alerta recebe o foco, o botão volta a ativo e o pedido continua `pendente`; no comprovante, o pedido fica `em_analise`.
