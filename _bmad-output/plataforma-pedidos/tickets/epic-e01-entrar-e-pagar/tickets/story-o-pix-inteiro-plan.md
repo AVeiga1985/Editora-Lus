@@ -182,3 +182,25 @@ Lente corrida: `quick` (`lenses_ran: [quick]`, 2026-12-16), sobre o mesmo `5ea2d
 - `R9` (`low`, `blind-hunter`): `try/catch` repetido em 3 chamadores de `gerarQrDados` — rejeitado: duplicação menor sem impacto funcional; extrair wrapper adiciona indireção desnecessária.
 - `R22` (`false`, `intent-alignment`): rótulo do botão de cópia não muda, usando bolha `role="status"` externa — rejeitado: comportamento explicitamente definido no plano congelado (L37).
 - `R23` (`false`, `intent-alignment`): `pix_banco` no rodapé e regra de worktrees em `AGENTS.md` — rejeitado: `pix_banco`/rodapé foram aprovados no plano congelado (L41) e `AGENTS.md` pertence a commit de documentação separado (`09f7e30`).
+
+### 2026-12-16 (revisão pós-patches)
+> **Code review complete.** 0 `decision-needed`, 6 `patch`, 0 `defer`, 6 rejected.
+
+- [x] [Review][Patch] Região viva `role="status"` em `BotaoDeCopia` não era verificada como montada antes do primeiro clique [components/pedido/ficha.test.tsx:112]
+- [x] [Review][Patch] Nome acessível do QR em `BlocoPix` quando `ficha.numero` é `null` não tinha teste [components/pedido/ficha.test.tsx:97]
+- [x] [Review][Patch] Normalização de `pix_banco` só com espaços em `lerPixDaBase()` não tinha teste unitário [lib/pedido/leitura.test.ts:1]
+- [x] [Review][Patch] Sanitização inconsistente de espaços em `lerPixDaBase()`: `pix_chave` e `pix_nome` não faziam `.trim()` [lib/pedido/leitura.ts:160]
+- [x] [Review][Patch] Margem padrão ainda divergia entre `QrDoPixSvg` (`MARGEM = 2`) e `svgDoQr` (`MARGEM_DO_QR = 0`) [lib/pix/qr-svg.ts:18]
+- [x] [Review][Patch] Cobertura menor nos novos testes de `criarPedido` e `qr.test.ts` [actions/compor.test.ts:104]
+
+#### Rejected
+- `R1` (`false`, `blind-hunter`): alegou ausência de regras em `app/globals.css` — refutado: `max-height: calc(3em + 22px)` e `.m-copy__aviso:empty { display: none; }` já existem no ficheiro.
+- `R3` (`false`, `blind-hunter`): alegou `ficha.numero === ""` — refutado: `ficha.numero` é `number | null`.
+- `R5`/`R11` (`low`/`false`, `blind-hunter`+`intent-alignment`): HTML sintético em `e2e/pix.spec.ts` — rejeitado: caminho intermédio aprovado na Decisão 2.
+- `R7` (`low`, `blind-hunter`): menção residual a `command`/`commandfor` no plano — rejeitado: cosmético em plano `done`.
+- `R12` (`false`, `intent-alignment`): E2E autenticados em `test.fixme` — rejeitado: Decisão 2 do plano.
+- `R13`/`R14` (`false`, `intent-alignment`): bolha `role="status"` fora do botão e migração `pix_banco` — rejeitados: definidos no plano congelado (L37, L41) e Decisão 1.
+
+#### Decis�o sobre a margem do QR (2026-12-17)
+
+O �ltimo patch trouxe `MARGEM_DO_QR` de 0 para 2 e fez o `QrDoPixSvg` usar a constante em vez da sua `MARGEM` local. Aceite: a constante passa a ser a �nica verdade sobre a quiet zone, e o default de `svgDoQr` deixa de ser 0 � um QR encostado � moldura de tinta perde a folga que o leitor �ptico exige, e o DESIGN �`qr` s� d� os 7 px de `padding` do cart�o, n�o os do c�digo. Ficou fechado com um teste pr�prio (`qr.test.ts`, �sem margem pedida, os dois desenhos usam a mesma quiet zone�) para o default n�o voltar a divergir em sil�ncio. Verificado a 2026-12-17 com `npm run check` (233/233) e `npm run e2e` (114 passados, 0 falhas).

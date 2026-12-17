@@ -94,6 +94,15 @@ describe("BlocoPix", () => {
     expect(document.querySelector("[data-pix-codigo]")?.textContent).toBe(ficha().pix_codigo);
   });
 
+  it("sem número no pedido, o nome acessível do QR não deixa # nem espaço solto", async () => {
+    const qr = await gerarQrDados(ficha().pix_codigo as string);
+    montar({ ficha: ficha({ numero: null }), qr });
+    const qrSvg = document.querySelector("[data-pix-qr] svg[role='img']");
+    expect(qrSvg?.getAttribute("aria-label")).toBe(
+      "Código Pix do pedido. Se preferir, copie a chave ou o código ao lado.",
+    );
+  });
+
   it("sem QR, a nota aponta o copia e cola em vez de um QR inventado", () => {
     montar({ qr: null });
     expect(document.querySelector("[data-pix-qr]")).toBeNull();
@@ -117,6 +126,11 @@ describe("BlocoPix", () => {
       const qr = await gerarQrDados(ficha().pix_codigo as string);
       montar({ qr });
 
+      const regioesAntes = document.querySelectorAll("[role='status']");
+      expect(regioesAntes.length).toBe(2);
+      expect(Array.from(regioesAntes).every((el) => el.textContent === "")).toBe(true);
+      expect(document.querySelectorAll("[data-aviso-copia]").length).toBe(0);
+
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: TEXTO["pedido.pix.a11y.copiar.chave"] }));
       });
@@ -139,6 +153,9 @@ describe("BlocoPix", () => {
         vi.advanceTimersByTime(2_800);
       });
       expect(document.querySelectorAll("[data-aviso-copia]").length).toBe(0);
+      const regioesDepois = document.querySelectorAll("[role='status']");
+      expect(regioesDepois.length).toBe(2);
+      expect(Array.from(regioesDepois).every((el) => el.textContent === "")).toBe(true);
       expect(escreveu).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();

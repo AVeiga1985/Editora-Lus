@@ -14,8 +14,17 @@ import type { QrDoPix } from "@/lib/pix/qr";
  * nenhum texto do chamador chega aqui, e por isso não há o que escapar.
  */
 
-/** A margem de respiro do QR, em módulos; sem margem, o desenho é colado. */
-export const MARGEM_DO_QR = 0;
+/**
+ * A margem padrão de respiro do QR, em módulos — a *quiet zone* que o padrão
+ * do QR exige em volta dos módulos para um leitor óptico o fixar.
+ *
+ * São dois desenhos que a desenham, e ambos precisam dela: o `<svg>` React de
+ * `components/pedido/qr-do-pix.tsx` e a string de `svgDoQr`. O DESIGN §`qr`
+ * dá ao cartão 7 px de `padding` sobre `#FFFFFF`; este respiro é o do próprio
+ * código, e sem ele o QR encosta à moldura de tinta. Um default diferente nos
+ * dois desenhos seria uma segunda verdade sobre o mesmo BR Code.
+ */
+export const MARGEM_DO_QR = 2;
 
 export function caminhoDoQr(qr: QrDoPix, margem = MARGEM_DO_QR): { total: number; caminho: string } {
   const { lado, modulos } = qr;
