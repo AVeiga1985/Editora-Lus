@@ -229,7 +229,16 @@ export default function Consulta({
   return (
     <main id="conteudo" tabIndex={-1} className="flex-1">
       {anuncio("")}
-      <div className="m-consulta__corpo mx-auto w-full max-w-[720px] px-5 pt-4 sm:pt-6" lang={locale}>
+      {/*
+        O `<main id="conteudo">` é da página, não da moldura do grupo
+        (`app/(chrome)/layout.tsx`): é ele o destino do salto «Ir para o
+        conteúdo», e o `tabIndex={-1}` é o que o deixa receber o foco. A
+        coluna de conteúdo fica dentro dele, como um `<div>`.
+      */}
+      <div
+        className="m-consulta__corpo mx-auto w-full max-w-[720px] px-5 pt-4 sm:pt-6"
+        lang={locale}
+      >
       <a className="m-button m-button--quiet self-start" href="/entrar">
         {t("consulta.voltar")}
       </a>
@@ -378,7 +387,7 @@ export default function Consulta({
           </button>
         </div>
       </form>
-    </div>
+      </div>
     </main>
   );
 }

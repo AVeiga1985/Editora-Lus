@@ -23,6 +23,7 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import type { RespostaDaComposicao, RespostaDaCriacao } from "@/actions/compor";
+import type { QrDoPix } from "@/lib/pix/qr";
 
 import PedidoCriado from "./pedido-criado";
 
@@ -53,9 +54,10 @@ type Props = {
   inicial: Simulacao | null;
   locale: Locale;
   textos: Record<string, string>;
-  /** A chave Pix e o favorecido gravados, para o pedido criado. */
+  /** A chave Pix, o favorecido e o banco gravados, para o pedido criado. */
   chavePix: string | null;
   favorecido: string | null;
+  banco: string | null;
   /** Outros parâmetros da URL a preservar (`destino`). */
   outros: Record<string, string | undefined>;
   simular: (incluiCriacao: boolean, servicos: readonly string[]) => Promise<RespostaDaComposicao>;
@@ -96,6 +98,7 @@ export default function Composicao({
   textos,
   chavePix,
   favorecido,
+  banco,
   outros,
   simular,
   criar,
@@ -110,7 +113,9 @@ export default function Composicao({
   const [aSimular, setASimular] = useState(false);
   const [falhou, setFalhou] = useState(false);
   const [criando, setCriando] = useState(false);
-  const [criado, setCriado] = useState<FichaDoPedido | null>(null);
+  // O pedido criado: a ficha e o QR dos dados que a resposta do servidor
+  // trouxe — "uma resposta pinta tudo", sem segunda viagem à rede (E01-REQ-59).
+  const [criado, setCriado] = useState<{ ficha: FichaDoPedido; qrDados: QrDoPix | null } | null>(null);
   const [divergente, setDivergente] = useState<{ ficha: FichaDoPedido; visto: number | null } | null>(null);
   const [pendenteDeOutro, setPendenteDeOutro] = useState<FichaDoPedido | null>(null);
   const [motivoDoErro, setMotivoDoErro] = useState<string | null>(null);
@@ -191,7 +196,7 @@ export default function Composicao({
           setDivergente({ ficha: resposta.ficha, visto: resposta.criacao.total_previsto_centavos ?? previsto });
           setAnuncio(t("pedido.divergente.titulo"));
         } else {
-          setCriado(resposta.ficha);
+          setCriado({ ficha: resposta.ficha, qrDados: resposta.qrDados });
           setAnuncio(t("pedido.criado"));
           onCriado?.(resposta.ficha);
         }
@@ -251,12 +256,14 @@ export default function Composicao({
   if (criado) {
     return (
       <PedidoCriado
-        ficha={criado}
+        ficha={criado.ficha}
+        qrDados={criado.qrDados}
         locale={locale}
         textos={textos}
         anuncio={anuncio}
         chavePix={chavePix}
         favorecido={favorecido}
+        banco={banco}
       />
     );
   }

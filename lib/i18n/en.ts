@@ -293,11 +293,21 @@ export const en: Textos = {
   "pedido.pix.valor": "Amount",
   "pedido.pix.chave": "Pix key",
   "pedido.pix.copia": "Pix copy and paste",
-  "pedido.pix.copiar": "Copy",
-  "pedido.pix.copiado": "Copied",
+  "pedido.pix.copiar.chave": "Copy key",
+  "pedido.pix.copiar.codigo": "Copy code",
+  "pedido.pix.a11y.copiar.chave": "Copy the Pix key",
+  "pedido.pix.a11y.copiar.codigo": "Copy the full Pix code",
+  "pedido.pix.copiado.chave": "Key copied",
+  "pedido.pix.copiado.codigo": "Code copied",
+  "pedido.pix.copiar.falhou": "Failed · copy it by hand",
   "pedido.pix.nota": "The Pix amount is the one recorded when the order was created.",
   "pedido.pix.escaneie": "Scan it in your bank app",
+  "pedido.pix.qr.rotulo":
+    "Pix code for order {numero}. Or copy the key or code alongside.",
+  "pedido.pix.qr.indisponivel":
+    "We couldn't draw the QR for your Pix. Copy the key or the code below — they pay the same.",
   "pedido.pix.favorecido": "Payee",
+  "pedido.pix.banco": "Bank",
 
   "pedido.pix.gravado": "Amount recorded at creation · it doesn't change later",
   "pedido.pix.sem_chave":
@@ -314,7 +324,6 @@ export const en: Textos = {
   "pedido.ficha.uma_linha.servico": "1 service",
   "pedido.ficha.uma_linha.servicos": "{n} services",
   "pedido.ficha.uma_linha.sem_livro": "Services, without book creation",
-  "pedido.ficha.gravado_em": "{total} recorded on {data}",
   "pedido.ficha.numero": "#{numero}",
 
   "pedido.estado.pendente": "Waiting for payment",

@@ -80,9 +80,36 @@ describe("actions/compor", () => {
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.ficha.pix_codigo).toMatch(/^000201/);
+      const { gerarQrDados } = await import("@/lib/pix/qr");
+      expect(res.qrDados).toEqual(await gerarQrDados(res.ficha.pix_codigo!));
     }
     expect(mockRevalidate).toHaveBeenCalledWith("/entrar");
     expect(mockRevalidate).toHaveBeenCalledWith(`/pedido/${UUID_PEDIDO}`);
+  });
+
+  it("criarPedido devolve ok: true com qrDados: null se gerarQrDados falhar", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: { ok: true, codigo: "criado", chave_i18n: "pedido.criado", pedido: FICHA_BASE, divergente: false },
+      error: null,
+    });
+    mockCriarCliente.mockResolvedValue({ rpc });
+    mockAdminRpc
+      .mockResolvedValueOnce({ data: { pix_chave: "11999990000", pix_nome: "Editora Lus" }, error: null })
+      .mockResolvedValueOnce({ data: "ok", error: null });
+
+    const qrModulo = await import("@/lib/pix/qr");
+    const spy = vi.spyOn(qrModulo, "gerarQrDados").mockRejectedValueOnce(new Error("falha qr"));
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await criarPedido(true, [], 14790);
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.qrDados).toBeNull();
+      }
+    } finally {
+      spy.mockRestore();
+      errSpy.mockRestore();
+    }
   });
 
   it("cancelarPedido recusa UUID inválido e pedido já pago", async () => {

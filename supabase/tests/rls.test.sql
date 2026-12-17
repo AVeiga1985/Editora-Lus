@@ -1047,12 +1047,12 @@ select is(
   'o favorecido que faltava ficou gravado, e a chave não mudou'
 );
 
--- Do lado do servidor: a configuração do Pix dá a chave e o favorecido, e nada
--- mais (nem o preço, nem o banco).
+-- Do lado do servidor: a configuração do Pix dá a chave, o favorecido e o
+-- banco, e nada mais (nem o preço).
 select is(
-  (public.configuracao_pix() - 'pix_chave' - 'pix_nome'),
+  (public.configuracao_pix() - 'pix_chave' - 'pix_nome' - 'pix_banco'),
   '{}'::jsonb,
-  'public.configuracao_pix devolve só a chave e o favorecido'
+  'public.configuracao_pix devolve só a chave, o favorecido e o banco'
 );
 
 select is(

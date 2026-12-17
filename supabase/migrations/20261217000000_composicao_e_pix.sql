@@ -856,7 +856,7 @@ grant execute on function public.configuracao_semear(integer, text, text, text)
 -- nunca vê a chave do Pix, a montagem acontece no servidor do Next — e este é o
 -- único caminho de escrita que ele tem.
 
--- A leitura devolve a chave e o nome (nunca ao cliente) e nada mais.
+-- A leitura devolve só a chave e o nome (nunca ao cliente) e nada mais.
 create or replace function public.configuracao_pix()
 returns jsonb
 language sql

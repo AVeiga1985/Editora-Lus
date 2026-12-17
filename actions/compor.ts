@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { Criacao, FichaDoPedido, Simulacao } from "@/lib/dominio/pedido";
 import { montarOGravarPix } from "@/lib/pedido/pix";
+import { gerarQrDados, type QrDoPix } from "@/lib/pix/qr";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 /**
@@ -32,7 +33,13 @@ export type RespostaDaComposicao =
   | { ok: false; codigo: string; chave: string; pedido?: FichaDoPedido | null };
 
 export type RespostaDaCriacao =
-  | { ok: true; criacao: Extract<Criacao, { ok: true }>; ficha: FichaDoPedido }
+  | {
+      ok: true;
+      criacao: Extract<Criacao, { ok: true }>;
+      ficha: FichaDoPedido;
+      /** O QR do BR Code gravado, em dados; `null` quando o desenho falhou. */
+      qrDados: QrDoPix | null;
+    }
   | {
       ok: false;
       codigo: string;
@@ -116,7 +123,11 @@ export async function simularComposicao(
  *
  * Depois de a linha existir, o servidor monta o BR Code com o total gravado e
  * grava-o (decisão 1), antes de responder, para que a ficha que a tela recebe
- * já traga o Pix do valor certo (REQ-17).
+ * já traga o Pix do valor certo (REQ-17). A resposta leva também o **QR em
+ * dados** (E01-REQ-59) — a matriz validada, nunca HTML —, desenhado do mesmo
+ * `pix_codigo` que o copia e cola mostra. O desenho que falhar não desfaz o
+ * pedido nem o Pix: a resposta segue `ok`, sem QR, e o bloco aponta o copia e
+ * cola (a leitura do pedido refaz o desenho mais tarde).
  */
 export async function criarPedido(
   incluiCriacao: boolean,
@@ -153,6 +164,17 @@ export async function criarPedido(
 
   const comPix = await montarOGravarPix(ficha);
 
+  // O QR dos dados que a base aceitou. Um leitor óptico que falhe não derruba
+  // a resposta: sem QR, o bloco mostra a nota e o copia e cola serve.
+  let qrDados: QrDoPix | null = null;
+  if (comPix.pix_codigo) {
+    try {
+      qrDados = await gerarQrDados(comPix.pix_codigo);
+    } catch (erro) {
+      console.error(`Falha a desenhar o QR do pedido ${ficha.id}:`, erro);
+    }
+  }
+
   revalidatePath("/entrar");
   revalidatePath(`/pedido/${ficha.id}`);
 
@@ -160,6 +182,7 @@ export async function criarPedido(
     ok: true,
     criacao: resposta as unknown as Extract<Criacao, { ok: true }>,
     ficha: comPix,
+    qrDados,
   };
 }
 

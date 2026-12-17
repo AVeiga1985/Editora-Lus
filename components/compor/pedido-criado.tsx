@@ -3,6 +3,7 @@
 import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
 import type { FichaDoPedido } from "@/lib/dominio/pedido";
 import { preencher, type Locale } from "@/lib/i18n";
+import type { QrDoPix } from "@/lib/pix/qr";
 
 /**
  * O pedido criado (`pedido_criado`, REQ-16, REQ-17, EXPERIENCE §`pedido-new`).
@@ -18,20 +19,25 @@ import { preencher, type Locale } from "@/lib/i18n";
  */
 type Props = {
   ficha: FichaDoPedido;
+  /** O QR do BR Code gravado, em dados; `null` quando o desenho falhou. */
+  qrDados: QrDoPix | null;
   locale: Locale;
   textos: Record<string, string>;
   anuncio: string;
   chavePix: string | null;
   favorecido: string | null;
+  banco: string | null;
 };
 
 export default function PedidoCriado({
   ficha,
+  qrDados,
   locale,
   textos,
   anuncio,
   chavePix,
   favorecido,
+  banco,
 }: Props) {
   const t = (chave: string) => textos[chave] ?? chave;
 
@@ -51,7 +57,14 @@ export default function PedidoCriado({
       </h2>
 
       <ComposicaoCongelada ficha={ficha} locale={locale} textos={textos} />
-      <BlocoPix ficha={ficha} textos={textos} chavePix={chavePix} favorecido={favorecido} />
+      <BlocoPix
+        ficha={ficha}
+        textos={textos}
+        chavePix={chavePix}
+        favorecido={favorecido}
+        banco={banco}
+        qr={qrDados}
+      />
 
       <p className="m-field__hint">{t("pedido.aguardando.nota")}</p>
       <a className="m-button m-button--primary" href={`/pedido/${ficha.id}`} data-abrir-pedido>

@@ -134,7 +134,11 @@ test("o salto existe também nas páginas com chrome", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: landing.pt.pular })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.locator("main#conteudo").first()).toBeFocused();
+  // `/consultar` chega em streaming (a reserva estática traz o `id="conteudo"`
+  // num `<main>`), mas o `<main>` do conteúdo só existe quando a leitura
+  // chega. O `toBeFocused` espera por ele em vez de olhar o instante do Enter.
+  await expect(page.locator("main#conteudo")).toBeFocused();
+  expect(page.url()).toContain("#conteudo");
 });
 
 test("o salto fala a língua da visita (INV-6)", async ({ page }) => {

@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
 import PainelDoPedidoLoader from "@/components/pedido/painel-loader";
 import { montarOGravarPix } from "@/lib/pedido/pix";
-import { gerarQrSvg } from "@/lib/pix/qr";
+import { gerarQrDados, type QrDoPix } from "@/lib/pix/qr";
 import { guardaDeConta } from "@/lib/auth/guarda";
 import { CHAVES_DO_PEDIDO, chavesDoEcra, preencher } from "@/lib/i18n";
 import { credenciaisDoStorage, lerPedido, lerPixDaBase } from "@/lib/pedido/leitura";
@@ -53,7 +53,17 @@ async function PedidoDoCliente({ params }: { params: Promise<{ id: string }> }) 
   // `pedido_pix_gravar` é idempotente (`ja_gravado`) e a página nunca desenha
   // um Pix sem o código que a chave e o valor já permitem montar.
   const ficha = await montarOGravarPix(lida);
-  const qrSvg = ficha.pix_codigo ? await gerarQrSvg(ficha.pix_codigo) : null;
+  // O QR é desenhado do código gravado, em dados. Um leitor óptico que falhe
+  // não derruba a página: fica sem QR, e o bloco aponta a chave e o copia e
+  // cola (E01-REQ-59, achado 8 da revisão).
+  let qrDados: QrDoPix | null = null;
+  if (ficha.pix_codigo) {
+    try {
+      qrDados = await gerarQrDados(ficha.pix_codigo);
+    } catch (erro) {
+      console.error(`Falha a desenhar o QR do pedido ${id}:`, erro);
+    }
+  }
 
   return (
     <ColunaDoPedido
@@ -61,7 +71,8 @@ async function PedidoDoCliente({ params }: { params: Promise<{ id: string }> }) 
       chaves={chavesDoEcra(conta.perfil.idioma, CHAVES_DO_PEDIDO)}
       chavePix={pix?.chave ?? null}
       favorecido={pix?.nome ?? null}
-      qrSvg={qrSvg}
+      banco={pix?.banco ?? null}
+      qrDados={qrDados}
       credenciais={credenciais}
     />
   );
@@ -72,14 +83,16 @@ function ColunaDoPedido({
   chaves,
   chavePix = null,
   favorecido = null,
-  qrSvg = null,
+  banco = null,
+  qrDados = null,
   credenciais,
 }: {
   ficha: Awaited<ReturnType<typeof lerPedido>>;
   chaves: ReturnType<typeof chavesDoEcra>;
   chavePix?: string | null;
   favorecido?: string | null;
-  qrSvg?: string | null;
+  banco?: string | null;
+  qrDados?: QrDoPix | null;
   credenciais: Awaited<ReturnType<typeof credenciaisDoStorage>>;
 }) {
   const t = (chave: string) => chaves.textos[chave] ?? chave;
@@ -115,7 +128,8 @@ function ColunaDoPedido({
         textos={chaves.textos}
         chavePix={chavePix}
         favorecido={favorecido}
-        qrSvg={qrSvg}
+        banco={banco}
+        qr={qrDados}
       />
 
       <div className="mt-6">

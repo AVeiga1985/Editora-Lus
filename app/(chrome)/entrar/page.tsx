@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import ComposicaoLoader from "@/components/compor/composicao-loader";
 import FormularioDeEntrada from "@/components/entrada/formulario";
 import { montarOGravarPix } from "@/lib/pedido/pix";
-import { gerarQrSvg } from "@/lib/pix/qr";
+import { gerarQrDados, type QrDoPix } from "@/lib/pix/qr";
 import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
 import PainelDoPedidoLoader from "@/components/pedido/painel-loader";
 import { destinoValido } from "@/lib/auth/destino";
@@ -90,9 +90,11 @@ type Consulta = {
   composicao: ComposicaoPronta | null;
   /** O pedido pendente do cliente, com Pix e painel no lugar da composição. */
   pendente: FichaDoPedido | null;
-  qrSvg: string | null;
+  /** O QR do BR Code do pendente, em dados — ou `null` sem código. */
+  qrDados: QrDoPix | null;
   chavePix: string | null;
   favorecido: string | null;
+  banco: string | null;
   credenciais: CredenciaisDoStorage | null;
 };
 
@@ -110,9 +112,10 @@ const VAZIA: Consulta = {
   negacao: null,
   composicao: null,
   pendente: null,
-  qrSvg: null,
+  qrDados: null,
   chavePix: null,
   favorecido: null,
+  banco: null,
   credenciais: null,
 };
 
@@ -148,7 +151,16 @@ async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametr
   const lidoPendente = pendenteId ? await lerPedido(pendenteId) : null;
   // A leitura monta o BR Code que a criação não chegou a gravar (idempotente).
   const pendente = lidoPendente ? await montarOGravarPix(lidoPendente) : null;
-  const qrSvg = pendente?.pix_codigo ? await gerarQrSvg(pendente.pix_codigo) : null;
+  // O QR desenhado do código gravado, em dados. Um leitor óptico que falhe não
+  // derruba a página: fica sem QR e o bloco aponta o copia e cola (E01-REQ-59).
+  let qrDados: QrDoPix | null = null;
+  if (pendente?.pix_codigo) {
+    try {
+      qrDados = await gerarQrDados(pendente.pix_codigo);
+    } catch (erro) {
+      console.error(`Falha a desenhar o QR do pedido ${pendente.id}:`, erro);
+    }
+  }
 
   const negacao = negado
     ? (chavesDaTela(cromo.locale, CHAVES_DA_NEGACAO)["admin.negado"] ?? null)
@@ -173,9 +185,10 @@ async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametr
           inicial,
         },
         pendente,
-        qrSvg,
+        qrDados,
         chavePix: pix?.chave ?? null,
         favorecido: pix?.nome ?? null,
+        banco: pix?.banco ?? null,
         credenciais,
       }}
     />
@@ -280,7 +293,8 @@ function ColunaDaEntrada({
             textos={textosDoPedido}
             chavePix={consulta.chavePix}
             favorecido={consulta.favorecido}
-            qrSvg={consulta.qrSvg}
+            banco={consulta.banco}
+            qr={consulta.qrDados}
           />
 
           <PainelDoPedidoLoader ficha={pendente} textos={textosDoPedido} credenciais={consulta.credenciais} />
@@ -301,6 +315,7 @@ function ColunaDaEntrada({
           textos={{ ...cromo.formulario, ...textosDaComposicao, ...textosDoPedido }}
           chavePix={consulta.chavePix}
           favorecido={consulta.favorecido}
+          banco={consulta.banco}
           outros={consulta.destino ? { destino: consulta.destino } : {}}
         />
       ) : (
