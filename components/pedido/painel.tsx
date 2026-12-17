@@ -157,6 +157,7 @@ export default function PainelDoPedido({
   const aoEscolhido = useCallback((nome: string | null) => setNomeComprovante(nome), []);
 
   const confirmarAviso = useCallback(async (): Promise<boolean> => {
+    setErro(null);
     setAEnviar(true);
     try {
       const resposta = await avisar(pedido.id);
@@ -194,6 +195,7 @@ export default function PainelDoPedido({
   }, [confirmarAviso]);
 
   const confirmarCancelamento = useCallback(async () => {
+    setErro(null);
     setACancelar(true);
     try {
       const resposta = await cancelar(pedido.id);
@@ -358,6 +360,7 @@ export default function PainelDoPedido({
         rotuloId="cancelar-dialogo-titulo"
         origem={botaoCancelar}
         destinoFallback={estadoFallback}
+        fechavel={!aCancelar}
       >
         <p id="cancelar-dialogo-titulo" className="m-dialog__titulo">
           {t("pedido.cancelar.confirmar")}
@@ -367,6 +370,7 @@ export default function PainelDoPedido({
             type="button"
             className="m-button m-button--quiet"
             data-foco-inicial
+            disabled={aCancelar}
             onClick={() => setCancelarAberto(false)}
           >
             {t("comum.voltar")}

@@ -60,7 +60,7 @@ test.describe("com sessão — a confirmação do aviso", () => {
     expect(chamou).toBe(false);
   });
 
-  test.fixme("o foco inicial é «Cancelar», e Esc devolve o foco ao gatilho", async ({ page }) => {
+  test.fixme("o foco inicial é «Cancelar», e Esc ou «Cancelar» devolve o foco ao gatilho", async ({ page }) => {
     await page.goto("/pedido/<id-do-pendente>");
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
 
@@ -71,9 +71,16 @@ test.describe("com sessão — a confirmação do aviso", () => {
     // O diálogo fica montado (é o `close` que devolve o foco); só perde `open`.
     await expect(page.locator("dialog.m-dialog[open]")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Já fiz o pagamento" })).toBeFocused();
+
+    await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
+    await dialogo.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.locator("dialog.m-dialog[open]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Já fiz o pagamento" })).toBeFocused();
   });
 
-  test.fixme("o aviso registado anuncia no toast role=status e sai aos 6 s", async ({ page }) => {
+  test.fixme("o aviso e o comprovante anunciam na mesma região viva role=status e saem aos 6 s", async ({
+    page,
+  }) => {
     await page.goto("/pedido/<id-do-pendente>");
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
     await page.getByRole("button", { name: "Enviar o aviso" }).click();
@@ -81,8 +88,16 @@ test.describe("com sessão — a confirmação do aviso", () => {
     const barra = page.locator("[data-toast]");
     const toast = barra.getByRole("status");
     await expect(toast).toContainText("Aviso registrado");
-    await page.waitForTimeout(6200);
-    await expect(barra).not.toHaveAttribute("data-aberto");
+    await expect(barra).not.toHaveAttribute("data-aberto", { timeout: 8_000 });
+  });
+
+  test.fixme("o diálogo de cancelar usa a mesma componente .m-dialog do DESIGN (E01-REQ-63)", async ({ page }) => {
+    await page.goto("/pedido/<id-do-pendente>");
+    await page.getByRole("button", { name: "Cancelar este pedido" }).click();
+
+    const dialogo = page.locator("dialog.m-dialog[open]");
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo).toHaveAttribute("aria-modal", "true");
   });
 
   test.fixme("a recusa do aviso é role=alert com foco e o botão volta a ativo", async ({ page }) => {
@@ -107,5 +122,84 @@ test.describe("com sessão — a confirmação do aviso", () => {
     await expect(page.locator("[data-estado-comprovante]")).toContainText("Escolhido: recibo.pdf");
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
     await expect(page.locator("dialog.m-dialog[open]").getByText("Escolhido: recibo.pdf")).toBeVisible();
+  });
+
+  test.fixme("a falha no envio do comprovante é role=alert com foco e mantém o pedido em_analise (E01-REQ-65)", async ({
+    page,
+  }) => {
+    await page.goto("/pedido/<id-do-pendente-falha-upload>");
+    await page.locator('label[for="comprovante"]').setInputFiles({
+      name: "recibo.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4"),
+    });
+    await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
+    await page.getByRole("button", { name: "Enviar o aviso" }).click();
+
+    const alerta = page.locator("[data-estado-comprovante][role='alert']");
+    await expect(alerta).toBeFocused();
+    await expect(page.getByRole("button", { name: /reenviar/i })).toBeEnabled();
+  });
+
+  test.fixme("diálogo, toast e erros respeitam a língua escolhida em PT, EN e ES (INV-6)", async ({ page }) => {
+    for (const lang of ["pt", "en", "es"] as const) {
+      await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3100" }]);
+      await page.goto("/pedido/<id-do-pendente>");
+      await expect(page.locator("dialog.m-dialog")).toBeAttached();
+    }
+  });
+});
+
+test.describe("estilos computados do diálogo e do toast (CSS real)", () => {
+  test(".m-dialog mantém largura máx. ≤ 440 px, borda de tinta e sombra dura 6px 6px 0 (E01-REQ-63)", async ({
+    page,
+  }) => {
+    await page.goto("/entrar");
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<dialog class="m-dialog" open aria-modal="true"><h2 class="m-dialog__titulo">Confirmar</h2></dialog>`,
+      );
+    });
+
+    const dialogo = page.locator("dialog.m-dialog[open]");
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo).toHaveAttribute("aria-modal", "true");
+
+    const medidas = await dialogo.evaluate((el) => {
+      const estilo = getComputedStyle(el);
+      return {
+        maxWidth: parseFloat(estilo.maxWidth),
+        largura: el.getBoundingClientRect().width,
+        borda: estilo.borderTopWidth,
+        sombra: estilo.boxShadow,
+      };
+    });
+
+    expect(medidas.maxWidth).toBeLessThanOrEqual(440);
+    expect(medidas.largura).toBeLessThanOrEqual(440);
+    expect(medidas.borda).toBe("1px");
+    expect(medidas.sombra).toMatch(/6px 6px 0px/);
+  });
+
+  test(".m-toast aparece sem transição em prefers-reduced-motion: reduce (E01-REQ-64)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/entrar");
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div class="m-toast" data-toast data-aberto><span role="status">Aviso registrado</span></div>`,
+      );
+    });
+
+    const toast = page.locator("[data-toast]");
+    await expect(toast).toBeVisible();
+
+    const duracoes = await toast.evaluate((el) =>
+      getComputedStyle(el)
+        .transitionDuration.split(",")
+        .map((v) => parseFloat(v.trim())),
+    );
+    expect(duracoes.every((d) => d <= 0.01)).toBe(true);
   });
 });

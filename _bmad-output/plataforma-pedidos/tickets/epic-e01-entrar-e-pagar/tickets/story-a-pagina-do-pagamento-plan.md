@@ -142,3 +142,12 @@ Nota de mÃ©todo: o primeiro corte da guarda de foco no `close` era largo demai
 - Abrir `/pedido/<id>` de um pedido `pendente`: o clique em Â«JÃ¡ fiz o pagamentoÂ» nÃ£o cria pedido na aba Network; o diÃ¡logo mostra `#`, `R$` e Â«Sem comprovanteÂ»; Esc devolve o foco.
 - Anexar um PDF, confirmar, ver o toast Â«Aviso registadoÂ» 6 s e o campo passar a Â«Comprovante enviado.Â»; repetir com `prefers-reduced-motion: reduce` e confirmar que o toast nÃ£o desliza.
 - Simular falha de rede no envio: o alerta recebe o foco, o botÃ£o volta a ativo e o pedido continua `pendente`; no comprovante, o pedido fica `em_analise`.
+## Code Review
+
+### 2026-12-17
+
+> **Code review complete.** 0 `decision-needed`, 2 `patch`, 0 `defer`, 0 rejected.
+
+- [x] [Review][Patch] E01-REQ-65 — Repeated failure with the same error key does not move focus to `role="alert"` [components/pedido/painel.tsx:129]
+- [x] [Review][Patch] Focus lost to `document.body` if the cancel dialog is closed mid-request [components/pedido/painel.tsx:355]
+
