@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { gerarQrDados, lerMatriz } from "@/lib/pix/qr";
-import { svgDoQr } from "@/lib/pix/qr-svg";
+import { caminhoDoQr, MARGEM_DO_QR, svgDoQr } from "@/lib/pix/qr-svg";
 
 /**
  * O gerador do QR e o seu serializador (E01-REQ-59, E01-REQ-60).
@@ -67,5 +67,23 @@ describe("svgDoQr", () => {
 
   it("rejeita entrada vazia em gerarQrDados", async () => {
     await expect(gerarQrDados("")).rejects.toThrow();
+  });
+
+  it("caminhoDoQr força margem 0 para valores negativos ou não inteiros", async () => {
+    const qr = await gerarQrDados(CODIGO);
+    expect(caminhoDoQr(qr, -1).total).toBe(qr.lado);
+    expect(caminhoDoQr(qr, 1.5).total).toBe(qr.lado);
+  });
+
+  it("sem margem pedida, os dois desenhos usam a mesma quiet zone (MARGEM_DO_QR)", async () => {
+    const qr = await gerarQrDados(CODIGO);
+    // O default é o da constante, e não 0: um QR encostado à moldura de tinta
+    // perde a quiet zone que o leitor óptico precisa (E01-REQ-60).
+    expect(MARGEM_DO_QR).toBeGreaterThan(0);
+    const total = qr.lado + MARGEM_DO_QR * 2;
+    expect(caminhoDoQr(qr).total).toBe(total);
+    expect(svgDoQr(qr)).toContain(`viewBox="0 0 ${total} ${total}"`);
+    // O caminho começa na margem, nunca em 0 (o primeiro módulo não cola ao bordo).
+    expect(caminhoDoQr(qr).caminho.startsWith(`M${MARGEM_DO_QR} `)).toBe(true);
   });
 });

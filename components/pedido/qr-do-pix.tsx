@@ -1,5 +1,5 @@
 import type { QrDoPix } from "@/lib/pix/qr";
-import { caminhoDoQr } from "@/lib/pix/qr-svg";
+import { caminhoDoQr, MARGEM_DO_QR } from "@/lib/pix/qr-svg";
 
 /**
  * O QR do BR Code gravado (E01-REQ-59, E01-REQ-60).
@@ -13,8 +13,6 @@ import { caminhoDoQr } from "@/lib/pix/qr-svg";
  * fundo vive na folha `.m-pix__qr`, com `#FFFFFF` literal, e não num token de
  * tema que uma próxima mudança de paleta poderia inverter.
  */
-const MARGEM = 2;
-
 export function QrDoPixSvg({
   qr,
   nome,
@@ -24,7 +22,7 @@ export function QrDoPixSvg({
   nome: string;
   descritoPor?: string;
 }) {
-  const { total, caminho } = caminhoDoQr(qr, MARGEM);
+  const { total, caminho } = caminhoDoQr(qr, MARGEM_DO_QR);
 
   return (
     <svg

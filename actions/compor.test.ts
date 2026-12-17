@@ -104,8 +104,10 @@ describe("actions/compor", () => {
       const res = await criarPedido(true, [], 14790);
       expect(res.ok).toBe(true);
       if (res.ok) {
+        expect(res.ficha.pix_codigo).toMatch(/^000201/);
         expect(res.qrDados).toBeNull();
       }
+      expect(errSpy).toHaveBeenCalled();
     } finally {
       spy.mockRestore();
       errSpy.mockRestore();
