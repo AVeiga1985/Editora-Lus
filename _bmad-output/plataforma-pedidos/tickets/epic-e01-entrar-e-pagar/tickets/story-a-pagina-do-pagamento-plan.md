@@ -65,9 +65,9 @@ context:
 ## Code Map
 
 - `components/pedido/painel.tsx` — o centro: `confirmarAviso` L94-120 chama a ação; o botão L195-207 chama-a diretamente; o aviso inline L211-215 é `role="status"` para sucesso e erro; o diálogo de cancelar L239-266 usa classes Tailwind. Passa a abrir `ConfirmarAviso`, separar `erro` de `toast`, montar `Toast`, e a passar `avisoRegistado`/`onEscolhido` ao campo.
-- `components/pedido/campo-comprovante.tsx` — L91-183 escolhe o ficheiro e chama `onAvisar()` antes do upload; L185-200 decide o rótulo; L232-241 tem um só `role="status"` para todos os estados. Passa a: validar e **armar** o ficheiro em `escolhido`, não falar com o servidor; fazer o upload quando `avisoRegistado` virar verdadeiro; e trocar para `role="alert"` + foco em `falhou`/`recusado`.
+- `components/pedido/campo-comprovante.tsx` — L91-183 escolhe o ficheiro e chama `onAvisar()` antes do upload; L185-200 decide o rótulo; L232-241 tem um só `role="status"` para todos os estados. Passa a: validar e **armar** o ficheiro em `escolhido`, não falar com o servidor; fazer o upload automático uma vez por efeito quando `avisoRegistado` virar verdadeiro (enquanto o reenvio manual chama a função de upload diretamente); trocar para `role="alert"` + foco em `falhou`/`recusado` e notificar o painel para fechar qualquer toast ativo.
 - `components/pedido/confirmar-aviso.tsx` — **novo**. Conteúdo do diálogo: `dl` com Pedido/Valor/Comprovante, «Cancelar» com `data-foco-inicial`, «Enviar o aviso».
-- `components/chrome/dialogo.tsx` — **novo**. `<dialog>` nativo com `showModal()`/`close()`, `aria-modal`, `.m-dialog`, foco inicial em `[data-foco-inicial]` e devolução ao `origem` (ref do gatilho, porque o Safari não foca botões ao clicar); `onCancel`/Esc e `onClose` sincronizam o estado do painel.
+- `components/chrome/dialogo.tsx` — **novo**. `<dialog>` nativo com `showModal()`/`close()`, `aria-modal`, `.m-dialog`, foco inicial em `[data-foco-inicial]` e devolução ao `origem` (ref do gatilho, porque o Safari não foca botões ao clicar) se `origem.current?.isConnected`, ou a um `destinoFallback` opcional (ex.: cabeçalho/bloco de estado do painel com `tabIndex={-1}` quando o gatilho desmonta na transição para `em_analise`); `onCancel`/Esc e `onClose` sincronizam o estado do painel.
 - `components/chrome/toast.tsx` — **novo**. Nó persistente `role="status"` `aria-live="polite"`, 6 s, fecho por Esc e por botão; `data-aberto` para o CSS. Não usar `display:none` no repouso: a região tem de existir antes da mensagem.
 - `app/globals.css` — acrescentar `.m-dialog`/`::backdrop`/`.m-dialog__linhas|rotulo|valor|acoes` e `.m-toast`/`.m-toast__fechar`; o `@media (prefers-reduced-motion)` L1032 já zera transições. Não tocar em `.m-button--quiet` (R6).
 - `lib/i18n/pt.ts`, `en.ts`, `es.ts` — chaves `pedido.confirmar.*` e `comum.cancelar`, `comum.fechar`; `lib/i18n/index.ts` L358-436 acrescenta-as a `CHAVES_DO_PEDIDO`.
@@ -79,14 +79,14 @@ context:
 
 **Execution:**
 - [ ] `lib/i18n/pt.ts`, `lib/i18n/en.ts`, `lib/i18n/es.ts` + `lib/i18n/index.ts` — acrescentar `pedido.confirmar.titulo`, `.numero`, `.valor`, `.comprovante`, `.comprovante.sem`, `.comprovante.enviado`, `.enviar` e `comum.cancelar`; `comum.fechar` já existe mas entra em `CHAVES_DO_PEDIDO` — sem elas o diálogo mostra chaves cruas e o INV-6 falha.
-- [ ] `components/chrome/dialogo.tsx` — componente nativa `<dialog>` com `showModal`, `aria-modal`, foco inicial e devolução ao gatilho; usada pelos dois diálogos — fecha E01-REQ-63 e a mecânica de foco da REQ-62.
+- [ ] `components/chrome/dialogo.tsx` — componente nativa `<dialog>` com `showModal`, `aria-modal`, foco inicial e devolução ao gatilho (`origem.current?.isConnected`) ou a `destinoFallback` (`tabIndex={-1}`) se o gatilho desmontar; usada pelos dois diálogos — fecha E01-REQ-63 e a mecânica de foco da REQ-62.
 - [ ] `components/chrome/toast.tsx` — host persistente `role="status"`, temporizador de 6 s, fecho por Esc/botão — fecha E01-REQ-64 e evita o anúncio duplicado.
 - [ ] `components/pedido/confirmar-aviso.tsx` — linhas Pedido/Valor/Comprovante, «Cancelar» à esquerda com foco, «Enviar o aviso» à direita — o diálogo que a EXPERIENCE desenha.
-- [ ] `components/pedido/campo-comprovante.tsx` — `escolhido` como estado novo; `onEscolhido(nome)` para o painel; upload por efeito quando `avisoRegistado`; `role="alert"` + foco em erro; `aria-live` só nos estados que precisam — anexar deixa de avisar e o comprovante do diálogo passa a ser verdadeiro.
-- [ ] `components/pedido/painel.tsx` — `botaoAvisar` ref, `confirmarAberto`/`cancelarAberto`, `erro` e `toast` separados; o botão só abre o diálogo; «Enviar o aviso» chama `confirmarAviso`; `onEstadoMudou("enviado")` põe «Comprovante enviado.» no toast; passar `avisoRegistado` e `onEscolhido` ao campo — a orquestração do fluxo.
+- [ ] `components/pedido/campo-comprovante.tsx` — `escolhido` como estado novo; `onEscolhido(nome)` para o painel; upload automático por efeito uma vez quando `avisoRegistado` vira verdadeiro e reenvio manual direto; `role="alert"` + foco em erro (fechando o toast ativo); `aria-live` só nos estados que precisam — anexar deixa de avisar e o comprovante do diálogo passa a ser verdadeiro.
+- [ ] `components/pedido/painel.tsx` — `botaoAvisar` ref, `estadoFallback` ref (`tabIndex={-1}`), `confirmarAberto`/`cancelarAberto`, `erro` e `toast` separados; o botão só abre o diálogo; «Enviar o aviso» chama `confirmarAviso`; `onEstadoMudou("enviado")` põe «Comprovante enviado.» no toast e `onEstadoMudou("falhou")` limpa o toast; passar `avisoRegistado` e `onEscolhido` ao campo — a orquestração do fluxo.
 - [ ] `app/globals.css` — `.m-dialog` com largura 440 px, borda de tinta, sombra `6px 6px 0`, `::backdrop` de tinta a 42 %; `.m-toast` fixo no pé, tinta/papel, mono 11 px, transição curta e sem transição no movimento reduzido — o sistema em vez de classes ad hoc.
-- [ ] `components/pedido/painel.test.tsx` — provar: abrir não chama `avisar`; o diálogo mostra número/valor/comprovante; Esc/Cancel devolve foco; confirmar chama uma vez e anuncia; recusa é alerta com foco e botão ativo; escolher ficheiro não avisa, confirmar avisa e envia; upload falhado mantém `em_analise`; diálogo de cancelar tem `m-dialog`.
-- [ ] `components/chrome/dialogo.test.tsx` e `components/chrome/toast.test.tsx` — foco inicial/devolução e temporizador de 6 s; o teste do diálogo afirma `max-width: 440px` e `box-shadow: 6px 6px 0` no CSS.
+- [ ] `components/pedido/painel.test.tsx` — provar: abrir não chama `avisar`; o diálogo mostra número/valor/comprovante; Esc/Cancel devolve foco; confirmar chama uma vez, anuncia e move foco para o fallback quando o gatilho desmonta; recusa é alerta com foco e botão ativo; escolher ficheiro não avisa, confirmar avisa e envia; upload falhado mantém `em_analise`, fecha o toast ativo e o reenvio manual funciona diretamente; diálogo de cancelar tem `m-dialog`.
+- [ ] `components/chrome/dialogo.test.tsx` e `components/chrome/toast.test.tsx` — foco inicial/devolução (incluindo fallback quando `origem` sai do DOM) e temporizador de 6 s; o teste do diálogo afirma `max-width: 440px` e `box-shadow: 6px 6px 0` no CSS.
 - [ ] `e2e/pagamento.spec.ts` — `/pedido/<uuid>` sem sessão vai a `/entrar?destino=…`; os casos com sessão (rede vazia, foco, toast, erros) ficam `test.fixme` com o motivo, provados em jsdom.
 
 **Acceptance Criteria:**
@@ -106,14 +106,19 @@ context:
 
 ## Plan Change Log
 
+- **2026-12-17 (party mode):**
+  - Foco pós-sucesso no `Dialogo`: se `origem.current?.isConnected` (cancelamento ou falha), devolve o foco ao gatilho; se o gatilho desmontou na transição para `em_analise`, usa `destinoFallback` (`tabIndex={-1}` no cabeçalho/estado do painel).
+  - Toast vs. erro de upload: quando o upload do comprovante falha após o aviso, o `role="alert"` do campo fecha qualquer toast ativo antes de receber foco, evitando anúncios concorrentes.
+  - Reenvio de comprovante: o efeito de `avisoRegistado` dispara o upload automático apenas uma vez para o ficheiro armado; o botão de reenvio chama a função de upload diretamente.
+
 ## Review Triage Log
 
 ## Design Notes
 
 - **Anexar primeiro, confirmar depois.** A escolha do ficheiro deixa de chamar `onAvisar`: valida, guarda o `File` no campo e passa o nome ao painel. O aviso só sai do «Enviar o aviso» do diálogo; quando `avisou` vira verdadeiro, o campo vê `avisoRegistado` e corre o upload que já tinha. É o passo 9 do Fluxo 1 (`ux-epic-e01…md` L301: «Anexa o comprovante (opcional) e clica “Já fiz o pagamento”»), mantém o aviso antes do upload (AD-22) e torna a linha «Comprovante» do diálogo verdadeira. Cancelar deixa o ficheiro armado, sem rede; reabrir mostra-o outra vez.
 - **Um só toast, sempre montado.** O host vive no painel e nunca desmonta; a mensagem entra num nó `role="status"` que já existe. Se o nó nascesse com o texto, os leitores de ecrã podiam perder o anúncio (a lição do recibo da consulta). O CSS esconde-o por `transform`/`opacity`, não por `display:none`.
-- **O foco volta ao gatilho por referência, não por `document.activeElement`.** O Safari não foca botões ao clicar; o `Dialogo` recebe o `ref` do botão que o abriu e devolve-lhe o foco no `close`. O foco inicial é explícito (`data-foco-inicial`), não o primeiro elemento do DOM.
-- **Erro é alerta, não toast.** O toast é só para o que o servidor confirmou; a falha fica num `role="alert"` com `tabIndex={-1}` e foco, como o aviso de sistema de `components/entrada/formulario.tsx` L253-255. O erro do comprovante vive no campo, para o reenvio ficar ao lado.
+- **O foco volta ao gatilho por referência, não por `document.activeElement`.** O Safari não foca botões ao clicar; o `Dialogo` recebe o `ref` do botão que o abriu e devolve-lhe o foco no `close` quando `origem.current?.isConnected` é verdadeiro. Se o gatilho tiver saído do DOM (sucesso que muda o pedido para `em_analise`), o foco cai num `destinoFallback` opcional (`tabIndex={-1}` no cabeçalho/bloco de estado do painel). O foco inicial é explícito (`data-foco-inicial`), não o primeiro elemento do DOM.
+- **Erro é alerta, não toast.** O toast é só para o que o servidor confirmou; a falha fica num `role="alert"` com `tabIndex={-1}` e foco, como o aviso de sistema de `components/entrada/formulario.tsx` L253-255. O erro do comprovante vive no campo, para o reenvio ficar ao lado, e fecha qualquer toast ativo para não haver dois anúncios em simultâneo.
 - **Sem dependências novas.** `<dialog>` nativo, `reais()` e `pedido.ficha.numero` já existem; `Dialogo` é partilhado pelos dois diálogos, mas não se cria uma abstração genérica de formulário.
 
 ## Verification
