@@ -1,3 +1,17 @@
 - source_plan: `_bmad-output/plataforma-pedidos/tickets/epic-e01-entrar-e-pagar/tickets/story-a-consulta-de-servicos-plan.md`
   summary: As provas do Pix (verificar-migracao.mjs e a secção do Pix em rls.test.sql) foram adaptadas para a base gerida já semeada e perderam força — o verificador já não prova ao nível dos dados que a migração não semeia, e o primeiro `is` da secção Pix torna-se vago numa base semeada.
   evidence: Real — o diff substituiu `config[0].pix_chave === null` pela verificação de catálogo, e o `case when … else 'ok'` torna o primeiro assert vago na base semeada. Foi o que permitiu a suíte correr contra a base gerida (Pix gravado desde a 1.2). Repor as provas ao nível dos dados exige um ambiente de base fresca (ex.: CI com `db push` em base nova) — aí o caminho `configuracao_semear → 'ok'` volta a provar a semente.
+
+## Deferred from: code review of story-a-conta-e-a-base-plan (2026-12-17)
+
+- **F7 Preço de serviço inconsistente** — o check `servicos_preco_por_secao` deixa uma consulta ter preço e `servico_atualizar` não consegue limpar o valor; as RPCs de catálogo são de E05.
+- **F8 Fila de `acessos_negados` sem porta** — `app` não está exposto e não existe vista/RPC pública para o painel ler a fila; o consumidor é E05.
+- **F15 Total do pedido sem vínculo aos itens** — `pedidos.valor_total_centavos` não é amarrado à soma dos itens; quem congela o total é a RPC da 1.2.
+- **F30 Superfície e âmbito da história** — a intenção pede Playwright de conta/destino/sair e exclui o perfil; o diff prova a conta por mocks e inclui `/perfil` pelo frontmatter. Resolver por `bmad-correct-course`, editando a intenção do plano.
+- **F31 Verificação da REQ-29 passou a projeto gerido** — o `supabase db reset` local da intenção foi trocado por `db push` no projeto gerido; exige editar a intenção do plano.
+- **F36 `atualizado_em` sem trigger** — colunas existem mas nada as mantém; sem consumidor hoje.
+- **F37 Campos `text` sem limite de comprimento** — validação só na RPC; risco baixo.
+- **F42 Dois logos com `priority`** — a banda larga desperdiçada é de E07.
+- **F43 Tema sem estado acessível** — `aria-pressed` do alternador é de E07.
+- **F45 Metadata das páginas de conta** — títulos fixos e `noindex` são de E07.
+- **F47 Tema reposto após revalidação** — depende do sistema de tema de E07.
