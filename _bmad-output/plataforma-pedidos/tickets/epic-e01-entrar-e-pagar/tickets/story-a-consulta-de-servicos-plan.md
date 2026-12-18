@@ -3,7 +3,7 @@ title: 'A consulta de serviços — /consultar, a RPC que grava a consulta e o a
 type: feature
 ticket: '3'
 created: '2026-12-13'
-status: built
+status: done
 baseline_revision: '519762b30afa65d7c28ec0695962c1159aeb32a5'
 route: 'full'
 route_source: 'auto'
