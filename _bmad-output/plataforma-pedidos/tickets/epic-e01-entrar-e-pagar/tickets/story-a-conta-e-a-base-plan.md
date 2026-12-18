@@ -3,7 +3,7 @@ title: 'A conta e a base — migração, RLS, admin semeado, catálogo i18n e ex
 type: feature
 ticket: '1'
 created: '2026-12-12'
-status: built
+status: done
 baseline_revision: '934b6a763c52e6dace629e9be7f55be0501ed8c0'
 route: 'full'
 route_source: 'pinned'
