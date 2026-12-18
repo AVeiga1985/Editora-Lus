@@ -227,3 +227,50 @@ O passo do recibo é o que a base gerida escondia: antes de as vistas existirem,
 - `/consultar?consulta=<id>` sem sessão retornando `notFound()` (`false`): intencional para não revelar existência de consultas (INV-1/INV-3, mesmo padrão de `/pedido/[id]`).
 - Links internos com `<a>` em vez de `next/link` (`low`): segue o padrão já adotado em `composicao.tsx` e `painel.tsx`.
 - Chave `consulta.entrar` e helpers `contagemDaConsulta`/`notaDaAberta` não usados (`low`): limpeza menor sem impacto funcional.
+
+### 2026-12-18 — revisão independente das 4 lentes
+
+> **Code review complete.** 3 `decision-needed`, 18 `patch`, 6 `defer`, 3 rejected. Lentes: `blind-hunter` (banco e aplicação), `edge-case-hunter`, `intent-alignment` + `verification-gap`. Diff revisto: `519762b..6eda169`.
+
+| # | Achado | Sev | Rota |
+|---|--------|-----|------|
+| R1 | `lerUltimaConsulta`/`lerRecebida` não filtram por `cliente_id = auth.uid()`; as políticas «admin lê» deixam um admin ler a consulta de outro cliente em `/consultar` (INV-1) | medium | patch |
+| R2 | `verificar-migracao.mjs` prova 4 vistas em `public`; a 1.3 criou 6 — `consultas`/`consulta_itens` nunca são provadas `security_invoker` na base gerida | medium | patch |
+| R3 | A asserção do `destino` no E2E compara o texto codificado com uma URL onde `?`/`=` já vêm como `%3F`/`%3D`: a prova do REQ-39 não pode passar | medium | patch |
+| R4 | `pedir()` envia a `selecao` do render; dois `onChange` no mesmo lote mandam à RPC a lista anterior | medium | patch |
+| R5 | `?consulta=<id>` recarregado com sessão faz `notFound()` — `getClaims()` sem cookie não devolve sessão | medium | patch |
+| R6 | Um erro de leitura do recibo vira 404 «não existe» em vez de erro | medium | patch |
+| R7 | A nota do REQ-37 (serviço que deixou de estar disponível) nunca aparece: `indisponiveis` é sempre 0 | low | patch |
+| R8 | Ids cortados pelo teto de 11, e inválidos, desaparecem da URL sem palavra | low | patch |
+| R9 | `?servicos=` e `?consulta=` juntos (histórico) não devem dar 404 | low | patch |
+| R10 | Falha de `history` depois de a consulta gravada vira «erro de rede» por cima do recibo (REQ-40) | low | patch |
+| R11 | A prova «nada em `pedido_eventos`» filtra por prefixo; um evento `pedido.*` passaria (teste e verificador) | low | patch |
+| R12 | A outbox só prova tipos; valores vazios ou trocados passam | low | patch |
+| R13 | A célula congelada do E01-REQ-36 diz `em_analise`; o código usa `aberta`/`atendida` (AD-22) | medium | **decision-needed** |
+| R14 | REQ-38 diz que `consultas` nasce sem `total_centavos`/`pix_*`; as colunas existem (sempre nulas) | medium | **decision-needed** |
+| R15 | O caminho autenticado (recibo, `?consulta=`) só tem prova manual | medium | **decision-needed** |
+| R16 | O REQ-40 admite «seja qual for o estado do aviso»: sem teste que force a outbox a falhar e prove o rollback | medium | defer |
+| R17 | `leitura.test.ts`: mocks que ignoram os filtros (apagar `.eq("estado")` não quebra teste) | low | patch (com R1) |
+| R18 | O teste de foco do envio direto só prova «não é o recibo» | low | patch |
+| R20 | Estado do cliente não ressincroniza depois de `revalidatePath` | low | rejected — não há cache de cliente de servidor; o recibo vive no estado de propósito |
+| R21 | `servico_duplicado` cai em `consulta.erro.sistema` | low | rejected — a action deduplica; a RPC valida outra vez |
+| R22 | «Falta a nota de texto livre da consulta» | low | rejected — o REQ-36–40 não pede nota |
+
+- [ ] [Review][Decision] E01-REQ-36 grava `estado = 'em_analise'`, o código grava `aberta`/`atendida` (AD-22) — renegociar a célula congelada ou mudar o enum [supabase/migrations/20261218000000_consulta_de_servicos.sql:69] **Opções:** (A) emendar a célula congelada para `aberta`/`atendida`, que é o que a AD-22 e o `estado_consulta` fixam — o código não muda; (B) mudar o enum e a RPC para `em_analise`/`atendida`, o que parte a leitura de `estado = 'aberta'` em `lerUltimaConsulta` e no componente. **Recomendado: A** — a espinha é a fonte normativa do enum, e a célula já está registada como ultrapassada nas rondas 1 e 2.
+- [ ] [Review][Decision] REQ-38: `consultas` nasce sem `total_centavos`/`pix_codigo`/`pix_chave_i18n`, mas as colunas existem (sempre nulas) [supabase/migrations/20261215000000_fundacao.sql:201-207] **Opções:** (A) manter as colunas nulas e emendar a frase do REQ-38 para «sem preço, total ou Pix preenchidos»; (B) `alter table app.consultas drop column` das três numa migração nova. **Recomendado: B** — a frase congelada diz «nasce sem», e nenhum ecrã nem query lê essas colunas; o custo é uma migração de 3 linhas, reversível.
+- [ ] [Review][Decision] O caminho autenticado de `/consultar` (recibo, `?consulta=`, `notFound()`) não tem teste automático [app/(chrome)/consultar/page.tsx:77-95] **Opções:** (A) um teste de página (Vitest) com o `criarClienteServidor` mockado, cobrindo recibo do dono, recibo doutro cliente e erro de leitura; (B) um E2E autenticado (login com a conta semeada) sobre `?consulta=`; (C) aceitar a prova manual. **Recomendado: A** — prova o `;` sem depender da base nem de cookies, e fica em segundos (o B cobre também o `getClaims` real, mas precisa de sessão semeada no CI).
+
+- [ ] [Review][Patch] Leituras filtram por `cliente_id = auth.uid()` e devolvem um resultado tipado (`ok`/`nao_existe`/`falhou`); a página só dá 404 em `nao_existe` [lib/consulta/leitura.ts:44-109, app/(chrome)/consultar/page.tsx:77-95]
+- [ ] [Review][Patch] `verificar-migracao.mjs` lê as vistas de `public` do catálogo, sem lista fixa, e exige `security_invoker` em todas (6) [scripts/verificar-migracao.mjs:486-494]
+- [ ] [Review][Patch] A asserção do `destino` no E2E descodifica o parâmetro antes de comparar, e compara a rota com `?servicos=` no destino [e2e/consultar.spec.ts]
+- [ ] [Review][Patch] `pedir()` lê a escolha de uma `ref` escrita em `alternar`, não da closure do render [components/consulta/consulta.tsx:130-145]
+- [ ] [Review][Patch] O recibo (`?consulta=`) lê o dono pelo cliente do servidor com a sessão do pedido; sessão sem cookie cai no mesmo `nao_existe` (404), erro de base é erro [lib/consulta/leitura.ts:78-92]
+- [ ] [Review][Patch] Erro de leitura do recibo deixa de ser 404 e passa a `throw` tratado pela fronteira de erro da rota [lib/consulta/leitura.ts, app/(chrome)/consultar/page.tsx]
+- [ ] [Review][Patch] A nota do REQ-37 conta os ids da URL que não estão em `consultaveis`, antes do filtro [app/(chrome)/consultar/page.tsx:74-80]
+- [ ] [Review][Patch] A página conta e anuncia `excedentes` e `invalidos` de `lerEscolha` na mesma nota [app/(chrome)/consultar/page.tsx, components/consulta/consulta.tsx:276-283]
+- [ ] [Review][Patch] `?servicos=` e `?consulta=` juntos: o recibo vence, sem 404 [app/(chrome)/consultar/page.tsx:77]
+- [ ] [Review][Patch] A escrita da URL no recibo é protegida por `try`, e o recibo aparece mesmo que `history` falhe [components/consulta/consulta.tsx:146-160]
+- [ ] [Review][Patch] A prova «nada em `pedido_eventos`» conta por `consulta_id is not null`, sem prefixo de chave, no teste e no verificador [supabase/tests/rls.test.sql:1517-1523, scripts/verificar-migracao.mjs:996-1002]
+- [ ] [Review][Patch] A outbox é provada por valor: `cliente.nome`/`email`/`telefone` iguais aos do perfil e `servicos` com os ids pedidos [supabase/tests/rls.test.sql:1341-1351]
+- [ ] [Review][Patch] `leitura.test.ts` assere os filtros e a ordem que o cliente recebe (`.eq("cliente_id", uid)`, `.eq("estado")`, `.order("ordem")`) [lib/consulta/leitura.test.ts]
+- [ ] [Review][Patch] O teste de foco no envio direto assere o elemento com foco, não só «não é o recibo» [components/consulta/consulta.test.tsx:300-312]

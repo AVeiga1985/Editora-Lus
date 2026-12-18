@@ -15,3 +15,11 @@
 - **F43 Tema sem estado acessível** — `aria-pressed` do alternador é de E07.
 - **F45 Metadata das páginas de conta** — títulos fixos e `noindex` são de E07.
 - **F47 Tema reposto após revalidação** — depende do sistema de tema de E07.
+
+## Deferred from: code review of story-a-consulta-de-servicos-plan (2026-12-18)
+
+- **F48 Rollback da outbox nunca é forçado** (REQ-40, «seja qual for o estado do aviso») — a consulta, os itens e a linha de `notificacoes` nascem na mesma função, mas nenhum teste faz a inserção falhar para provar que a consulta não fica gravada. Precisa de injetar a falha (um `check` temporário ou um `pgtap` com `exception`). Verificação-gap.
+- **F49 A prova do Pix deixou de ler o valor** — `verificar-migracao.mjs` só confirma que a coluna é `text` nula sem omissão; uma migração que escrevesse a chave passaria. O `seed:check` não cobre a migração.
+- **F50 A semente do Pix não corre em base já semeada** — em `rls.test.sql` o primeiro `is` compara o literal `'ok'` quando a chave já existe; só a segunda chamada exercita `ja_semeada`. Mesma raiz do F49.
+- **F51 O caminho autenticado de `/consultar` nunca é exercitado por teste** — se a decisão R15 for «aceitar a prova manual», esta linha fica como o registo disso: o recibo do dono, o recibo de outro cliente e o `notFound()` só têm a sonda manual do plano.
+- **F52 O REQ-37 só tem prova numa das situações** — a nota conta ids que já não se consultam, mas a prova automática cobre apenas «mais ids do que serviços» no RPC; as restantes são do mesmo desenho e não têm teste próprio.
