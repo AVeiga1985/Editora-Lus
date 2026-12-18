@@ -28,7 +28,8 @@ type Props = {
   grupos: GrupoDaConsulta[];
   /** A seleção que a URL trazia, já validada pela página. */
   escolhidos: string[];
-  /** Ids que a URL trazia e o catálogo já não tem: a nota «deixou de estar disponível». */
+  /** Ids que a URL trazia e o catálogo já não tem, ou que a escolha cortou:
+   *  a nota «deixou de estar disponível» (E01-REQ-37). */
   indisponiveis: number;
   /** Outros parâmetros da URL a preservar. */
   outros: Record<string, string | undefined>;
@@ -81,6 +82,12 @@ export default function Consulta({
   const nomePintado = (idOuChave: string | null | undefined): string | null =>
     (idOuChave ? nomesPintados.get(idOuChave) ?? null : null);
   const [selecao, setSelecao] = useState<string[]>(escolhidos);
+  /**
+   * A escolha de agora, fora do render (R4): `pedir()` lê daqui, e não do
+   * `selecao` que a closure capturou. Dois `onChange` no mesmo lote atualizam o
+   * estado mas não a closure, e a RPC receberia a lista anterior.
+   */
+  const escolhaAtual = useRef<string[]>(escolhidos);
   const [consultaAberta, setConsultaAberta] = useState(aberta);
   const [estado, setEstado] = useState<Estado>(
     recibo ? { nome: "recebida", recibo } : { nome: "escolhendo" },
@@ -124,12 +131,18 @@ export default function Consulta({
     // As vírgulas à vista, como o mockup mostra (`?servicos=a,b`): é só
     // aparência — `encodeURIComponent` no destino trata o resto igual.
     const texto = busca.replaceAll("%2C", ",");
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${texto}`);
+    try {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${texto}`);
+    } catch {
+      // A URL é o endereço da escolha, não a escolha: se o browser recusar a
+      // reescrita, as caixas continuam marcadas e o envio continua a valer.
+    }
   }
 
   /** Marca ou desmarca: a escolha muda e a URL acompanha, sem gravar nada. */
   function alternar(id: string) {
     const novo = selecao.includes(id) ? selecao.filter((outro) => outro !== id) : [...selecao, id];
+    escolhaAtual.current = novo;
     setSelecao(novo);
     escreverNaUrl(novo);
   }
@@ -137,13 +150,22 @@ export default function Consulta({
   async function pedir() {
     if (vazio || enviando) return;
     setEstado({ nome: "enviando" });
+    const escolha = escolhaAtual.current;
     try {
-      const resposta = await enviar(selecao);
+      const resposta = await enviar(escolha);
       if (resposta.ok) {
         // O recibo também é um endereço: recarregar ou partilhar a aba mostra
         // a mesma consulta, sem criar outra. Os nomes dos serviços voltam à
         // língua da visita — a resposta traz chaves, não texto (AD-13).
-        escreverNaUrl(selecao, resposta.consulta.consulta_id);
+        //
+        // A escrita da URL é acessória (R10): a consulta já está gravada, e
+        // um `History` que recusa (`replaceState` limitado pelo browser) não
+        // pode transformar «Consulta recebida» em «erro de rede» (REQ-40).
+        try {
+          escreverNaUrl(escolha, resposta.consulta.consulta_id);
+        } catch {
+          // Sem endereço partilhável, mas com recibo.
+        }
         setConsultaAberta({
           consulta_id: resposta.consulta.consulta_id,
           criado_em: resposta.consulta.criado_em,
@@ -174,6 +196,7 @@ export default function Consulta({
 
   /** "Pedir outra consulta": a lista volta vazia, com a nota da que ficou. */
   function pedirOutra() {
+    escolhaAtual.current = [];
     setSelecao([]);
     escreverNaUrl([]);
     setEstado({ nome: "escolhendo" });

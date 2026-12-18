@@ -198,8 +198,11 @@ describe("Consulta", () => {
     montar({ escolhidos: [A], aberta: { consulta_id: "88888888-8888-4888-8888-888888888888", criado_em: "2026-12-18T10:00:00.000Z" } });
     const nota = document.querySelector("[data-consulta-aberta]")?.textContent ?? "";
     expect(nota).toContain("está com a equipe");
-    // A escolha continua marcada e o botão continua ativo.
+    // A escolha continua marcada e o botão continua ativo — e nenhuma caixa
+    // fica desligada: a nota não bloqueia a seleção (R-verificação).
     expect(caixa(ROTULO_A).checked).toBe(true);
+    expect(caixa(ROTULO_A).disabled).toBe(false);
+    expect(caixa(ROTULO_C).disabled).toBe(false);
     expect(botao()?.disabled).toBe(false);
   });
 
@@ -305,11 +308,19 @@ describe("Consulta", () => {
     fireEvent.click(botao() as HTMLButtonElement);
     await waitFor(() => expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy());
     // O anúncio vai pela região viva persistente — o mesmo elemento de antes,
-    // com o texto novo — e nada apanha o foco à força.
+    // com o texto novo.
     expect(document.querySelector("[data-anuncio]")?.textContent).toBe(
       TEXTO["consulta.recebida.selo"],
     );
-    expect(document.activeElement).not.toBe(document.querySelector("[data-consulta-recebida]"));
+    // R18: «não se move» quer dizer que nenhum elemento **recebe** o foco. O
+    // botão que se carregou sai do ecrã com a lista, e o browser deixa o foco
+    // no `<body>` — o foco nunca foi posto no recibo, e é isso que a decisão
+    // do PLAN fecha. (Pôr o foco no recibo seria a outra leitura, a de
+    // `?consulta=`, que o teste seguinte prova.)
+    expect(document.activeElement).toBe(document.body);
+    expect(document.querySelector("[data-consulta-recebida]")?.contains(document.activeElement)).toBe(
+      false,
+    );
   });
 
   it("aberto por `?consulta=`, o foco começa no topo do recibo (decisão do PLAN)", () => {
@@ -336,6 +347,39 @@ describe("Consulta", () => {
     expect(document.querySelector("[data-consulta-recebida]")).toBeNull();
     expect(screen.getAllByRole("checkbox").every((campo) => !(campo as HTMLInputElement).checked)).toBe(true);
     expect(metadados.escritas.at(-1) ?? "").not.toContain("consulta=");
+  });
+
+  it("duas marcações seguidas enviam as duas, sem perder nenhuma (R4)", async () => {
+    const enviar = vi.fn(async (): Promise<RespostaDaConsulta> => ({
+      ok: true,
+      codigo: "consulta_criada",
+      chave: "consulta.recebida.selo",
+      consulta: recebida(),
+    }));
+    montar({ enviar });
+
+    // `fireEvent.click` sem `await` entre os dois: os dois `onChange` caem no
+    // mesmo lote do React, e a closure do render fica com a lista de antes.
+    fireEvent.click(caixa(ROTULO_A));
+    fireEvent.click(caixa(ROTULO_B));
+    expect(caixa(ROTULO_A).checked && caixa(ROTULO_B).checked).toBe(true);
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy());
+    expect(enviar).toHaveBeenCalledWith([A, B]);
+  });
+
+  it("se a URL não se puder escrever, o recibo aparece na mesma (REQ-40, R10)", async () => {
+    vi.spyOn(window.history, "replaceState").mockImplementation(() => {
+      throw new DOMException("History limit", "SecurityError");
+    });
+    montar({ escolhidos: [A] });
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy());
+    // A consulta foi gravada: o ecrã diz «Consulta recebida», não «erro de rede».
+    expect(document.querySelector("[data-erro]")).toBeNull();
+    expect(document.body.textContent).toContain(TEXTO["consulta.recebida.selo"]);
   });
 });
 

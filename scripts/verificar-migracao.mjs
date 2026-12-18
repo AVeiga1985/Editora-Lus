@@ -507,13 +507,24 @@ async function main() {
     );
 
     console.log("\nVistas públicas (o que o browser pede)");
+    // R2: a lista vem do catálogo, não de um punhado de nomes à mão. A S3
+    // acrescentou `consultas` e `consulta_itens`, e a prova continuava a olhar
+    // para quatro — uma vista nova criada sem `security_invoker` passava.
+    // As vistas do próprio pgTAP (`tap_funky`, `pg_all_foreign_keys`) ficam de
+    // fora: não são do produto.
     const { rows: vistasPublicas } = await client.query(
       `select c.relname as nome, c.reloptions::text as opcoes
          from pg_class c join pg_namespace n on n.oid = c.relnamespace
-        where n.nspname = 'public'
-          and c.relname in ('profiles', 'servicos', 'pedidos', 'pedido_itens')`,
+        where n.nspname = 'public' and c.relkind = 'v'
+          and c.relname not in ('tap_funky', 'pg_all_foreign_keys')
+        order by c.relname`,
     );
-    ok(vistasPublicas.length === 4, `4 vistas em public (${vistasPublicas.length})`);
+    const vistasEsperadas = ["consulta_itens", "consultas", "pedido_itens", "pedidos", "profiles", "servicos"];
+    ok(
+      JSON.stringify(vistasPublicas.map((v) => v.nome)) === JSON.stringify(vistasEsperadas),
+      `as ${vistasEsperadas.length} vistas de public estão todas presentes`,
+      JSON.stringify(vistasPublicas.map((v) => v.nome)),
+    );
     ok(
       vistasPublicas.every((v) => /security_invoker=(true|on)/.test(v.opcoes ?? "")),
       "todas as vistas públicas são security_invoker (a RLS de app decide)",
@@ -997,17 +1008,15 @@ async function main() {
       "a consulta nasce aberta, com os dois itens (REQ-38)",
       JSON.stringify(consultaGravada[0] ?? null),
     );
+    // R14: a coluna não existe — não é «existe e está nula». O REQ-38 diz que
+    // a consulta nasce sem total e sem Pix, e a migração 20261221 apaga-as.
     const { rows: semPix } = await client.query(
-      "select pix_codigo, pix_chave_i18n, total_centavos from app.consultas where id = $1::uuid",
-      [novaConsulta?.consulta_id],
+      `select count(*)::int as n
+         from information_schema.columns
+        where table_schema = 'app' and table_name = 'consultas'
+          and column_name in ('total_centavos', 'pix_codigo', 'pix_chave_i18n')`,
     );
-    ok(
-      semPix[0]?.pix_codigo === null &&
-        semPix[0]?.pix_chave_i18n === null &&
-        semPix[0]?.total_centavos === null,
-      "a consulta nasce sem Pix nem total proposto (REQ-38)",
-      JSON.stringify(semPix[0] ?? null),
-    );
+    ok(semPix[0]?.n === 0, "app.consultas não tem colunas de total nem de Pix (REQ-38)");
 
     const { rows: foraDoPedido } = await client.query(
       "select public.pedido_simular(false, $1::uuid[]) as r",
@@ -1057,8 +1066,12 @@ async function main() {
       "select count(*)::int as n from app.consultas where cliente_id = '00000000-0000-4000-8000-0000000000a1'",
     );
     ok(consultasA[0].n >= 1, `a consulta ficou registada no cliente A (${consultasA[0].n})`);
+    // R11: a prova olha para os eventos da própria consulta, não para os que
+    // têm uma chave com este ou aquele prefixo — um evento com chave
+    // `pedido.*` escrito pela consulta passaria no filtro antigo.
     const { rows: visitas } = await client.query(
-      "select count(*)::int as n from app.pedido_eventos where chave_i18n like 'consulta.%'",
+      `select count(*)::int as n from app.pedido_eventos where consulta_id = $1::uuid`,
+      [novaConsulta?.consulta_id],
     );
     ok(visitas[0].n === 0, "a consulta não escreve em pedido_eventos (AD-22)");
 

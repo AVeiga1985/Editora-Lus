@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-
 import ConsultaLoader from "@/components/consulta/consulta-loader";
 import { sessaoAtual } from "@/lib/auth/sessao";
 import { lerEscolha } from "@/lib/dominio/catalogo";
@@ -51,7 +50,9 @@ type Parametros = {
  *   * **o recibo** — quando a URL traz `?consulta=<id>`: a consulta gravada,
  *     para recarregar ou voltar (o "Pedir outra consulta" do componente limpa
  *     o parâmetro). Um id que não é do cliente responde `notFound()`, como o
- *     pedido de outro cliente em `/pedido/{id}` (INV-1, INV-3).
+ *     pedido de outro cliente em `/pedido/{id}` (INV-1, INV-3); uma base que
+ *     não responde lança, para a fronteira de erro do grupo — não é 404. Com
+ *     os dois parâmetros na URL (voltar no histórico), o recibo vence.
  *
  * A coluna inteira é uma secção dependente do pedido, em `<Suspense>`, pela
  * mesma razão de `/entrar`: com `cacheComponents`, um `cookies()` fora do
@@ -65,14 +66,22 @@ export default function PaginaDaConsulta({ searchParams }: { searchParams: Promi
   );
 }
 
-async function ConsultaDoCliente({ searchParams }: { searchParams: Promise<Parametros> }) {
+/**
+ * O corpo da página, exportado para o teste de página o montar diretamente
+ * (R15): é ele que decide o recibo, o 404 e o erro. Fora do `<Suspense>` que o
+ * `cacheComponents` exige, um teste consegue aguardá-lo como uma função.
+ */
+export async function ConsultaDoCliente({ searchParams }: { searchParams: Promise<Parametros> }) {
   await io();
   const parametros = await searchParams;
 
   // A escolha vem da URL, pura (REQ-39): um id que não é UUID sai aqui, sem
   // tocar na base; um id que já não é consultável sai depois da leitura.
   const leitura = lerEscolha({ servicos: parametros.servicos });
-  const pedida = Array.isArray(parametros.consulta) ? parametros.consulta[0] : parametros.consulta;
+  // Com `?servicos=` e `?consulta=` juntos (voltar no histórico): o recibo
+  // vence — mostra a consulta gravada — e a escolha que vem atrás na URL não é
+  // um erro (R9).
+  const pedida = primeiro(parametros.consulta);
 
   const [sessao, cromo, servicos] = await Promise.all([
     sessaoAtual(),
@@ -81,18 +90,28 @@ async function ConsultaDoCliente({ searchParams }: { searchParams: Promise<Param
   ]);
 
   const consultaveis = new Set(servicos.map((servico) => servico.id));
+  // Os que a URL trazia e o catálogo já não tem, antes de filtrar: é a lista
+  // da pergunta, não o resto dela — depois do filtro a conta seria sempre 0
+  // (R7). Mais os que a escolha cortou (o teto e os que não são UUID): a
+  // saída nunca é silenciosa (E01-REQ-37, R8).
+  const indisponiveis =
+    leitura.escolha.servicos.filter((id) => !consultaveis.has(id)).length +
+    leitura.excedentes +
+    leitura.invalidos.length;
   const escolhidos = leitura.escolha.servicos.filter((id) => consultaveis.has(id));
-  // Os que a URL trazia e já não se podem consultar: a lista deles não pode
-  // crescer com a URL, e a nota diz a contagem (E01-REQ-37).
-  const indisponiveis = leitura.escolha.servicos.length - escolhidos.length;
 
-  const [aberta, recebida] = await Promise.all([
-    lerUltimaConsulta(sessao !== null),
-    pedida ? lerRecebida(pedida) : Promise.resolve(null),
+  const userId = sessao?.userId ?? null;
+  const [aberta, lida] = await Promise.all([
+    lerUltimaConsulta(userId),
+    pedida ? lerRecebida(pedida, userId) : Promise.resolve(null),
   ]);
   // Um pedido de recibo que não é do cliente não existe para ele: a mesma
   // resposta de uma consulta inexistente (decisão 6 de `/pedido/{id}`).
-  if (pedida && !recebida) notFound();
+  if (lida?.estado === "nao_existe") notFound();
+  // Ler e não conseguir é outra coisa: o dono não pode ler que a consulta
+  // dele desapareceu por causa de uma falha da base (R6).
+  if (lida?.estado === "falhou") throw new Error(lida.mensagem);
+  const recebida = lida?.estado === "lida" ? lida.recibo : null;
 
   const grupos = gruposDaConsulta(servicos, {
     nome: (nomeChave) => nomeDoServico(cromo, nomeChave),
@@ -135,6 +154,11 @@ async function ConsultaDoCliente({ searchParams }: { searchParams: Promise<Param
 /** O nome de um serviço na língua da visita, pela mesma função da lista. */
 function nomeDoServico(cromo: ChavesDoCromo, nomeChave: string): string {
   return textosDoConsultavel(cromo.locale)(nomeChave).nome;
+}
+
+/** O primeiro valor de um parâmetro que o Next pode entregar em lista. */
+function primeiro(valor: string | string[] | undefined): string | undefined {
+  return Array.isArray(valor) ? valor[0] : valor;
 }
 
 /**

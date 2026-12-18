@@ -93,9 +93,14 @@ test("sem sessão, o envio leva a `/entrar` com os ids no destino (REQ-39)", asy
   await caixa.check();
   await page.locator(".m-consulta__botao").click();
 
-  // A navegação é inteira: a escolha vai no `destino`, não no corpo.
+  // A navegação é inteira: a escolha vai no `destino`, não no corpo. O
+  // parâmetro chega codificado (`?` vira `%3F`), e por isso compara-se o que
+  // ele contém depois de descodificado — não o texto codificado consigo mesmo
+  // (R3: a asserção anterior nunca podia passar).
   await page.waitForURL(/\/entrar\?destino=/);
-  expect(page.url()).toContain(encodeURIComponent(`/consultar?servicos=${id}`));
+  const destino = new URL(page.url()).searchParams.get("destino") ?? "";
+  expect(destino).toBe(`/consultar?servicos=${id}`);
+  expect(new URL(destino, "http://local").searchParams.get("servicos")).toBe(id);
   // E não gravou nada: sem recibo, sem estado de envio.
   await expect(page.locator("[data-consulta-recebida]")).toHaveCount(0);
 });

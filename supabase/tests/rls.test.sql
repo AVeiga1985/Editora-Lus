@@ -26,7 +26,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(156);
+select plan(158);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -1337,20 +1337,29 @@ select is(
 );
 
 -- REQ-38: a consulta nasce sem preço, sem total, sem Pix e com os dois itens.
+-- R14: «sem total nem Pix» é a coluna não existir (migração 20261221), não o
+-- valor estar nulo.
 select is(
   (
     select jsonb_build_object(
-      'total', total_centavos,
-      'pix', pix_codigo,
-      'pix_chave', pix_chave_i18n,
       'itens', (select count(*) from app.consulta_itens i where i.consulta_id = c.id),
       'estado', estado::text
     )
       from app.consultas c
      where c.id = current_setting('testes.consulta')::uuid
   ),
-  '{"total": null, "pix": null, "pix_chave": null, "itens": 2, "estado": "aberta"}'::jsonb,
-  'a consulta nasce aberta, com dois itens e sem preço, total nem Pix (REQ-38)'
+  '{"itens": 2, "estado": "aberta"}'::jsonb,
+  'a consulta nasce aberta e com dois itens (REQ-38)'
+);
+select is(
+  (
+    select count(*)::int
+      from information_schema.columns
+     where table_schema = 'app' and table_name = 'consultas'
+       and column_name in ('total_centavos', 'pix_codigo', 'pix_chave_i18n')
+  ),
+  0,
+  'a tabela de consultas não tem coluna de total nem de Pix (REQ-38, R14)'
 );
 
 -- AD-11 / REQ-40: a linha da outbox nasce na mesma transação, pendente.
@@ -1389,6 +1398,36 @@ select is(
   ),
   true,
   'o payload leva o objeto cliente com nome, email e telefone (AD-27)'
+);
+
+-- R12: o cliente do payload é o do perfil — pelos valores, não pelos tipos.
+-- Um payload com o nome vazio, ou com o e-mail no lugar do telefone, passava
+-- na prova anterior.
+select is(
+  (
+    select jsonb_build_object(
+      'nome', payload -> 'cliente' ->> 'nome',
+      'email', payload -> 'cliente' ->> 'email',
+      'telefone', payload -> 'cliente' ->> 'telefone'
+    )
+      from app.notificacoes
+     where consulta_id = current_setting('testes.consulta')::uuid
+  ),
+  (
+    -- R12: o nome do payload é o do perfil inteiro (`nome` + `sobrenome`,
+    -- aparado), como a RPC o compõe.
+    select jsonb_build_object(
+      'nome',
+      btrim(coalesce(nome, '') || ' ' || coalesce(sobrenome, '')),
+      'email',
+      email,
+      'telefone',
+      telefone
+    )
+      from app.profiles
+     where user_id = '00000000-0000-4000-8000-0000000000a1'
+  ),
+  'o cliente da outbox é o perfil de quem pediu a consulta, valor a valor (AD-27)'
 );
 set local role authenticated;
 
@@ -1554,13 +1593,15 @@ select is(
 
 -- Uma consulta não escreve em `pedido_eventos` (AD-22).
 reset role;
+-- R11: conta os eventos da consulta, não os que têm uma chave deste ou daquele
+-- prefixo — um evento com chave `pedido.*` escrito pela consulta passava.
 select is(
   (
     select count(*)::int from app.pedido_eventos
-     where chave_i18n not like 'pedido.%'
+     where consulta_id = current_setting('testes.consulta')::uuid
   ),
   0,
-  'nenhum evento de pedido nasce de uma consulta (AD-22)'
+  'nenhum evento de pedido aponta para a consulta (AD-22)'
 );
 
 -- -----------------------------------------------------------------------------
