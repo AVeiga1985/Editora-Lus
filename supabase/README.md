@@ -2,9 +2,13 @@
 
 O esquema vive no schema `app` do Postgres do Supabase. A migração
 `migrations/20261215000000_fundacao.sql` cria tudo o que E01 desenhou: schema,
-enums, 15 tabelas, a vista `pedido_itens_prazo`, os helpers e as RPCs de perfil,
+enums, 17 tabelas, a vista `pedido_itens_prazo`, os helpers e as RPCs de perfil,
 as 29 políticas de RLS, as funções de purga com `pg_cron` e a semente do
-catálogo (11 vendáveis + 8 a consultar).
+catálogo (11 vendáveis + 8 a consultar). A migração
+`20261220000000_correcoes_do_code_review.sql` aplica o que o code review de
+2026-12-17 da história 1.1 encontrou e que só se resolve com um `alter table`
+sobre uma base já migrada (chaves estrangeiras do autor, o destino dos eventos,
+o preço das consultas).
 
 O schema `app` é onde vive a verdade e **não está exposto na API**: o PostgREST
 serve só `public`. É em `public` que a migração cria:
@@ -20,6 +24,17 @@ serve só `public`. É em `public` que a migração cria:
   `execute` reservado à service role: `acesso_negado_registar` (a nota de
   auditoria da negação de `/admin`) e `admin_estado` / `admin_semear` (o
   `npm run seed`).
+
+`conta_expurgada` também é da service role (F4, code review): aberta ao `anon`,
+era um oráculo de enumeração de e-mails expurgados. `normalizar_telefone` é a
+exceção do grupo — sem estado, `immutable`, executável por `anon` e
+`authenticated`.
+
+**GRANTs que interessam.** `app.profiles`, `app.notificacoes`, `app.admins` e
+`app.contas_expurgadas` têm `select` para `authenticated`, e é a política (todas
+com `app.e_admin()` ou com o dono) que decide o que se vê — sem o `grant` a
+política nunca chegava a aplicar-se. Nenhuma tabela aceita `insert`/`update` de
+`authenticated`: as escritas são RPCs. `anon` lê só `app.servicos`.
 
 `public` não tem tabelas: quem escreve continua a ser a RPC de `app.*`, chamada
 por uma função fina. Expor `app` seria a alternativa e não é precisa — dava ao
@@ -78,9 +93,29 @@ não correm aqui. Os dois scripts abaixo fazem o mesmo contra qualquer Postgres
 ambiente ou no `.env.local` e do driver `pg` (`npm install --no-save pg`).
 
 ```sh
-npm run verificar:migracao   # aplica a migração numa transação e desfaz
+npm run check                # lint (TS6) + tsc (TS7) + vitest — não toca na base
+npm run verificar:migracao   # aplica as migrações numa transação e desfaz
 npm run test:sql             # migrações + suíte pgTAP, também em transação
+npm run verificar:sql -- <ficheiro.sql> [migração]   # um bloco SQL no ponto pedido
 ```
+
+O `check` **não** prova nada contra a base: o lint, o `tsc` e o `vitest` correm
+sem rede. Quem cria, apaga ou lê tabelas é dos dois comandos seguintes.
+
+A ligação remota vai **com o certificado verificado** (`scripts/_env.mjs`,
+`opcoesTls`): local sem TLS, gerido com `rejectUnauthorized: true` e a raiz da
+Supabase fixada em `supabase/ca-supabase-2021.pem` (`Supabase Root 2021 CA`,
+impressão digital `80:70:25:AD:…:FA`). A cadeia do pooler é autoassinada — não
+vem de uma CA pública —, por isso verificar contra o armazém do Node dava
+`SELF_SIGNED_CERT_IN_CHAIN`; e `rejectUnauthorized: false` entregava a senha do
+`SUPABASE_DB_URL` a quem estivesse no meio. Com a raiz fixada, uma CA privada a
+mais na rede continua recusada. Outro alojamento: `PGSSLROOTCERT`.
+
+`npm run verificar:review` corre `supabase/tests/code-review-1-1.sql` depois de
+todas as migrações e dentro da mesma transação: expurgo sem admins, rasto só do
+que foi expurgado, e-mail do perfil a acompanhar `auth.users`, `publicada` fixa
+na política das revisões, o destino dos eventos, as chaves do autor e as GRANTs
+das tabelas de admin. É a verificação do code review de 2026-12-17 da 1.1.
 
 **A ligação ao projeto gerido é pelo pooler.** O host `db.<ref>.supabase.co` só
 tem IPv6 e não resolve em muitas redes; a forma que funciona é o *session
@@ -103,10 +138,15 @@ comprovante de um pedido pago é intocável, e as RPCs de perfil validam no
 servidor. Numa base já migrada, `npm run test:sql -- --sem-migracoes` salta a
 aplicação.
 
-Sem `SUPABASE_DB_URL`, ambos **falham** (código 2) em vez de passarem em
-silêncio. A suíte precisa da extensão `pgtap` no projeto (o runner tenta
-`create extension if not exists pgtap` e diz o que fazer se o projeto não a
-permitir).
+Sem `SUPABASE_DB_URL`, os três **falham** (código 2) em vez de passarem em
+silêncio. A suíte precisa da extensão `pgtap` no projeto: o runner instala-a
+quando falta (`create extension if not exists pgtap`), e essa extensão é a
+única coisa que fica na base — a instalação não corre dentro de transação. É
+dita no primeiro run que a instalar.
+
+Os três desfazem sempre: o `rollback` é incondicional, também com
+`--sem-migracoes` — se a suíte não trouxer o seu próprio `rollback`, o runner
+fecha a transação na mesma em vez de deixar os dados de teste gravados.
 
 ## Ordem e idempotência
 

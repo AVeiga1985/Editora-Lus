@@ -2,7 +2,6 @@ import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
 
-import { criarClienteServidor } from "@/lib/supabase/server";
 import { env } from "@/lib/env";
 
 /**
@@ -17,9 +16,10 @@ import { env } from "@/lib/env";
  * Nenhum componente de cliente pode importar este módulo: o `server-only`
  * abaixo transforma essa tentativa num erro de build, não num vazamento.
  *
- * A leitura do rasto do expurgo (`contaEstaExpurgada`) não precisa da chave:
- * é uma RPC `public.*` que qualquer sessão pode chamar e que só devolve um
- * booleano. Vive aqui por ser a mesma consulta à "linha de admin".
+ * A leitura do rasto do expurgo (`contaEstaExpurgada`) **usa** a chave desde o
+ * code review de 2026-12-17 (F4): aberta ao `anon`, a RPC era um oráculo de
+ * enumeração de e-mails expurgados. Vive aqui por ser a mesma consulta à
+ * "linha de admin".
  */
 function lerChaveSecreta() {
   const chave = process.env.SUPABASE_SECRET_KEY;
@@ -49,12 +49,16 @@ export function criarClienteAdmin() {
  * A pergunta é feita por `public.conta_expurgada(text)`, uma função
  * `security definer` que devolve só um booleano: o rasto
  * (`app.contas_expurgadas`) guarda o e-mail antigo e o `user_id` e não é
- * legível por quem já não tem sessão. Uma falha aqui responde `false` — quem
- * volta depois do expurgo perde a nota, mas nunca a entrada.
+ * legível por quem já não tem sessão.
+ *
+ * O `execute` é só da service role: o cliente anónimo **não** pode perguntar
+ * (F4). A pergunta corre aqui, no servidor, porque é o servidor quem chama o
+ * `signUp` na sequência. Uma falha responde `false` — quem volta depois do
+ * expurgo perde a nota, mas nunca a entrada.
  */
 export async function contaEstaExpurgada(email: string): Promise<boolean> {
-  const supabase = await criarClienteServidor();
-  const { data, error } = await supabase.rpc("conta_expurgada", { p_email: email });
+  const cliente = criarClienteAdmin();
+  const { data, error } = await cliente.rpc("conta_expurgada", { p_email: email } as never);
   if (error) {
     console.error(`Falha a consultar app.contas_expurgadas: ${error.message}`);
     return false;

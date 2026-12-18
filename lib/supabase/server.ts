@@ -31,8 +31,20 @@ export async function criarClienteServidor() {
           for (const { name, value, options } of cookiesParaGravar) {
             cookieStore.set(name, value, options);
           }
-        } catch {
-          // Server Component: sem escrita de cookies. `proxy.ts` trata disso.
+        } catch (erro) {
+          // F41: só o «não se escreve cookies aqui» do Server Component é
+          // esperado. Qualquer outro erro (opções inválidas, cookie malformado)
+          // desaparecia nesta rede de segurança, e a sessão renovada nunca
+          // chegava ao browser — a pessoa era desligada no pedido seguinte sem
+          // que ninguém ficasse a saber porquê.
+          const esperado =
+            erro instanceof Error &&
+            /cookies can only be modified|Cookies can only be modified|static generation/i.test(
+              erro.message,
+            );
+          if (!esperado) {
+            console.error("Falha a gravar os cookies de sessão:", erro);
+          }
         }
       },
     },

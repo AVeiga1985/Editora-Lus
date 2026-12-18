@@ -952,6 +952,15 @@
   }
 
   /*
+   * O salto de volta à navegação (F24, chrome): o do conteúdo é o da casca; a
+   * moldura acrescenta este, para o `<header>` (`#chrome-navegacao`). Não é o
+   * primeiro Tab da página (o do conteúdo é), mas aparece com o foco como ele.
+   */
+  .m-pular--navegacao:focus-visible {
+    left: 8px;
+  }
+
+  /*
    * A página de erro (E01-REQ-58): a mesma coluna de 720px da landing, o
    * logotipo no centro, um filete de 2px e uma única saída. É uma moldura, não
    * um sítio: nada de chrome, nada de navegação.

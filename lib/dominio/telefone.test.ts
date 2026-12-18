@@ -23,6 +23,19 @@ describe("lib/dominio/telefone", () => {
       expect(digitosDoTelefone("(55) 99876-5432")).toBe("55998765432");
       expect(digitosDoTelefone("+55 55 99876-5432")).toBe("55998765432");
     });
+
+    // Os quatro casos seguintes são os mesmos que `supabase/tests/rls.test.sql`
+    // passa a `app.normalizar_telefone`: as duas cópias da regra têm de dar a
+    // mesma resposta a cada um.
+    it("aceita o E.164 colado sem o mais", () => {
+      expect(digitosDoTelefone("5511987654321")).toBe("11987654321");
+      expect(telefoneParaE164("5511987654321")).toBe("+5511987654321");
+    });
+
+    it("retira o zero de discagem colado sem o indicativo", () => {
+      expect(digitosDoTelefone("011987654321")).toBe("11987654321");
+      expect(telefoneParaE164("011987654321")).toBe("+5511987654321");
+    });
   });
 
   describe("formatarTelefone", () => {

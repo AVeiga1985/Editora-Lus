@@ -236,7 +236,9 @@ create table if not exists app.respostas (
   id uuid primary key default gen_random_uuid(),
   pedido_id uuid references app.pedidos (id) on delete cascade,
   consulta_id uuid references app.consultas (id) on delete cascade,
-  autor_id uuid references app.admins (user_id),
+  -- O autor não pode bloquear a saída do administrador: apagado o admin, o
+  -- registo fica sem autor e a conversa continua a existir.
+  autor_id uuid references app.admins (user_id) on delete set null,
   corpo text not null,
   criado_em timestamptz not null default now(),
   constraint respostas_um_destino check (
@@ -323,11 +325,15 @@ create index if not exists notificacoes_pendentes_idx on app.notificacoes (criad
 -- tradução; os textos nunca são gravados em português cru.
 create table if not exists app.pedido_eventos (
   id uuid primary key default gen_random_uuid(),
-  pedido_id uuid not null references app.pedidos (id) on delete cascade,
+  pedido_id uuid references app.pedidos (id) on delete cascade,
   consulta_id uuid references app.consultas (id) on delete cascade,
   chave_i18n text not null,
-  autor_id uuid references app.admins (user_id),
-  criado_em timestamptz not null default now()
+  autor_id uuid references app.admins (user_id) on delete set null,
+  criado_em timestamptz not null default now(),
+  -- Um evento pertence a um pedido **ou** a uma consulta, nunca aos dois nem a
+  -- nenhum: o índice de consulta já existia e um evento de consulta não tinha
+  -- onde pousar o seu destino.
+  constraint pedido_eventos_um_destino check (num_nonnulls(pedido_id, consulta_id) = 1)
 );
 
 create index if not exists pedido_eventos_pedido_idx on app.pedido_eventos (pedido_id, criado_em);
@@ -422,6 +428,9 @@ revoke all on function app.a_criar_perfil() from public, anon, authenticated;
 
 -- Antes de `auth.users` desaparecer, guarda o rasto. Sem isto o expurgo não
 -- deixaria nada e a REQ-35 nunca poderia responder o que promete.
+-- Só a conta que o expurgo marcou (`expurgado_em`) deixa rasto: uma conta
+-- apagada por outra via — o admin a limpar um teste, um pedido de eliminação —
+-- não é uma conta expurgada e não pode receber depois a resposta da REQ-35.
 create or replace function app.a_registar_expurgo()
 returns trigger
 language plpgsql
@@ -429,7 +438,12 @@ security definer
 set search_path = ''
 as $$
 begin
-  if old.email is not null then
+  if old.email is not null
+     and exists (
+       select 1 from app.profiles p
+        where p.user_id = old.id
+          and p.expurgado_em is not null
+     ) then
     insert into app.contas_expurgadas (email, user_id, expurgado_em)
     values (lower(old.email), old.id, now())
     on conflict (email) do update
@@ -447,6 +461,33 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row
   execute function app.a_criar_perfil();
+
+-- Uma mudança de e-mail na GoTrue (pedido do próprio, suporte, admin) tem de
+-- chegar ao perfil: é o perfil que a interface lê, e um e-mail velho ali é
+-- um número de pedido entregue à morada errada.
+create or replace function app.a_acompanhar_email()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.email is distinct from old.email then
+    update app.profiles
+       set email = lower(coalesce(new.email, ''))
+     where user_id = new.id;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function app.a_acompanhar_email() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_email_changed on auth.users;
+create trigger on_auth_user_email_changed
+  after update of email on auth.users
+  for each row
+  execute function app.a_acompanhar_email();
 
 drop trigger if exists on_auth_user_deleted on auth.users;
 create trigger on_auth_user_deleted
@@ -645,8 +686,13 @@ begin
     return jsonb_build_object('ok', false, 'codigo', 'campos_obrigatorios', 'chave_i18n', 'entrar.erro.sistema');
   end if;
 
+  -- O preco so existe na vitrine: um servico de consulta nunca tem valor, e
+  -- um do catalogo tem de ter um. E a mesma regra do check
+  -- `servicos_preco_por_secao` (corrigido em `20261220000000`), dita aqui antes
+  -- de chegar a base.
   if (p_secao = 'catalogo' and (p_valor_centavos is null or p_valor_centavos <= 0))
-     or (p_valor_centavos is not null and p_valor_centavos <= 0) then
+     or (p_valor_centavos is not null and p_valor_centavos <= 0)
+     or (p_secao = 'consulta' and p_valor_centavos is not null) then
     return jsonb_build_object('ok', false, 'codigo', 'valor_invalido', 'chave_i18n', 'entrar.erro.sistema');
   end if;
 
@@ -663,7 +709,10 @@ begin
     return jsonb_build_object('ok', false, 'codigo', 'servico_existente', 'chave_i18n', 'entrar.erro.sistema');
   end if;
 
-  return jsonb_build_object('ok', true, 'codigo', 'servico_criado', 'chave_i18n', 'perfil.sucesso');
+  -- `id` no regresso: quem cria precisa de o referir (o painel de E05 abre o
+  -- servico que acabou de criar), e o painel de admin da 1.1 nao tinha como o
+  -- encontrar sem procurar pelo nome.
+  return jsonb_build_object('ok', true, 'codigo', 'servico_criado', 'chave_i18n', 'perfil.sucesso', 'id', v_id);
 end;
 $$;
 
@@ -684,8 +733,17 @@ begin
     return jsonb_build_object('ok', false, 'codigo', 'sem_permissao', 'chave_i18n', 'entrar.erro.sistema');
   end if;
 
+  -- Em todas as colunas, `null` quer dizer «não mexer» — **também** no preço.
+  -- Trocá-lo por «limpar» esvaziava o preço de quem só queria mudar o prazo ou
+  -- a publicação, e o check `servicos_preco_por_secao` recusava o update.
+  -- Tirar o preço de um serviço é outra decisão (a secção muda), e não passa
+  -- por aqui.
+  if p_valor_centavos is not null and p_valor_centavos <= 0 then
+    return jsonb_build_object('ok', false, 'codigo', 'valor_invalido', 'chave_i18n', 'entrar.erro.sistema');
+  end if;
+
   update app.servicos
-     set valor_centavos = coalesce(p_valor_centavos, valor_centavos),
+     set valor_centavos = case when p_valor_centavos is not null then p_valor_centavos else valor_centavos end,
          prazo_horas = coalesce(p_prazo_horas, prazo_horas),
          ordem = coalesce(p_ordem, ordem),
          publicado = coalesce(p_publicado, publicado),
@@ -769,7 +827,14 @@ begin
   -- "+55" e o "0" de discagem não fazem parte do número nacional. A ordem
   -- importa: um DDD 55 real ("(55) 99876-5432") só perde o indicativo quando
   -- este veio escrito.
-  if left(v_bruto, 3) = '+55' and length(v_digitos) > 11 then
+  --
+  -- O número E.164 escrito sem o `+` (`5511987654321`) entra pelo mesmo ramo.
+  -- Sem ele, a versão SQL dizia «inválido» ao número que a versão de
+  -- JavaScript (`digitosDoTelefone`) mostrava como válido: as duas cópias da
+  -- regra discordavam no caso mais comum de colar o número. O DDD 55 escrito
+  -- por extenso (11 dígitos) nunca entra: é um número, não um indicativo.
+  if (left(v_bruto, 3) = '+55' and length(v_digitos) > 11)
+     or (left(v_digitos, 2) = '55' and length(v_digitos) = 13) then
     v_digitos := substr(v_digitos, 3);
   end if;
   if left(v_digitos, 1) = '0' and length(v_digitos) = 12 then
@@ -897,7 +962,11 @@ revoke all on app.profiles, app.admins, app.pedidos, app.pedido_itens,
   app.revisoes, app.notificacoes, app.pedido_eventos,
   app.avisos_atraso_vistos, app.acessos_negados from anon;
 revoke all on app.servicos from anon;
-revoke all on app.contas_expurgadas from anon, authenticated;
+-- F5: o rasto do expurgo é lido pela função `public.conta_expurgada` (definer,
+-- service role) e pela política de admin. Sem estes três papéis, o `revoke`
+-- contradizia o `grant` logo abaixo — e o `anon` não perdia nada, porque
+-- `revoke all` só tirava o que se tivesse dado.
+revoke all on app.contas_expurgadas from public, anon, authenticated;
 
 grant select on app.servicos to anon;
 
@@ -915,6 +984,13 @@ grant select on app.acessos_negados to authenticated;
 
 -- `profiles` não tem GRANT de UPDATE/INSERT: as escritas passam pelas RPCs.
 -- `notificacoes` e `acessos_negados` só o service_role escreve.
+--
+-- As três tabelas seguintes têm política para `authenticated` mas nenhum
+-- `select`: a política nunca chegava a aplicar-se e o admin — que é quem a
+-- política deixa passar — lia zero linhas. A leitura fica aberta ao papel; é a
+-- política (`app.e_admin()` em todas) que decide quem vê o quê.
+grant select on app.notificacoes, app.admins, app.contas_expurgadas to authenticated;
+
 grant all on app.profiles, app.admins, app.servicos, app.pedidos, app.pedido_itens,
   app.consultas, app.consulta_itens, app.respostas, app.arquivos, app.revisoes,
   app.notificacoes, app.pedido_eventos, app.avisos_atraso_vistos,
@@ -1064,6 +1140,9 @@ create policy "revisoes: dono cria no seu pedido" on app.revisoes
   for insert to authenticated
   with check (
     cliente_id = (select auth.uid())
+    -- `publicada` é da moderação: sem esta linha o cliente publicaria a sua
+    -- própria revisão para todos os clientes autenticados pela API.
+    and publicada = false
     and exists (
       select 1 from app.pedidos p
       where p.id = revisoes.pedido_id
@@ -1149,12 +1228,21 @@ create policy "acessos_negados: admin lê" on app.acessos_negados
 -- -----------------------------------------------------------------------------
 -- 9.7 Vistas de leitura em `public` ------------------------------------------
 -- -----------------------------------------------------------------------------
--- Superfície pública da purga (E01-REQ-35): a entrada procura aqui o e-mail
--- de quem tenta criar conta de novo, para responder "Não encontramos um pedido
--- em análise" em vez de o tratar como cliente novo. É uma função e não uma
--- vista porque a resposta é um booleano: quem pergunta nunca recebe a linha, a
--- data do expurgo ou o `user_id` antigo. `security invoker` não serve (`anon`
--- não pode ler `app.contas_expurgadas`); `definer` lê a tabela sem a expor.
+-- Superfície da purga (E01-REQ-35): a entrada procura aqui o e-mail de quem
+-- tenta criar conta de novo, para responder "Não encontramos um pedido em
+-- análise" em vez de o tratar como cliente novo. É uma função e não uma vista
+-- porque a resposta é um booleano: quem pergunta nunca recebe a linha, a data
+-- do expurgo ou o `user_id` antigo. `security invoker` não serve (`anon` não
+-- pode ler `app.contas_expurgadas`); `definer` lê a tabela sem a expor.
+--
+-- **Só o servidor a executa** (F4, code review). Aberta ao `anon`, a função
+-- era um oráculo de enumeração: qualquer um testava e-mails à velocidade da
+-- rede e ficava a saber, sem conta e sem deixar rasto, quais foram expurgados
+-- — e, por omissão, quais **não** o foram, o que num produto brasileiro é
+-- dizer que uma pessoa é cliente. Quem tem o e-mail de alguém já pode fazer
+-- isso com o `signUp`, mas esse caminho cria conta e é limitado; este é
+-- silencioso e ilimitado. A entrada corre no servidor (`actions/entrada.ts`)
+-- e pergunta com a service role, que a base já distingue da sessão.
 create or replace function public.conta_expurgada(p_email text)
 returns boolean
 language sql
@@ -1169,8 +1257,8 @@ as $$
   );
 $$;
 
-revoke all on function public.conta_expurgada(text) from public;
-grant execute on function public.conta_expurgada(text) to anon, authenticated, service_role;
+revoke all on function public.conta_expurgada(text) from public, anon, authenticated;
+grant execute on function public.conta_expurgada(text) to service_role;
 
 -- -----------------------------------------------------------------------------
 -- 9.7 Vistas de leitura em `public` ------------------------------------------
@@ -1217,10 +1305,15 @@ grant all on public.profiles, public.servicos, public.pedidos, public.pedido_ite
 --      `pagamento_confirmado_em`. Um único pedido pago torna a conta perpétua.
 --
 --      Antes de apagar o perfil grava `expurgado_em`; o trigger
---      `on_auth_user_deleted` copia essa marca para `app.contas_expurgadas`
---      e só depois `auth.users` desaparece (cascata em `app.profiles`). Sem a
+--      `on_auth_user_deleted` lê essa marca para só então registar o e-mail em
+--      `app.contas_expurgadas` (cascata em `app.profiles` depois). Sem a
 --      marca, quem voltasse a entrar com o mesmo e-mail seria um cliente novo
 --      e a REQ-35 não teria como responder.
+--
+--      **A conta de administrador nunca é expurgada** (decisão do dono,
+--      2026-12-17): não tem pedidos nem pagamento, por isso é precisamente o
+--      perfil que a regra dos 90 dias apagaria — e com ele o painel ficava
+--      sem quem entrasse.
 create or replace function app.expurgar_sem_pagamento()
 returns integer
 language plpgsql
@@ -1235,6 +1328,9 @@ begin
     select p.user_id
       from app.profiles p
      where p.criado_em <= now() - interval '90 days'
+       and not exists (
+         select 1 from app.admins a where a.user_id = p.user_id
+       )
        and not exists (
          select 1 from app.pedidos pe
           where pe.cliente_id = p.user_id

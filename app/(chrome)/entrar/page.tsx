@@ -40,6 +40,10 @@ type Parametros = {
   destino?: string | string[];
   /** `1` quando a guarda do painel negou o acesso (REQ-28). */
   negado?: string | string[];
+  /** `1` quando se acabou de entrar numa conta que já existia (F44). */
+  entrou?: string | string[];
+  /** `1` quando a conta nasceu depois do expurgo de 90 dias (F19, REQ-35). */
+  expurgado?: string | string[];
   /** `?livro=0` desmarca a criação do livro (REQ-11, omissão marcada). */
   livro?: string | string[];
   /** `?servicos=uuid,uuid` — a escolha da composição, sem gravar nada. */
@@ -86,6 +90,10 @@ type Consulta = {
   destino: string;
   sessao: Sessao | null;
   negacao: string | null;
+  /** A frase que diz como se entrou: criada agora ou já havia (F44). */
+  conta: string | null;
+  /** A nota do expurgo, quando se acabou de entrar depois da purga (F19). */
+  expurgado: string | null;
   /** `null` até a composição ser lida (a reserva estática não lê a base). */
   composicao: ComposicaoPronta | null;
   /** O pedido pendente do cliente, com Pix e painel no lugar da composição. */
@@ -110,6 +118,8 @@ const VAZIA: Consulta = {
   destino: "",
   sessao: null,
   negacao: null,
+  conta: null,
+  expurgado: null,
   composicao: null,
   pendente: null,
   qrDados: null,
@@ -127,6 +137,9 @@ async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametr
   const negado = Array.isArray(parametros.negado)
     ? parametros.negado[0] === "1"
     : parametros.negado === "1";
+  const acabouDeEntrar = Array.isArray(parametros.entrou)
+    ? parametros.entrou[0] === "1"
+    : parametros.entrou === "1";
 
   // A escolha vem da URL, pura (REQ-11, REQ-14): um id que não é UUID sai aqui,
   // sem tocar na base; um id que já não existe sai na resposta da RPC.
@@ -165,6 +178,20 @@ async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametr
   const negacao = negado
     ? (chavesDaTela(cromo.locale, CHAVES_DA_NEGACAO)["admin.negado"] ?? null)
     : null;
+  // F44: «Conta criada» só é verdade para quem criou. Quem entrou numa conta
+  // que já existia (o formulário volta a `/entrar?entrou=1`) lê «Sessão
+  // iniciada» — a chave já existia no catálogo e nunca chegava a aparecer.
+  const conta = acabouDeEntrar
+    ? (chavesDaTela(cromo.locale, ["entrar.sucesso.entrou"])["entrar.sucesso.entrou"] ?? null)
+    : null;
+  // F19: a nota de quem voltou depois da purga. O formulário leva-a na URL
+  // (`?expurgado=1`) e a frase é do catálogo, como todas.
+  const veioDoExpurgo = Array.isArray(parametros.expurgado)
+    ? parametros.expurgado[0] === "1"
+    : parametros.expurgado === "1";
+  const expurgado = veioDoExpurgo
+    ? (chavesDaTela(cromo.locale, ["entrar.erro.expurgado"])["entrar.erro.expurgado"] ?? null)
+    : null;
 
   return (
     <ColunaDaEntrada
@@ -173,6 +200,8 @@ async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametr
         destino,
         sessao,
         negacao,
+        conta,
+        expurgado,
         composicao: {
           escolha: leitura.escolha,
           leitura: {
@@ -235,11 +264,23 @@ function ColunaDaEntrada({
 
       <hr className="my-8 border-0 border-t border-rule" />
 
+      {/*
+        F19: a nota do expurgo (REQ-35) vive junto da conta que acabou de abrir.
+        O formulário desaparece nesse caso, por isso o aviso sobe para aqui —
+        sem ele, quem volta depois da purga ficava sem saber por que a conta
+        era nova nem por que não encontrou o pedido.
+      */}
+      {consulta.expurgado ? (
+        <p className="m-alert m-alert--acao mb-6" role="status" data-aviso>
+          {consulta.expurgado}
+        </p>
+      ) : null}
+
       {consulta.sessao ? (
         <section className="flex flex-col gap-4" aria-labelledby="entrada-titulo">
           {/* conta-ok: com que e-mail se está a comprar. */}
           <p className="m-label" role="status" data-conta-ok>
-            {cromo.formulario["entrar.sucesso.conta"]} · {consulta.sessao.email ?? ""}
+            {(consulta.conta ?? cromo.formulario["entrar.sucesso.conta"]) ?? ""} · {consulta.sessao.email ?? ""}
           </p>
           {/*
             REQ-05..08: com sessão, quem chegou aqui por causa de uma rota
@@ -258,7 +299,16 @@ function ColunaDaEntrada({
         </section>
       ) : (
         <section aria-labelledby="entrada-titulo">
-          <FormularioDeEntrada textos={cromo.formulario} destino={consulta.destino} />
+          {/*
+            F29: a negação do painel quer «entrar com outra conta», não «criar
+            uma». O modo inicial muda e a troca ganha a sua própria frase —
+            o formulário mostra "Criar conta" e leva de volta, sem beco.
+          */}
+          <FormularioDeEntrada
+            textos={cromo.formulario}
+            destino={consulta.destino}
+            modoInicial={consulta.negacao ? "entrar" : "criar"}
+          />
         </section>
       )}
 

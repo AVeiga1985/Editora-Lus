@@ -24,8 +24,18 @@ import { criarClienteServidor } from "@/lib/supabase/server";
  * informativo (o expurgo) não deixe a pessoa sem saber para onde ir.
  */
 export type ResultadoDaEntrada =
-  | { ok: true; destino: string }
-  | { ok: false; erros: Record<string, string>; chave?: string; destino?: string };
+  // `entrou` distingue «criei a conta» de «entrei na que já havia»: a coluna
+  // de conta diz uma das duas, e a frase de sucesso existia no catálogo
+  // (`entrar.sucesso.entrou`) para dizer a segunda sem mentir na primeira.
+  | { ok: true; destino: string; entrou?: boolean }
+  | {
+      ok: false;
+      erros: Record<string, string>;
+      chave?: string;
+      destino?: string;
+      /** A sessão ficou aberta apesar do `ok: false` (o caso do expurgo). */
+      autenticado?: boolean;
+    };
 
 export async function criarConta(
   _estado: ResultadoDaEntrada | null,
@@ -60,6 +70,15 @@ export async function criarConta(
     return { ok: false, erros: {}, chave: chaveDoErroDeAutenticacao(error.message) };
   }
 
+  // O GoTrue **não** responde com erro a um e-mail já registado quando a
+  // confirmação está desligada: devolve `user` e nenhuma sessão, com
+  // `identities` vazio. Lida como «falta confirmar e-mail», a resposta dizia a
+  // quem já tem conta que precisava de abrir o e-mail — e nunca oferecia a
+  // passagem para «entrar», que é a frase da experiência.
+  if (data.user && (data.user.identities?.length ?? 0) === 0) {
+    return { ok: false, erros: {}, chave: "entrar.erro.email.usado" };
+  }
+
   // Confirmação de e-mail desligada: a sessão já está nos cookies. Se o
   // projeto exigir confirmação, `session` vem nulo e a conta fica à espera —
   // o E01 diz à pessoa o que falta em vez de a deixar numa página vazia.
@@ -89,7 +108,17 @@ export async function criarConta(
   // A nota é informativa: a conta está criada e a sessão aberta, por isso
   // continua a haver destino (a composição, quando ela existir no S2).
   if (expurgada) {
-    return { ok: false, erros: {}, chave: "entrar.erro.expurgado", destino: "/entrar" };
+    // A conta foi criada e a sessão está aberta: o `ok: false` é da **nota**,
+    // não do que aconteceu. Sem `autenticado`, o formulário ficava no ecrã de
+    // entrada com o foco num aviso e a pessoa via `conta-ok` por baixo, sem
+    // saber que já tinha entrado.
+    return {
+      ok: false,
+      erros: {},
+      chave: "entrar.erro.expurgado",
+      destino: "/entrar",
+      autenticado: true,
+    };
   }
 
   const destino = destinoValido(dados.get("destino"));
@@ -119,16 +148,25 @@ export async function entrarNaConta(
 
   revalidatePath("/", "layout");
   const destino = destinoValido(dados.get("destino"));
-  return { ok: true, destino: destino ?? "/entrar" };
+  return { ok: true, destino: destino ?? "/entrar", entrou: true };
 }
 
 /**
  * Sair. Chamada pelo formulário do chrome e pela ação de `/perfil`; os cookies
  * de sessão são apagados no servidor e a próxima leitura já não vê sessão.
+ *
+ * Um erro do `signOut` (rede em baixo, GoTrue a responder mal) **não** leva a
+ * pessoa a `/entrar` a fingir que saiu: os cookies ficaram e a próxima visita
+ * reabria a sessão, mostrando-a outra vez dentro da conta depois de ter lido
+ * «Sair». Fica onde está, com a frase de erro que a Server Action devolve.
  */
-export async function sairDaConta(): Promise<void> {
+export async function sairDaConta(): Promise<{ ok: boolean }> {
   const supabase = await criarClienteServidor();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    console.error(`Falha a sair da conta: ${error.message}`);
+    return { ok: false };
+  }
   revalidatePath("/", "layout");
   redirect("/entrar");
 }

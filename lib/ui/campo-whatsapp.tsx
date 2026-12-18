@@ -86,6 +86,11 @@ export default function CampoDoWhatsApp({
           onChange={(evento) => {
             const mascarado = formatarTelefone(evento.currentTarget.value);
             setValor(mascarado);
+            // O aviso do foco a sair é do valor que ele viu: enquanto se
+            // corrige o número, "Faltam dígitos" continua a ser verdade e
+            // continua à vista. Dizer que o número está completo é o que
+            // apaga a frase (e o `aria-invalid` sai com ela).
+            if (curto && diagnosticarTelefone(mascarado) !== "curto") setCurto(undefined);
             onValor?.(mascarado);
           }}
           onBlur={aoSair}

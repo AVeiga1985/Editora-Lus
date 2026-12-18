@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 
 import { completarCadastro, sairDoComplemento, type ResultadoDoComplemento } from "@/actions/completar-cadastro";
@@ -40,6 +41,14 @@ export default function FormularioDoComplemento({
   );
 
   const formulario = useRef<HTMLFormElement>(null);
+  const router = useRouter();
+
+  // Gravar fecha o complemento: a ação devolve o destino em vez de redirecionar
+  // (um `redirect` dentro de `useActionState` descartava o resultado) e quem
+  // leva o cliente ao resto do produto é este efeito.
+  useEffect(() => {
+    if (resultado?.ok) router.replace(resultado.destino);
+  }, [resultado, router]);
 
   // Um foco por resposta: o primeiro campo que o servidor recusou.
   useEffect(() => {
@@ -52,8 +61,14 @@ export default function FormularioDoComplemento({
   const erroDe = (campo: string) =>
     resultado && !resultado.ok && resultado.erros?.[campo] ? t(`entrar.erro.${campo}`) : undefined;
 
+  // A frase da resposta só aparece sozinha: se o servidor marcou um campo, é o
+  // erro desse campo que fala e o alerta genérico calava-se em cima dele — a
+  // mesma regra do formulário de entrada (`formulario.tsx`).
+  const temErroDeCampo = Object.keys(resultado && !resultado.ok ? (resultado.erros ?? {}) : {}).length > 0;
   const chaveDoServidor =
-    resultado && !resultado.ok ? (resultado.chave ?? "cadastro.erro.sistema") : undefined;
+    resultado && !resultado.ok && !temErroDeCampo
+      ? (resultado.chave ?? "cadastro.erro.sistema")
+      : undefined;
 
   return (
     <form ref={formulario} action={continuar} className="flex flex-col gap-5">

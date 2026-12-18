@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
+import { COOKIE_DO_IDIOMA } from "@/lib/i18n";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 /**
@@ -20,8 +21,8 @@ export async function gravarIdioma(idioma: "pt" | "en" | "es"): Promise<{ ok: bo
   }
 
   const jarro = await cookies();
-  const idiomaAnterior = jarro.get("lang")?.value;
-  jarro.set("lang", idioma, {
+  const idiomaAnterior = jarro.get(COOKIE_DO_IDIOMA)?.value;
+  jarro.set(COOKIE_DO_IDIOMA, idioma, {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
@@ -39,13 +40,13 @@ export async function gravarIdioma(idioma: "pt" | "en" | "es"): Promise<{ ok: bo
     const ok = (res as { ok?: boolean } | null)?.ok === true;
     if (error || !ok) {
       if (idiomaAnterior) {
-        jarro.set("lang", idiomaAnterior, {
+        jarro.set(COOKIE_DO_IDIOMA, idiomaAnterior, {
           path: "/",
           maxAge: 60 * 60 * 24 * 365,
           sameSite: "lax",
         });
       } else {
-        jarro.delete("lang");
+        jarro.delete(COOKIE_DO_IDIOMA);
       }
       return { ok: false };
     }

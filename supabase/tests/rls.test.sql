@@ -26,7 +26,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(144);
+select plan(156);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -209,13 +209,19 @@ select is(
   'cliente A vê a própria revisão'
 );
 
--- `app.admins` não tem GRANT para `authenticated`: o cliente nem consegue
--- contar linhas — o isolamento é mais forte do que uma política.
-select throws_ok(
-  'select count(*) from app.admins',
-  '42501',
-  null,
-  'cliente A não lê a tabela de admins'
+-- F34 (code review): `app.admins` **tem** `select` para `authenticated` — sem
+-- ele, a política «admins: o próprio lê» nunca chegava a aplicar-se e o admin
+-- lia zero linhas. Quem segura a leitura é a política: o cliente A entra, mas
+-- só vê a linha que é dele; a linha do admin não aparece.
+select is(
+  (select count(*)::int from app.admins),
+  0,
+  'o cliente A é lido por app.admins (grant) e não vê a linha do admin (política)'
+);
+select is(
+  (select count(*)::int from app.admins where user_id = '00000000-0000-4000-8000-0000000000f1'),
+  0,
+  'o cliente A não vê o administrador na tabela'
 );
 
 select is(
@@ -295,6 +301,19 @@ select throws_ok(
   '42501',
   null,
   'nem o dono escreve revisão num pedido ainda pendente'
+);
+
+-- F1 (code review): `publicada` é da moderação. Sem esta recusa, o cliente
+-- publicava a própria revisão pela API, sem passar por ninguém.
+select throws_ok(
+  format(
+    'insert into app.revisoes (pedido_id, cliente_id, nota, publicada) values (%L, %L, 1, true)',
+    '10000000-0000-4000-8000-0000000000a3',
+    '00000000-0000-4000-8000-0000000000a1'
+  ),
+  '42501',
+  null,
+  'o cliente não publica a própria revisão (publicada fica false)'
 );
 
 -- REQ-54: o comprovante de um pedido pago não se escreve nem se substitui.
@@ -1542,6 +1561,86 @@ select is(
   ),
   0,
   'nenhum evento de pedido nasce de uma consulta (AD-22)'
+);
+
+-- -----------------------------------------------------------------------------
+-- Telefone: as duas cópias da regra, os mesmos casos (F17, code review)
+-- -----------------------------------------------------------------------------
+-- O comentário de `lib/dominio/telefone.ts` dizia que as duas versões não
+-- estavam provadas iguais. Estes cinco casos são os mesmos de
+-- `lib/dominio/telefone.test.ts`; o SQL discordava do JavaScript no E.164 sem
+-- o `+` e no zero de discagem colado — os dois casos mais comuns de colar um
+-- número.
+reset role;
+select is(
+  app.normalizar_telefone('(11) 98765-4321'),
+  '+5511987654321',
+  'normalizar_telefone: máscara'
+);
+select is(
+  app.normalizar_telefone('+55 11 98765-4321'),
+  '+5511987654321',
+  'normalizar_telefone: +55 escrito'
+);
+select is(
+  app.normalizar_telefone('5511987654321'),
+  '+5511987654321',
+  'normalizar_telefone: E.164 colado sem o mais'
+);
+select is(
+  app.normalizar_telefone('011 98765-4321'),
+  '+5511987654321',
+  'normalizar_telefone: zero de discagem com o indicativo'
+);
+select is(
+  app.normalizar_telefone('(55) 99876-5432'),
+  '+5555998765432',
+  'normalizar_telefone: DDD 55 não perde o DDD'
+);
+
+-- -----------------------------------------------------------------------------
+-- §  Grão dos dois writers de catálogo (F7, code review)
+-- -----------------------------------------------------------------------------
+-- A consulta nunca tem preço e o catálogo tem de ter um: a mesma regra do
+-- check `servicos_preco_por_secao`, dita antes de chegar à base.
+--
+-- `app.servico_criar` e `app.servico_atualizar` exigem `app.e_admin()`, que lê
+-- `auth.uid()` do JWT: o papel do Postgres não basta. O bloco entra como o
+-- administrador `…f1`, que já existe desde o topo da suíte.
+reset role;
+set local role authenticated;
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-0000000000f1","role":"authenticated"}',
+  true
+); end $$;
+select is(
+  (select (app.servico_criar('catalogo', 'novo_consultavel', 'capa', 'novo_consultavel.desc', 9500, null, 900)) ->> 'codigo'),
+  'servico_criado',
+  'o admin cria um serviço de catálogo'
+);
+-- A RPC devolve o `id` do serviço criado; o preço lê-se por ele.
+select is(
+  (select valor_centavos from app.servicos
+    where id = (select (app.servico_criar('consulta', 'consulta_sem_preco', 'capa', 'consulta_sem_preco.desc', null, null, 901)) ->> 'id')::uuid),
+  null,
+  'a consulta é criada sem preço (o check e a RPC concordam)'
+);
+select is(
+  (select (app.servico_criar('consulta', 'consulta_com_preco', 'capa', 'consulta_com_preco.desc', 9700, null, 902)) ->> 'codigo'),
+  'valor_invalido',
+  'um serviço de consulta não se cria com preço'
+);
+select is(
+  (select (app.servico_atualizar(id, null, null, null, true)) ->> 'codigo'
+     from app.servicos where nome_chave = 'novo_consultavel'),
+  'servico_atualizado',
+  'o admin atualiza o serviço sem tocar no preço'
+);
+select is(
+  (select valor_centavos from app.servicos where nome_chave = 'novo_consultavel'),
+  9500,
+  'o preço ficou onde estava'
 );
 
 reset role;

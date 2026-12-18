@@ -49,6 +49,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { carregarEnvLocal } from "./_env.mjs";
+import { ligarAoPg } from "./_testes-sql.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIGRACOES = path.join(RAIZ, "supabase", "migrations");
@@ -120,27 +121,16 @@ const ok = (condicao, descricao, detalhe) => {
   }
 };
 
-async function ligar(databaseUrl) {
-  let pg;
+async function ligar() {
+  // A ligação (local sem TLS, remoto verificado) é a mesma dos outros scripts
+  // e vive em `_testes-sql.mjs` (F10, code review): a decisão de TLS não se
+  // repete por script.
   try {
-    pg = await import("pg");
-  } catch {
-    console.error(
-      "\n✗ Falta o driver `pg`. Instala-o sem tocar no package.json:\n  npm install --no-save pg\n",
-    );
+    return await ligarAoPg("verificar-migracao");
+  } catch (erro) {
+    console.error(`\n✗ ${erro.message}\n`);
     process.exit(2);
   }
-  const client = new pg.default.Client({
-    connectionString: databaseUrl,
-    // A base gerida usa TLS; `no-verify` evita depender da CA local.
-    // TLS só quando o anfitrião não é local; `no-verify` evita depender da CA.
-    ssl: /localhost|127\.0\.0\.1/.test(databaseUrl) && !/sslmode=require/i.test(databaseUrl)
-      ? false
-      : { rejectUnauthorized: false },
-    application_name: "verificar-migracao",
-  });
-  await client.connect();
-  return client;
 }
 
 async function main() {
@@ -163,7 +153,7 @@ async function main() {
     process.exit(2);
   }
 
-  const client = await ligar(databaseUrl);
+  const client = await ligar();
   try {
     console.log(`Migrações a aplicar: ${ficheiros.join(", ")}`);
     await client.query("begin");
@@ -206,6 +196,25 @@ async function main() {
       "select count(*)::int as n from pg_policies where schemaname = 'app'",
     );
     ok(politicas[0].n >= 29, `políticas em app (${politicas[0].n})`);
+
+    // F14: as políticas que guardam o pagamento e a moderação existem pelo nome,
+    // não só pela contagem — uma política apagada num refactor não mudaria o `>=`.
+    // Uma delas vive em `storage` (o comprovante): o filtro é pelo nome, não
+    // pelo schema.
+    const { rows: guardas } = await client.query(
+      "select policyname from pg_policies where policyname = any($1) order by policyname",
+      [
+        [
+          "comprovantes: dono anexa antes do pagamento",
+          "revisoes: dono cria no seu pedido",
+          "acessos_negados: admin lê",
+        ],
+      ],
+    );
+    for (const { policyname } of guardas) {
+      ok(true, `política presente: ${policyname}`);
+    }
+    ok(guardas.length === 3, `as três políticas de guarda existem (${guardas.length}/3)`);
 
     const { rows: cronLigado } = await client.query(
       "select count(*)::int as n from pg_extension where extname = 'pg_cron'",
@@ -477,15 +486,22 @@ async function main() {
       [cliente, dias(80)],
     );
 
-    // A vista tem duas linhas: o item do pedido pago há 89 dias (a data-limite
-    // passou) e o item de um pedido pago há 10 minutos (dentro do prazo). A
-    // primeira prova o predicado positivo, a segunda o negativo.
+    // A vista expõe uma linha por item de pedido — e há quatro pedidos com
+    // item nesta base de teste: um pago há 91 dias, um pago há 10 minutos e o
+    // pendente da composição (que a migração de composição também alimenta).
+    // A verificação procura os seus dois casos pelo dono, em vez de contar
+    // linhas: a contagem mudava sempre que uma migração nova criasse itens.
     const { rows: prazo } = await client.query(
-      "select atrasado, entregue_em from app.pedido_itens_prazo i order by previsto_para",
+      `select i.pedido_id, i.atrasado, i.entregue_em
+         from app.pedido_itens_prazo i
+        where i.pedido_id in ('10000000-0000-4000-8000-000000000003', $1::uuid)
+        order by i.pedido_id`,
+      [pedidoRecente[0].id],
     );
-    ok(prazo.length === 2, `a vista expõe uma linha por item (${prazo.length})`);
+    ok(prazo.length === 2, `a vista expõe os dois itens de teste (${prazo.length})`);
     ok(
-      prazo.length === 2 && prazo[0].atrasado === true && prazo[1].atrasado === false,
+      prazo.some((l) => l.pedido_id === "10000000-0000-4000-8000-000000000003" && l.atrasado === true) &&
+        prazo.some((l) => l.pedido_id === pedidoRecente[0].id && l.atrasado === false),
       "o item de um pedido pago há muito conta como atrasado; o de um pedido recente não",
       JSON.stringify(prazo),
     );
@@ -526,11 +542,14 @@ async function main() {
     console.log("\napp.expurgar_sem_pagamento() (AD-16, REQ-33/REQ-34)");
     // Perfis com 89, 90 e 91 dias, com e sem pedido pago: com `<= 90 dias`
     // (REQ-33), o de 90 exatos também sai — só o de 89 fica.
+    // A quinta é a conta de administrador: velha e sem pedidos, é exatamente a
+    // que a regra apagaria se não houvesse exceção (decisão do dono, 2026-12-17).
     const contas = [
       ["antigo-sem-pagamento", 91],
       ["limite-sem-pagamento", 90],
       ["antigo-com-pagamento", 91],
       ["recente-sem-pagamento", 89],
+      ["admin-antigo", 200],
     ];
     for (const [email, idade] of contas) {
       const { rows } = await client.query(
@@ -554,13 +573,25 @@ async function main() {
           [id],
         );
       }
+      if (email === "admin-antigo") {
+        await client.query("insert into app.admins (user_id, ativo) values ($1, true)", [id]);
+      }
     }
 
     const { rows: expurgo } = await client.query("select app.expurgar_sem_pagamento() as n");
-    ok(expurgo[0].n === 2, `apaga os perfis de 90 e 91 dias sem pagamento (${expurgo[0].n})`);
+    // `>= 2`: os dois perfis velhos desta corrida têm de sair, e a base gerida
+    // pode ter outros — a verificação abaixo é que prova quais (e quais ficam).
+    ok(
+      expurgo[0].n >= 2,
+      `apaga os perfis de 90 e 91 dias sem pagamento e não o admin (${expurgo[0].n})`,
+    );
 
+    // Só as contas de teste desta corrida: a base gerida pode ter outras, e a
+    // verificação não pode depender de estar vazia.
     const { rows: restantes } = await client.query(
-      "select email from auth.users where email like '%@teste.local' order by email",
+      `select email from auth.users
+        where email like '%@teste.local' or email like '%@verificar.local'
+        order by email`,
     );
     const emails = restantes.map((r) => r.email);
     ok(!emails.includes("antigo-sem-pagamento@teste.local"), "o perfil de 91 dias sem pagamento desapareceu");
@@ -577,6 +608,10 @@ async function main() {
       "o perfil de 91 dias com um pedido pago fica (REQ-34)",
     );
     ok(emails.includes("recente-sem-pagamento@teste.local"), "o perfil recente fica");
+    ok(
+      emails.includes("admin-antigo@teste.local"),
+      "a conta de administrador não entra na regra dos 90 dias",
+    );
 
     const { rows: rasto } = await client.query(
       "select email from app.contas_expurgadas where email like '%@teste.local' order by email",
@@ -668,6 +703,24 @@ async function main() {
       rastoNegado,
       "o cliente não lê app.contas_expurgadas (sem GRANT): o rasto é só do servidor",
     );
+
+    // F4: a RPC também não pode ser um oráculo. Aberta ao `authenticated`, ou
+    // ao `anon` quando a entrada passa a perguntar com a service role, qualquer
+    // sessão enumerava e-mails expurgados.
+    for (const papel of ["authenticated", "anon"]) {
+      await client.query(`set local role ${papel}`);
+      let oraculoNegado = false;
+      await client.query("savepoint oraculo");
+      try {
+        await client.query("select public.conta_expurgada('alguem@teste.local')");
+        await client.query("release savepoint oraculo");
+      } catch (erro) {
+        await client.query("rollback to savepoint oraculo");
+        oraculoNegado = erro.code === "42501";
+      }
+      ok(oraculoNegado, `${papel} não executa public.conta_expurgada (só a service role)`);
+    }
+    await client.query("set local role authenticated");
 
     console.log("\nRPCs do pedido, a correr como `authenticated` (REQ-13..23)");
     // O cliente A do fixture ainda tem o pedido `…004` pendente (o índice

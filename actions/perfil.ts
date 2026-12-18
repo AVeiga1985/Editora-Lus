@@ -1,8 +1,10 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { camposComErro, doFormulario, schemaDoPerfil } from "@/lib/auth/validacao";
+import { COOKIE_DO_IDIOMA } from "@/lib/i18n";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 /**
@@ -47,6 +49,17 @@ export async function guardarPerfil(
   if (!resposta?.ok) {
     return { ok: false, erros: {}, chave: resposta?.chave_i18n ?? "perfil.erro.sistema" };
   }
+
+  // F20: a língua do perfil também é a do chrome, e o chrome lê o cookie
+  // (`chavesDoCromo` → `idiomaDoPedido` em vários sítios, como a casca e a
+  // reserva estática). Gravá-la só em `app.profiles` deixava o perfil em `en` e
+  // a moldura em `pt` até o cookie ser tocado noutro ecrã.
+  const jarro = await cookies();
+  jarro.set(COOKIE_DO_IDIOMA, idioma, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
 
   // O nome vive no chrome: sem isto, a moldura só se corrigia na visita
   // seguinte.

@@ -18,6 +18,8 @@
     "seed": "node scripts/seed-admin.mjs",
     "seed:check": "node scripts/seed-admin.mjs --check",
     "test:sql": "node scripts/test-sql.mjs",
+    "verificar:sql": "node scripts/_testes-sql.mjs",
+    "verificar:review": "node scripts/_testes-sql.mjs supabase/tests/code-review-1-1.sql",
     "verificar:migracao": "node scripts/verificar-migracao.mjs"
   },
   "dependencies": {

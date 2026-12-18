@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 import { carregarEnvLocal } from "./_env.mjs";
+import { ligarAoPg } from "./_testes-sql.mjs";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIGRACOES = path.join(RAIZ, "supabase", "migrations");
@@ -35,16 +36,26 @@ async function carregarPg() {
     return (await import("pg")).default;
   } catch {
     console.error("\n✗ Falta o driver `pg`. Instala-o sem tocar no package.json:\n  npm install --no-save pg\n");
-    process.exit(2);
+    return null;
   }
 }
 
+async function temPgTap(client) {
+  const { rows } = await client.query(
+    "select 1 from pg_extension where extname = 'pgtap'",
+  );
+  return rows.length > 0;
+}
+
 async function prepararExtensoes(client) {
-  // `create extension if not exists` precisa de correr fora da transação da
-  // suíte (a suíte abre o seu próprio `begin`). É uma no-op quando a extensão
-  // já existe, e falha com mensagem clara quando o projeto não a permite.
+  // Instalar a extensão é a **única** coisa que fica na base: `create extension`
+  // não corre dentro de transação. Por isso só se tenta quando ela falta, e o
+  // que fica é uma extensão de teste num projeto de desenvolvimento — nunca
+  // dados. (Fica registado para quem ver o projeto: o pgTAP permanece.)
+  if (await temPgTap(client)) return;
   try {
     await client.query("create extension if not exists pgtap");
+    console.log("pgTAP instalado neste projeto (ficará instalado).");
   } catch (erro) {
     console.error(`\n✗ Não foi possível garantir a extensão pgTAP: ${erro.message}\n`);
     process.exit(2);
@@ -53,8 +64,7 @@ async function prepararExtensoes(client) {
 
 async function main() {
   const env = carregarEnvLocal();
-  const databaseUrl = env.SUPABASE_DB_URL ?? env.DATABASE_URL;
-  if (!databaseUrl) {
+  if (!(env.SUPABASE_DB_URL ?? env.DATABASE_URL)) {
     console.error(
       "\n✗ Sem SUPABASE_DB_URL: a suíte RLS precisa de um Postgres com as migrações aplicadas.\n" +
         "  Exemplo: SUPABASE_DB_URL=\"postgresql://postgres.<ref>:<senha>@host:5432/postgres\" npm run test:sql\n",
@@ -67,16 +77,14 @@ async function main() {
   const ficheiros = argumentos.filter((a) => !a.startsWith("--"));
   if (ficheiros.length === 0) ficheiros.push(...FICHEIROS_POR_OMISSAO);
 
+  // A extensão pgTAP é pré-requisito das migrações (as políticas que a usam
+  // em `supabase/tests/`), e o projeto tem de a ter. Recusar sem ela é o
+  // mesmo que recusar sem `pg`.
   const pg = await carregarPg();
-  const client = new pg.Client({
-    connectionString: databaseUrl,
-    // TLS só quando o anfitrião não é local; `no-verify` evita depender da CA.
-    ssl: /localhost|127\.0\.0\.1/.test(databaseUrl) && !/sslmode=require/i.test(databaseUrl)
-      ? false
-      : { rejectUnauthorized: false },
-    application_name: "test-sql",
-  });
-  await client.connect();
+  if (!pg) process.exit(2);
+  // A ligação (local sem TLS, remoto verificado) é a mesma dos outros scripts
+  // e vive em `_testes-sql.mjs` (F10, code review).
+  const client = await ligarAoPg("test-sql");
 
   let falhou = false;
   try {
@@ -113,8 +121,10 @@ async function main() {
       } catch (erro) {
         // O PostgreSQL diz o comando e a linha do ficheiro (`LINE 3: …`); sem
         // eles uma falha de permissão a meio de 800 linhas não se localiza.
+        // O `position` é do comando que falhou dentro do blob multi-statement,
+        // não do ficheiro inteiro: o `internalQuery` diz em que comando foi.
         const posicao = erro.position
-          ? ` (linha ${sql.slice(0, Number(erro.position)).split("\n").length})`
+          ? ` (linha ${sql.slice(0, Number(erro.position)).split("\n").length}, comando ${erro.internalQuery ?? "?"})`
           : "";
         console.error(`  ✗ A suíte parou: ${erro.message}${posicao}`);
         falhou = true;
@@ -166,11 +176,11 @@ async function main() {
       }
     }
 
-    if (comMigracoes) {
-      // A suíte termina com `rollback;`, mas se falhou a meio a transação pode
-      // estar abortada: um rollback incondicional garante que nada fica.
-      await client.query("rollback").catch(() => undefined);
-    }
+    // `rollback` incondicional nos dois modos. Com migrações, fecha a transação
+    // aberta acima; sem elas, fecha a que a própria suíte abriu — e se o
+    // ficheiro não trouxer `rollback;`, o runner desfaz na mesma em vez de
+    // deixar os dados de teste gravados no projeto.
+    await client.query("rollback").catch(() => undefined);
   } finally {
     await client.end();
   }

@@ -50,9 +50,11 @@ export async function guardaDoPainel(caminhoComBusca: string): Promise<{
     console.error("Falha a registar o acesso negado a /admin:", erro);
   }
 
-  // `/admin` fica como destino: `enderecoDeEntrada` aceita-o (só recusa
-  // `/entrar` e o complemento), por isso a pessoa volta a ele — e é o próprio
-  // painel que decide outra vez.
-  const entrada = enderecoDeEntrada(caminhoComBusca);
-  redirect(`${entrada}${entrada.includes("?") ? "&" : "?"}negado=1`);
+  // A entrada, **sem** `/admin` como destino. Guardá-lo fechava um ciclo: a
+  // entrada reabria o painel depois do login, o painel negava outra vez e
+  // voltava à entrada — com `?negado=1` a cada volta. Quem não é admin segue
+  // para o produto, que é onde tem o que fazer; a negação fica dita pela frase
+  // de `?negado=1` (que traz consigo a saída do modo «entrar») e pelo registo
+  // em `app.acessos_negados`.
+  redirect(`${enderecoDeEntrada(null)}?negado=1`);
 }

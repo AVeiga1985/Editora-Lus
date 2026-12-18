@@ -49,7 +49,24 @@ export default function LayoutDoChrome({ children }: { children: React.ReactNode
 async function ChromeDoPedido() {
   await io();
   const [cromo, perfil] = await Promise.all([chavesDoCromo(), perfilAtual()]);
-  return <Chrome cromo={cromo} perfil={perfil} />;
+  return (
+    <>
+      {/*
+        F24: o salto «Ir para o conteúdo» é o da casca (`app/layout.tsx`), que
+        corre em todas as rotas — repeti-lo aqui dava dois links com o mesmo
+        nome, e o `<main id="conteudo">` continua a ser de cada página. O que
+        a moldura acrescenta é o caminho de volta: um salto para o aro da
+        navegação (`#chrome-navegacao`, o `<header>`), para quem já está no
+        conteúdo não ter de subir com Shift+Tab por toda a página. O rótulo
+        vem em `cromo`, já na língua da visita — um `<a>` fora desta fronteira
+        lia a língua no pré-render.
+      */}
+      <a href="#chrome-navegacao" className="m-pular m-pular--navegacao">
+        {cromo.pularNavegacao}
+      </a>
+      <Chrome cromo={cromo} perfil={perfil} />
+    </>
+  );
 }
 
 async function RodapeDoPedido() {

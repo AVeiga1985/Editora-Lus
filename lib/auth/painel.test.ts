@@ -39,9 +39,9 @@ describe("guardaDoPainel", () => {
     eAdminMock.mockResolvedValueOnce(false);
     registarAcessoNegadoMock.mockResolvedValueOnce(undefined);
 
-    await expect(guardaDoPainel("/admin")).rejects.toThrow(
-      "REDIRECT:/entrar?destino=%2Fadmin&negado=1",
-    );
+    // Sem `/admin` no destino: guardá-lo mandava a entrada reabrir o painel e
+    // volvia-se à entrada, em ciclo.
+    await expect(guardaDoPainel("/admin")).rejects.toThrow("REDIRECT:/entrar?negado=1");
 
     expect(registarAcessoNegadoMock).toHaveBeenCalledWith({
       userId: "u-1",
@@ -50,6 +50,22 @@ describe("guardaDoPainel", () => {
       userAgent: "Vitest",
       ip: "1.2.3.4",
     });
+  });
+
+  it("não guarda a rota do painel como destino da entrada", async () => {
+    contaDoPedidoMock.mockResolvedValueOnce({
+      sessao: { userId: "u-2", email: "cliente2@exemplo.com" },
+      perfil: { id: "u-2" },
+    });
+    eAdminMock.mockResolvedValueOnce(false);
+    registarAcessoNegadoMock.mockResolvedValueOnce(undefined);
+
+    await expect(guardaDoPainel("/admin/pedidos?estado=aberto")).rejects.toThrow(
+      "REDIRECT:/entrar?negado=1",
+    );
+    expect(registarAcessoNegadoMock).toHaveBeenCalledWith(
+      expect.objectContaining({ caminho: "/admin/pedidos" }),
+    );
   });
 
   it("devolve sessão e perfil quando utilizador é admin", async () => {

@@ -104,6 +104,8 @@ export const CHAVES_DA_LANDING = [
   "landing.cta",
   "landing.entrar",
   "comum.pular",
+  // F24: o segundo salto, que atravessa o chrome.
+  "comum.pular.navegacao",
 ] as const satisfies readonly ChaveI18n[];
 
 /**
@@ -182,11 +184,16 @@ export const CHAVES_DO_COMPLEMENTO = [
   "cadastro.apoio",
   "cadastro.form.email.fixo",
   "cadastro.form.email.naoMuda",
+  // O complemento mostra o e-mail do registo: são estas duas que o rotulam.
+  "perfil.form.email",
+  "perfil.form.email.nota",
   "cadastro.form.continuar",
   "cadastro.form.guardando",
   "cadastro.erro.sistema",
   "cadastro.sucesso",
   "chrome.sair",
+  // F40: a frase que o "Sair" do complemento diz quando o `signOut` falha.
+  "chrome.sair.falhou",
   "entrar.form.nome",
   "entrar.form.sobrenome",
   "entrar.form.whatsapp",
@@ -237,7 +244,12 @@ export const CHAVES_DO_PAINEL = [
 ] as const satisfies readonly ChaveI18n[];
 
 /** O aviso que a entrada mostra a quem foi negado o painel (REQ-28). */
-export const CHAVES_DA_NEGACAO = ["admin.negado"] as const satisfies readonly ChaveI18n[];
+export const CHAVES_DA_NEGACAO = [
+  "admin.negado",
+  // F29: a saída do modo «entrar». O rótulo tem de dizer o destino («Criar
+  // conta»), não o estado atual, e é o mesmo texto do formulário.
+  "entrar.form.criar",
+] as const satisfies readonly ChaveI18n[];
 
 /**
  * A composição (`/entrar` com sessão, E01-REQ-10..19, REQ-23): o bloco
@@ -441,6 +453,7 @@ export const CHAVES_DO_PEDIDO = [
   "entrar.erro.sessao",
   "comum.erro.sessao",
   "chrome.sair",
+  "chrome.sair.falhou",
   "chrome.perfil",
 ] as const satisfies readonly ChaveI18n[];
 
@@ -521,6 +534,9 @@ export function chavesDoCromoEm(locale: Locale): ChavesDoCromo {
     perfil: t("chrome.perfil"),
     tema: t("chrome.tema.rotulo"),
     sair: t("chrome.sair"),
+    sairFalhou: t("chrome.sair.falhou"),
+    pular: t("comum.pular"),
+    pularNavegacao: t("comum.pular.navegacao"),
     idioma: t("chrome.idioma"),
     seguir: t("entrar.seguir"),
     formulario: chavesDaTela(locale, CHAVES_DO_FORMULARIO),
@@ -531,9 +547,12 @@ export function chavesDoCromoEm(locale: Locale): ChavesDoCromo {
 export type ChavesDoChrome = Omit<ChavesDoCromo, "formulario">;
 
 export function chavesDoChrome(cromo: ChavesDoCromo): ChavesDoChrome {
-  const { locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, tema, sair, idioma, seguir } =
+  const { locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, tema, sair, sairFalhou, pular, pularNavegacao, idioma, seguir } =
     cromo;
-  return { locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, tema, sair, idioma, seguir };
+  return {
+    locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, tema,
+    sair, sairFalhou, pular, pularNavegacao, idioma, seguir,
+  };
 }
 
 /** O chrome (com e sem sessão) mais o recorte de uma tela: a mochila de cada página. */
@@ -578,6 +597,11 @@ export type ChavesDoCromo = {
   perfil: string;
   tema: string;
   sair: string;
+  /** A frase do «Sair» quando o signOut falha (F40). */
+  sairFalhou: string;
+  /** O segundo salto da moldura: o cabeçalho (F24). */
+  pular: string;
+  pularNavegacao: string;
   idioma: string;
   /** «Continuar» — o botão que retoma o destino guardado (`/entrar` com sessão). */
   seguir: string;

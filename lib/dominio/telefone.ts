@@ -7,10 +7,11 @@
  *
  * A mesma regra existe duas vezes — aqui, em JavaScript, para o formulário
  * responder sem rede, e em SQL, em `app.normalizar_telefone()`, que é quem
- * escreve. As duas **não** estão provadas iguais por nenhum teste deste
- * repositório: `supabase/tests/rls.test.sql` só exercita a versão SQL, e
- * `lib/dominio/telefone.test.ts` só a de JavaScript. Quem mexer numa, mexa na
- * outra e confirme à mão com os mesmos casos.
+ * escreve, e é a que decide. As duas cópias não partilham testes: os casos
+ * exatos estão escritos nos dois lados (`telefone.test.ts` e
+ * `supabase/tests/rls.test.sql`) e é preciso mexer nos dois quando a regra
+ * muda. A lista de casos é a mesma: máscara, `+55` com e sem o `+`, zero de
+ * discagem com 12 dígitos, DDD 55, fixo e curto.
  */
 
 /** Só telemóvel: DDD válido (11..99) + 9 dígitos começados por 9. */
@@ -21,8 +22,12 @@ export const PREFIXO_BR = "+55";
 /** Dígitos do número nacional, sem o indicativo nem o zero de discagem. */
 export function digitosDoTelefone(entrada: string): string {
   let digitos = (entrada ?? "").replace(/\D/g, "");
-  if (digitos.length > 11 && digitos.startsWith("0")) digitos = digitos.slice(1);
-  if (digitos.length > 11 && digitos.startsWith("55")) digitos = digitos.slice(2);
+  // Duas entradas com 12 dígitos já educados: o zero de discagem (`011…`) e o
+  // E.164 sem o mais (`5511…`). A versão SQL só retira o zero quando o texto
+  // traz o `+55`; estes dois casos seguem a mesma regra, para que as cópias não
+  // discordem no que os utilizadores colam de facto.
+  if (digitos.length === 12 && digitos.startsWith("0")) digitos = digitos.slice(1);
+  if (digitos.length === 13 && digitos.startsWith("55")) digitos = digitos.slice(2);
   return digitos;
 }
 

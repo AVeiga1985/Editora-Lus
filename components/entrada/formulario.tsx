@@ -11,9 +11,11 @@ import CampoDoWhatsApp from "@/lib/ui/campo-whatsapp";
 /**
  * Formulário de conta da entrada (E01: cadastro e login no mesmo sítio).
  *
- * O modo começa em "criar" e passa a "entrar" quando o servidor diz que o
- * e-mail já tem conta — a frase da experiência é "Este e-mail já tem conta.
- * Entre com a senha." e o foco vai para o campo da senha.
+ * O modo começa em "criar" — ou em "entrar" quando se chega de uma negação do
+ * painel — e passa a "entrar" quando o servidor diz que o e-mail já tem conta:
+ * a frase da experiência é "Este e-mail já tem conta. Entre com a senha." e o
+ * foco vai para o campo da senha. A passagem nunca é um beco: o botão de baixo
+ * troca de modo nos dois sentidos e a escolha explícita ganha à da resposta.
  *
  * A validação do browser (`required`, `type`, `pattern`, `minLength`) mostra
  * o erro sem esperar pela rede; o servidor repete a regra. O erro do
@@ -23,6 +25,8 @@ import CampoDoWhatsApp from "@/lib/ui/campo-whatsapp";
 type Props = {
   textos: ChavesDaTela;
   destino: string;
+  /** O modo de arranque. Chegar de uma negação do painel abre em «entrar». */
+  modoInicial?: "criar" | "entrar";
 };
 
 /**
@@ -45,14 +49,14 @@ function focarNoErro(resultado: ResultadoDaEntrada, formulario: HTMLFormElement 
   formulario?.querySelector<HTMLInputElement>(`input[name="${campo}"]`)?.focus();
 }
 
-export default function FormularioDeEntrada({ textos, destino }: Props) {
+export default function FormularioDeEntrada({ textos, destino, modoInicial = "criar" }: Props) {
   const t = (chave: string) => textos[chave] ?? chave;
   const router = useRouter();
   const painel = useRef<HTMLDivElement>(null);
   const botaoEsqueci = useRef<HTMLButtonElement>(null);
   const [esqueciAberto, setEsqueciAberto] = useState(false);
 
-  const [modoEscolhido, setModoCriar] = useState<"criar" | "entrar">("criar");
+  const [modoEscolhido, setModoCriar] = useState<"criar" | "entrar">(modoInicial);
 
   const [estadoCriar, criar, criarPendente] = useActionState<ResultadoDaEntrada | null, FormData>(
     criarConta,
@@ -63,8 +67,11 @@ export default function FormularioDeEntrada({ textos, destino }: Props) {
     FormData
   >(entrarNaConta, null);
 
-  // "Este e-mail já tem conta": o modo deixa de ser escolha e passa a ser
-  // consequência da resposta, o que dispensa um efeito que escrevesse estado.
+  // "Este e-mail já tem conta" também abre o modo de entrar, mas só na mesma
+  // resposta: a partir daí o modo volta a ser escolha (`modoEscolhido`) e o
+  // botão de baixo — "Já tenho conta" / "Criar conta" — desfaz a passagem. Sem
+  // essa saída, quem escrevia o e-mail errado ao criar ficava preso no modo de
+  // entrar sem forma de voltar.
   const modoCriar =
     modoEscolhido === "criar" && estadoCriar?.ok === false && estadoCriar.chave === "entrar.erro.email.usado"
       ? false
@@ -95,6 +102,12 @@ export default function FormularioDeEntrada({ textos, destino }: Props) {
     if (esqueciAberto) painel.current?.focus();
   }, [esqueciAberto]);
 
+  // REQ-35: a conta foi criada depois da purga. A nota fica à vista no aviso
+  // da resposta; a sessão já existe, por isso a tela passa a `conta-ok`.
+  const expurgado =
+    (estadoCriar?.ok === false && estadoCriar.chave === "entrar.erro.expurgado") ||
+    (estadoEntrar?.ok === false && estadoEntrar.chave === "entrar.erro.expurgado");
+
   // REQ-05..08: o destino guardado é seguido, não só devolvido. Sem ele, a
   // entrada com sessão já sabe o que fazer (é a coluna `conta-ok`), por isso
   // só se navega quando há um caminho diferente de `/entrar`.
@@ -103,18 +116,37 @@ export default function FormularioDeEntrada({ textos, destino }: Props) {
   // chega duas vezes sem mudar nada (a revalidação da página a seguir à ação
   // reconstrói o componente com o mesmo estado), e navegar duas vezes para o
   // mesmo sítio é um pedido a mais por cada conta criada.
-  const destinoAlcancado = modoCriar ? estadoCriar?.ok && estadoCriar.destino : estadoEntrar?.ok && estadoEntrar.destino;
-  const paraOndeIr = destinoAlcancado && destinoAlcancado !== "/entrar" ? destinoAlcancado : null;
+  //
+  // F44: ficando em `/entrar`, a coluna de conta-ok dizia «Conta criada» mesmo
+  // a quem só entrou. `entrou: true` acrescenta `?entrou=1` para a frase ser
+  // «Sessão iniciada». F19: no expurgo a resposta é `ok: false` com
+  // `autenticado: true` — e a nota tem de viajar na URL (`?expurgado=1`),
+  // porque o formulário sai de cena e quem a mostra é a coluna de conta.
+  const respostaOk = modoCriar
+    ? (estadoCriar?.ok ? estadoCriar : null)
+    : (estadoEntrar?.ok ? estadoEntrar : null);
+  const notaDoExpurgo = expurgado ? "/entrar?expurgado=1" : null;
+  const paraOndeIr =
+    notaDoExpurgo ??
+    (respostaOk?.destino
+      ? respostaOk.destino === "/entrar"
+        ? respostaOk.entrou
+          ? "/entrar?entrou=1"
+          : null
+        : respostaOk.destino
+      : null);
   useEffect(() => {
     if (!paraOndeIr) return;
     router.replace(paraOndeIr);
   }, [paraOndeIr, router]);
 
-  // REQ-35: a conta foi criada depois da purga. A nota fica à vista no aviso
-  // da resposta; a sessão já existe, por isso a tela passa a `conta-ok`.
-  const expurgado =
-    (estadoCriar?.ok === false && estadoCriar.chave === "entrar.erro.expurgado") ||
-    (estadoEntrar?.ok === false && estadoEntrar.chave === "entrar.erro.expurgado");
+  // F19: no expurgo a ação responde `ok: false` e `autenticado: true` — a
+  // sessão está aberta, é a **nota** que falhou. A tela já passa a `conta-ok`
+  // (a página lê a sessão no servidor) e a nota continua à vista; o formulário
+  // sai de cena em vez de ficar com o foco num aviso por cima da conta aberta.
+  const jaAutenticado =
+    (estadoCriar?.ok === false && estadoCriar.autenticado === true) ||
+    (estadoEntrar?.ok === false && estadoEntrar.autenticado === true);
 
   // O erro do campo é o que o servidor disse, e só enquanto aquele resultado
   // está na tela: um erro novo substitui o antigo, e uma resposta que o
@@ -137,6 +169,10 @@ export default function FormularioDeEntrada({ textos, destino }: Props) {
   const temErroDeCampo = Object.keys(respostaDeErro?.erros ?? {}).length > 0;
   const chaveDoServidor =
     respostaDeErro && !temErroDeCampo ? respostaDeErro.chave : erroDoEmailUsado;
+
+  // Já dentro da conta (expurgo): a coluna de conta-ok tomou o lugar, e a
+  // nota do servidor continua a ser dita por ela (é `role="status"`).
+  if (jaAutenticado) return null;
 
   return (
     <form
@@ -230,6 +266,11 @@ export default function FormularioDeEntrada({ textos, destino }: Props) {
       </p>
 
       <div className="flex flex-col gap-1 border-t border-rule pt-4">
+        {/*
+          O rótulo diz para onde a troca leva, e a escolha explícita ganha da
+          resposta anterior: quem clica em "Criar conta" volta a criar mesmo que
+          a última resposta tenha dito que o e-mail já tem conta.
+        */}
         <button
           type="button"
           className="m-label self-start bg-transparent text-left hover:text-ink"

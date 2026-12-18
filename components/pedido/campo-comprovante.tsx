@@ -288,8 +288,16 @@ export default function CampoDoComprovante({
         `role="status"` enquanto o anexo está armado ou sobe. No sucesso quem
         anuncia é o toast do painel — o texto aqui fica visível, mas fora da
         região viva, para não haver dois anúncios iguais (E01-REQ-64).
+
+        O nó é montado com uma `key` própria de cada frase: o React não tem
+        texto para comparar com o que está no DOM (o `<p>` nasce vazio), e
+        sem a `key` o primeiro render deixava o nó vazio e só o segundo o
+        preenchia — com o cache de componentes do React 19, essa segunda
+        passagem pode não voltar a acontecer. Anunciar a escolha é o motivo de
+        a região existir, por isso a troca de frase é um nó novo.
       */}
       <p
+        key={`${estado}:${linha}`}
         ref={estadoVivo}
         id="comprovante-estado"
         role={emErro ? "alert" : estado === "enviado" ? undefined : "status"}

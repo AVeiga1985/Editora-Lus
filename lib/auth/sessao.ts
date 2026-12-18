@@ -25,10 +25,27 @@ export type Perfil = {
   cadastroCompleto: boolean;
 };
 
+/**
+ * Quem está autenticado neste pedido, ou `null`.
+ *
+ * F21: `getClaims()` falha de duas maneiras que não são a mesma. Um erro de
+ * **verificação** (assinatura inválida, token expirado) quer dizer «não há
+ * sessão». Um erro de **transporte** — o GoTrue não respondeu, o JWKS não
+ * chegou — não diz nada sobre a pessoa, e tratá-lo como «anónimo» mandava a
+ * `/entrar` quem estava autenticado, no meio de um trabalho, por causa de uma
+ * falha de rede. Esse caso lança: as páginas mostram o erro do servidor, e a
+ * guarda nunca conclui «não tem sessão» a partir de «não consegui perguntar».
+ */
 export async function sessaoAtual(): Promise<Sessao | null> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.auth.getClaims();
-  if (error || !data?.claims?.sub) return null;
+  if (error) {
+    if (!/fetch|network|timeout|ECONN|socket|ENOTFOUND|503|502|504/i.test(error.message ?? "")) {
+      return null;
+    }
+    throw new Error(`Verificar a sessão falhou por rede: ${error.message}`);
+  }
+  if (!data?.claims?.sub) return null;
   return {
     userId: data.claims.sub as string,
     email: typeof data.claims.email === "string" ? data.claims.email : null,

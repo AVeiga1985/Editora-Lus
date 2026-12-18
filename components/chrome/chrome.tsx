@@ -39,7 +39,9 @@ export default function Chrome({
   const visivel = publica ? null : perfil;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-rule bg-paper" lang={cromo.locale}>
+    // `id` para o segundo salto da moldura (F24): o aro do cabeçalho é a
+    // navegação, e é ele que o `#chrome-navegacao` alcança.
+    <header id="chrome-navegacao" className="sticky top-0 z-40 border-b border-rule bg-paper" lang={cromo.locale}>
       <div className="mx-auto flex w-full max-w-[1140px] items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5">
         <Link
           href={publica ? "/entrar" : "/"}
@@ -86,7 +88,7 @@ export default function Chrome({
               <Link href="/perfil" className="m-label hidden hover:text-ink sm:inline">
                 {cromo.perfil}
               </Link>
-              <SairDoChrome rotulo={cromo.sair} />
+              <SairDoChrome rotulo={cromo.sair} erro={cromo.sairFalhou} />
             </>
           ) : null}
           <SeletorDeIdioma rotuloDoGrupo={cromo.idioma} escolhida={cromo.locale} />
