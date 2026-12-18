@@ -3,7 +3,7 @@ title: 'A porta de entrada — a landing em `/`, o salto para o conteúdo, a lí
 type: feature
 ticket: '4'
 created: '2026-12-16'
-status: built
+status: done
 baseline_revision: 'a65bf744cb2485d7f96a7919f217bffc53c76551'
 review: quick
 review_source: pinned
