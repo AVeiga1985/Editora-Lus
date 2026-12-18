@@ -1029,6 +1029,150 @@
     margin-top: 8px;
   }
 
+  /*
+   * dialog (DESIGN.md §components.dialog): <dialog> nativo; borda de tinta,
+   * sombra dura 6px 6px 0, backdrop tinta a 42%, largura máx. 440px. É o
+   * único overlay do produto — a confirmação do aviso e a de cancelar
+   * partilham a mesma classe, em vez de classes Tailwind ad hoc.
+   */
+  .m-dialog {
+    width: min(440px, calc(100vw - 32px));
+    max-width: 440px;
+    padding: 24px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  /* Backdrop de tinta a 42%: a mistura resolve o par claro/escuro pelo
+     mesmo `--ink` que a borda. */
+  .m-dialog::backdrop {
+    background: color-mix(in oklab, var(--ink) 42%, transparent);
+  }
+
+  .m-dialog__titulo {
+    margin: 0;
+    font-family: var(--font-voice);
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  /* As linhas rótulo/valor do aviso: ficha dentro do diálogo — filete entre
+     linhas, rótulo mono à esquerda, valor tabular à direita. */
+  .m-dialog__linhas {
+    margin: 16px 0 0;
+  }
+
+  .m-dialog__linha {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .m-dialog__linhas .m-dialog__linha:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .m-dialog__rotulo {
+    font-family: var(--font-sys);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .m-dialog__valor {
+    margin: 0;
+    font-family: var(--font-sys);
+    font-size: 13.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  /* Cancelar à esquerda, a ação à direita; o primário abre mão da largura
+     cheia que o botão fora do diálogo tem. */
+  .m-dialog__acoes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .m-dialog__acoes .m-button--primary {
+    width: auto;
+  }
+
+  /*
+   * toast (DESIGN.md §components.toast): barra fixa no pé, fundo tinta, texto
+   * papel, mono 11px, `role="status"`, 6s. Em repouso esconde-se por
+   * `transform`/`opacity` — nunca `display:none`: a região viva tem de
+   * existir antes da mensagem, senão o leitor de ecrã perde o anúncio. Com
+   * movimento reduzido, o `@media (prefers-reduced-motion)` do fim do ficheiro
+   * leva a transição a 1ms: o toast aparece sem deslizar.
+   */
+  .m-toast {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: 16px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 440px;
+    margin-inline: auto;
+    padding: 10px 14px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-sm);
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-sys);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
+  }
+
+  .m-toast[data-aberto] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .m-toast__fechar {
+    flex: none;
+    padding: 4px 8px;
+    border: 1px solid var(--paper);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--paper);
+    font-family: var(--font-sys);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

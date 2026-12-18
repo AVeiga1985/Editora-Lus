@@ -5,15 +5,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { validarComprovante, type FormatoDoComprovante } from "@/lib/dominio/pedido";
 
 /**
- * O campo do comprovante (REQ-51, REQ-53): escolher, validar e enviar.
+ * O campo do comprovante (REQ-51, REQ-53): escolher, validar, armar e enviar.
  *
- * O ficheiro **não passa** pelo servidor do Next. Ao escolher, o MIME e o
- * tamanho são validados aqui (REQ-53) — recusar com a razão escrita é mais
- * rápido e mais claro do que falhar no envio. Se o ficheiro for aceitável, o
- * aviso de pagamento é confirmado antes (`onAvisar`), e só depois o ficheiro
- * segue: a URL assinada, o `PUT` direto ao Storage e o registo em
- * `app.arquivos`. Assim uma falha de envio nunca perde o aviso (decisão 3), e a
- * linha de estado diz que o comprovante não seguiu e que pode ser reenviado.
+ * **Anexar primeiro, confirmar depois.** Ao escolher, o MIME e o tamanho são
+ * validados aqui (REQ-53) e o `File` fica **armado** em `escolhido` — nada
+ * fala com o servidor nem avisa o pagamento. O aviso só sai de «Enviar o
+ * aviso» no diálogo; quando o painel confirma, `avisoRegistado` vira
+ * verdadeiro e o efeito sobe o ficheiro armado **uma vez** (AD-22: o aviso é
+ * gravado antes do upload). O botão de reenvio chama a subida diretamente,
+ * sem passar pelo efeito.
+ *
+ * O ficheiro **não passa** pelo servidor do Next: URL assinada, `PUT` direto
+ * ao Storage e registo em `app.arquivos`. Uma falha de envio nunca perde o
+ * aviso (REQ-51) — o estado `falhou` diz que o comprovante não seguiu e
+ * oferece o reenvio ao lado.
+ *
+ * O erro é `role="alert"` com foco (nunca toast: toast é só para o que o
+ * servidor confirmou) e fecha qualquer toast ativo via `onEstadoMudou`, para
+ * não haver dois anúncios em simultâneo.
  *
  * As ações chegam por props para que este componente não importe o servidor: o
  * teste em jsdom substitui-as por respostas preparadas.
@@ -32,6 +41,8 @@ export type Props = {
   textos: Record<string, string>;
   /** Já enviado noutra visita (REQ-54): mostra o reenviar. */
   jaEnviado?: boolean;
+  /** O aviso já está registado: sobe o ficheiro armado, uma vez por ficheiro. */
+  avisoRegistado?: boolean;
   preparar: (pedidoId: string, ficheiro: { name: string; type: string; size: number }) => Promise<Preparo>;
   registar: (
     pedidoId: string,
@@ -44,28 +55,34 @@ export type Props = {
     ficheiro: File,
     formato: FormatoDoComprovante,
   ) => Promise<boolean>;
-  /** Chamado uma vez, antes do envio: o aviso não espera pelo anexo (REQ-52). */
-  onAvisar?: () => Promise<boolean>;
-  /** Cada mudança de estado, para o painel desativar o que já não compete. */
+  /** Cada mudança de estado, para o painel desativar o que já não compete e fechar o toast no erro. */
   onEstadoMudou?: (estado: EstadoDoComprovante) => void;
+  /** O nome do ficheiro armado, para o diálogo repetir a verdade. */
+  onEscolhido?: (nome: string | null) => void;
 };
 
 export default function CampoDoComprovante({
   pedidoId,
   textos,
   jaEnviado = false,
+  avisoRegistado = false,
   preparar,
   registar,
   enviar,
-  onAvisar,
   onEstadoMudou,
+  onEscolhido,
 }: Props) {
   const entrada = useRef<HTMLInputElement>(null);
   const [estado, setEstado] = useState<EstadoDoComprovante>("vazio");
   const [motivo, setMotivo] = useState<string | null>(null);
   const [nome, setNome] = useState<string | null>(null);
-  // Um `change` não se repete enquanto o envio corre: o segundo clique no
-  // `<label>` fica sem efeito e o pedido não leva dois comprovantes.
+  // O ficheiro armado à espera do aviso: escolher não fala com ninguém.
+  const [escolhido, setEscolhido] = useState<File | null>(null);
+  // Um ficheiro só sobe uma vez por efeito; o reenvio é sempre manual.
+  const subiu = useRef<File | null>(null);
+  const estadoVivo = useRef<HTMLParagraphElement>(null);
+  // Um envio em curso não deixa outro começar: nem pelo efeito, nem por
+  // reenvio, nem por uma nova escolha.
   const emCurso = useRef(false);
   const vivo = useRef(true);
 
@@ -88,35 +105,23 @@ export default function CampoDoComprovante({
     [onEstadoMudou],
   );
 
-  const escolher = useCallback(
+  const subir = useCallback(
     async (ficheiro: File) => {
       if (emCurso.current) return;
       emCurso.current = true;
-      setNome(ficheiro.name);
+      mudarEstado("enviando");
       setMotivo(null);
 
-      const local = validarComprovante(ficheiro);
-      if (!local.ok) {
-        mudarEstado("recusado");
-        setMotivo(t(`pedido.${local.erro}`));
-        emCurso.current = false;
-        if (entrada.current) entrada.current.value = "";
-        return;
-      }
-
-      mudarEstado("enviando");
-
       try {
-        // O aviso primeiro (REQ-52): falhar o anexo não pode cancelar o aviso.
-        if (onAvisar) {
-          const avisou = await onAvisar();
-          if (!avisou) {
-            if (vivo.current) {
-              mudarEstado("falhou");
-              setMotivo(t("pedido.erro.sistema"));
-            }
-            return;
+        // Defensivo: o ficheiro armado já passou por `escolher`, mas a validação
+        // local continua a ser a primeira barreira (REQ-53).
+        const local = validarComprovante(ficheiro);
+        if (!local.ok) {
+          if (vivo.current) {
+            mudarEstado("recusado");
+            setMotivo(t(`pedido.${local.erro}`));
           }
+          return;
         }
 
         const preparo = await preparar(pedidoId, {
@@ -143,8 +148,8 @@ export default function CampoDoComprovante({
           return;
         }
 
-        const subiu = await enviar(preparo.caminho, preparo.token, ficheiro, local.formato);
-        if (!subiu) {
+        const subiuAoBucket = await enviar(preparo.caminho, preparo.token, ficheiro, local.formato);
+        if (!subiuAoBucket) {
           if (!vivo.current) return;
           mudarEstado("falhou");
           setMotivo(t("pedido.comprovante.falhou"));
@@ -175,18 +180,54 @@ export default function CampoDoComprovante({
         }
       } finally {
         emCurso.current = false;
-    
+
         if (entrada.current) entrada.current.value = "";
       }
     },
-    [pedidoId, preparar, registar, enviar, onAvisar, mudarEstado, t],
+    [pedidoId, preparar, registar, enviar, mudarEstado, t],
   );
 
+  // O upload automático: uma vez por ficheiro armado, quando o aviso fica
+  // registado (AD-22 — o aviso antes do upload). Sem rede antes disso.
+  useEffect(() => {
+    if (!avisoRegistado || !escolhido) return;
+    if (subiu.current === escolhido) return;
+    subiu.current = escolhido;
+    void subir(escolhido);
+  }, [avisoRegistado, escolhido, subir]);
+
+  const escolher = useCallback(
+    (ficheiro: File) => {
+      setNome(ficheiro.name);
+      setMotivo(null);
+
+      const local = validarComprovante(ficheiro);
+      if (!local.ok) {
+        // Inválido fica no campo como erro, sem rede; o armado anterior sai.
+        setEscolhido(null);
+        subiu.current = null;
+        mudarEstado("recusado");
+        setMotivo(t(`pedido.${local.erro}`));
+        onEscolhido?.(null);
+        if (entrada.current) entrada.current.value = "";
+        return;
+      }
+
+      mudarEstado("vazio");
+      setEscolhido(ficheiro);
+      subiu.current = null;
+      onEscolhido?.(ficheiro.name);
+    },
+    [mudarEstado, t, onEscolhido],
+  );
+
+  // O erro é alerta com foco — e o foco só se move quando ele aparece.
+  const emErro = estado === "falhou" || estado === "recusado";
+  useEffect(() => {
+    if (emErro && vivo.current) estadoVivo.current?.focus();
+  }, [emErro, motivo]);
+
   const aEnviar = estado === "enviando";
-  // `jaEnviado` é verdadeiro logo a seguir a um envio desta visita, e é ele que
-  // diz "de novo" já na primeira vez que a linha aparece.
-  const reenviar = estado === "enviado" || estado === "falhou" || jaEnviado;
-  const rotulo = reenviar ? t("pedido.comprovante.reenviar") : t("pedido.comprovante.escolher");
 
   const linha =
     estado === "recusado" || estado === "falhou"
@@ -216,7 +257,7 @@ export default function CampoDoComprovante({
         aria-describedby="comprovante-nota comprovante-estado"
         onChange={(evento) => {
           const ficheiro = evento.target.files?.[0];
-          if (ficheiro) void escolher(ficheiro);
+          if (ficheiro) escolher(ficheiro);
         }}
       />
 
@@ -226,15 +267,35 @@ export default function CampoDoComprovante({
         aria-disabled={aEnviar || undefined}
         data-comprovante="escolher"
       >
-        {aEnviar ? t("pedido.comprovante.enviando") : rotulo}
+        {aEnviar ? t("pedido.comprovante.enviando") : t("pedido.comprovante.escolher")}
       </label>
 
-      {/* Um só anúncio vivo: o estado do anexo, nunca por tecla. */}
+      {/* O reenvio chama a subida diretamente: o ficheiro armado não pede nova
+          escolha, e o aviso já está registado — nada de repetir o efeito. */}
+      {estado === "falhou" && escolhido ? (
+        <button
+          type="button"
+          className="m-button m-button--quiet self-start"
+          data-comprovante="reenviar"
+          onClick={() => void subir(escolhido)}
+        >
+          {t("pedido.comprovante.reenviar")}
+        </button>
+      ) : null}
+
+      {/*
+        O anúncio do anexo: `role="alert"` com foco em falha e recusa;
+        `role="status"` enquanto o anexo está armado ou sobe. No sucesso quem
+        anuncia é o toast do painel — o texto aqui fica visível, mas fora da
+        região viva, para não haver dois anúncios iguais (E01-REQ-64).
+      */}
       <p
+        ref={estadoVivo}
         id="comprovante-estado"
-        role="status"
-        aria-live="polite"
-        className={estado === "falhou" || estado === "recusado" ? "m-field__erro" : "m-field__hint"}
+        role={emErro ? "alert" : estado === "enviado" ? undefined : "status"}
+        aria-live={emErro || estado === "enviado" ? undefined : "polite"}
+        tabIndex={emErro ? -1 : undefined}
+        className={emErro ? "m-field__erro" : "m-field__hint"}
         data-estado-comprovante={estado}
       >
         {linha}

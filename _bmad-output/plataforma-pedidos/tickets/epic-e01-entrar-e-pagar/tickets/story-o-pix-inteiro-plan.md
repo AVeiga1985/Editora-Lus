@@ -201,6 +201,6 @@ Lente corrida: `quick` (`lenses_ran: [quick]`, 2026-12-16), sobre o mesmo `5ea2d
 - `R12` (`false`, `intent-alignment`): E2E autenticados em `test.fixme` â€” rejeitado: DecisÃ£o 2 do plano.
 - `R13`/`R14` (`false`, `intent-alignment`): bolha `role="status"` fora do botÃ£o e migraÃ§Ã£o `pix_banco` â€” rejeitados: definidos no plano congelado (L37, L41) e DecisÃ£o 1.
 
-#### Decisão sobre a margem do QR (2026-12-17)
+#### DecisÃ£o sobre a margem do QR (2026-12-17)
 
-O último patch trouxe `MARGEM_DO_QR` de 0 para 2 e fez o `QrDoPixSvg` usar a constante em vez da sua `MARGEM` local. Aceite: a constante passa a ser a única verdade sobre a quiet zone, e o default de `svgDoQr` deixa de ser 0 — um QR encostado à moldura de tinta perde a folga que o leitor óptico exige, e o DESIGN §`qr` só dá os 7 px de `padding` do cartão, não os do código. Ficou fechado com um teste próprio (`qr.test.ts`, «sem margem pedida, os dois desenhos usam a mesma quiet zone») para o default não voltar a divergir em silêncio. Verificado a 2026-12-17 com `npm run check` (233/233) e `npm run e2e` (114 passados, 0 falhas).
+O Ãºltimo patch trouxe `MARGEM_DO_QR` de 0 para 2 e fez o `QrDoPixSvg` usar a constante em vez da sua `MARGEM` local. Aceite: a constante passa a ser a Ãºnica verdade sobre a quiet zone, e o default de `svgDoQr` deixa de ser 0 â€” um QR encostado Ã  moldura de tinta perde a folga que o leitor Ã³ptico exige, e o DESIGN Â§`qr` sÃ³ dÃ¡ os 7 px de `padding` do cartÃ£o, nÃ£o os do cÃ³digo. Ficou fechado com um teste prÃ³prio (`qr.test.ts`, Â«sem margem pedida, os dois desenhos usam a mesma quiet zoneÂ») para o default nÃ£o voltar a divergir em silÃªncio. Verificado a 2026-12-17 com `npm run check` (233/233) e `npm run e2e` (114 passados, 0 falhas).

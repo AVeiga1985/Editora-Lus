@@ -355,6 +355,14 @@ export const es: Textos = {
   "pedido.cancelar.confirmar":
     "¿Cancelar el pedido? Deja de esperar el pago y no se puede retomar.",
 
+  "pedido.confirmar.titulo": "¿Confirmar el aviso de pago?",
+  "pedido.confirmar.numero": "Pedido",
+  "pedido.confirmar.valor": "Valor",
+  "pedido.confirmar.comprovante": "Comprobante",
+  "pedido.confirmar.comprovante.sem": "Sin comprobante",
+  "pedido.confirmar.comprovante.enviado": "Comprobante enviado.",
+  "pedido.confirmar.enviar": "Enviar el aviso",
+
   "pedido.divergente.titulo": "El total grabado es otro",
   "pedido.divergente.nota": "El total quedó en R$ {novo} en vez de R$ {visto}.",
   "pedido.divergente.seguir": "Seguir con este total",
@@ -388,6 +396,7 @@ export const es: Textos = {
   "comum.erro.sessao": "Tu sesión terminó. Entra otra vez.",
   "comum.voltar": "Volver",
   "comum.fechar": "Cerrar",
+  "comum.cancelar": "Cancelar",
   "comum.mostrarSenha": "Mostrar contraseña",
   "comum.esconderSenha": "Ocultar contraseña",
   "comum.semConexao": "Sin conexión. Tus datos siguen aquí.",

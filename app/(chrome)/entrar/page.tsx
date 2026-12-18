@@ -297,7 +297,7 @@ function ColunaDaEntrada({
             qr={consulta.qrDados}
           />
 
-          <PainelDoPedidoLoader ficha={pendente} textos={textosDoPedido} credenciais={consulta.credenciais} />
+          <PainelDoPedidoLoader ficha={pendente} textos={textosDoPedido} locale={cromo.locale} credenciais={consulta.credenciais} />
 
           <a className="m-field__hint underline" href={`/pedido/${pendente.id}`}>
             {preencher(textosDoPedido["pedido.ficha.numero"] ?? "", { numero: pendente.numero ?? "" })} →
