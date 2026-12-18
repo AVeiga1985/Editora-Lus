@@ -3,7 +3,7 @@ title: 'A pÃ¡gina do pagamento â€” confirmar o aviso, o diÃ¡logo do DES
 type: feature
 ticket: '6'
 created: '2026-12-17'
-status: built
+status: done
 baseline_revision: '0a49407e6a0b910ee74b2aef5429198de8d2e44b'
 route: full
 route_source: auto
