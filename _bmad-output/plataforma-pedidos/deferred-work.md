@@ -23,3 +23,10 @@
 - **F50 A semente do Pix não corre em base já semeada** — em `rls.test.sql` o primeiro `is` compara o literal `'ok'` quando a chave já existe; só a segunda chamada exercita `ja_semeada`. Mesma raiz do F49.
 - **F51 O caminho autenticado de `/consultar` nunca é exercitado por teste** — se a decisão R15 for «aceitar a prova manual», esta linha fica como o registo disso: o recibo do dono, o recibo de outro cliente e o `notFound()` só têm a sonda manual do plano.
 - **F52 O REQ-37 só tem prova numa das situações** — a nota conta ids que já não se consultam, mas a prova automática cobre apenas «mais ids do que serviços» no RPC; as restantes são do mesmo desenho e não têm teste próprio.
+
+## Deferred from: code review of story-a-porta-de-entrada-plan (2026-12-18)
+
+- **F53 Pix sem prova de ponta a ponta** — `e2e/pix.spec.ts` tem os cinco testes autenticados em `test.fixme`, incluindo o único que descodifica o QR contra o `pix_codigo`. A prova viva do Pix é manual.
+- **F54 A matriz do QR inteira vai no payload** — `modulos` (até 31 329 números) é serializada para o browser para desenhar um SVG de 172 px; devia ser gerada no cliente a partir da cadeia, ou o SVG servido como ficheiro.
+- **F55 `criarGlobal` descarta o `qrDados` quando os totais divergem** — o ramo `Divergente` não desenha `BlocoPix`; a resposta traz o código e o código deixa-o cair.
+- **F56 Alvos de 44 px nas bandeiras do chrome** — logo e bandeiras públicas medem 51×26 e 43×26 a 390 px; é do E07, que é dono do alvo, como na 1.1.

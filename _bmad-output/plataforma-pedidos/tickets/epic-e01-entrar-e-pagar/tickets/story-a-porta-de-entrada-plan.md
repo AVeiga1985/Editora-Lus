@@ -176,3 +176,66 @@ context:
 - `reais()` non-finite `centavos` guard — low rejected: `centavos` is always a finite integer from DB/constant; defensive guard adds noise for an unreachable state.
 - Unused `erro.rotulo` punctuation nit — low rejected: not rendered anywhere, cosmetic.
 - `<a href="/entrar">` vs `<Link>` in `app/page.tsx` — low rejected: full navigation to `/entrar` is harmless and avoids extra complexity.
+
+### 2026-12-18 — revisão independente das 4 lentes
+
+> **Code review complete.** 2 `decision-needed`, 23 `patch`, 4 `defer`, 1 rejected. Lentes: `blind-hunter` (entrada e Pix), `edge-case-hunter`, `intent-alignment` + `verification-gap`. Diff revisto: `a65bf744..dcf5239` — o merge carrega **a 1.4 e o Pix da 1.5**; cada achado diz a que história pertence.
+
+| # | Achado | Sev | Rota |
+|---|--------|-----|------|
+| R1 | O QR de Pix é desenhado meio módulo abaixo (`linha + 0.5` com `stroke` de 1): cada linha escura cobre metade da sua e metade da de baixo — os pixels estão errados | high | patch |
+| R2 | O teste do QR só vê `<svg`/viewBox/cores; nunca vê a posição dos módulos nem o CRC do BR Code | high | patch |
+| R3 | `data-gravado-em` («gravado em …, total …») sumiu do recibo e o `id` foi reapontado para a legenda do QR; o E2E do contrato foi apagado com ele | high | patch |
+| R4 | `botao-de-copia` promete no comentário um fallback `command`/`commandfor` que não existe; sem `navigator.clipboard` dá `TypeError` em todos os cliques | medium | patch |
+| R5 | Fixture da ficha com `pix_codigo` inventado (`6304ABCD`) e versão 1 que não comporta 130 bytes; os testes de componente nunca descodificam | medium | patch |
+| R6 | `e2e/pix.spec.ts`: os cinco testes autenticados são `test.fixme`, incluindo o da descodificação do QR | low | defer |
+| R7 | Cópia repetida em 2,8 s: mesmo estado, o React não renderiza e o leitor de ecrã não re-anuncia | low | patch |
+| R8 | `modulos` (até 31 329 números) vai inteiro no payload da página para um SVG de 172 px | low | defer |
+| R9 | `/entrar` calcula o `qrDados` e **não o passa** ao `ComposicaoLoader`: a legenda «escaneie» fica debaixo de um código que não existe | high | patch |
+| R10 | `/entrar` manda a chave Pix real (e o banco) em props inertas para todo o visitante com sessão | high | patch |
+| R11 | Cópia falhada: segundo clique antes do Ctrl+C colapsa a seleção e o temporizador anterior pode anunciar sucesso com a seleção já ida | medium | patch |
+| R12 | `<pre>` do Pix cortado a duas linhas com scrollbar própria, sem regra de impressão; legenda do QR a 8 px | medium | patch |
+| R13 | `criarGlobal` com totais divergentes descarta o `qrDados` que a resposta traz (`Divergente` não desenha `BlocoPix`) | medium | defer |
+| R14 | `notFound()` depois do `<Suspense>` já ter escrito a resposta: `/consultar?consulta=…` responde **200** com corpo de 404 | high | **decision-needed** |
+| R15 | O teste «a 404 de uma rota do grupo» navega `/pedidos`, que é a 404 da raiz — passaria sem `app/(chrome)/not-found.tsx` | high | patch |
+| R16 | A 404 do grupo não exporta `generateMetadata`: o título da aba fica o da rota que falhou | medium | patch |
+| R17 | A 404 do grupo mistura `chavesDoCromo()` (cookie) com `idiomaSeguro()` (perfil) | medium | patch |
+| R18 | O `lang` do documento usa `idiomaSeguro()` (perfil) e o chrome usa `chavesDoCromo()` (cookie): perfil `en` + cookie `pt` dá `<html lang="en">` com chrome em português (REQ-57) | high | patch |
+| R19 | `app/error.tsx` lê a língua do `document` durante o render (pt no servidor, en no browser) e reusa a frase da 404 para uma exceção | medium | patch |
+| R20 | A 404 e o erro não têm teste; o `error.tsx` (REQ-58 ERROR_CASE) não tem teste nenhum | medium | patch |
+| R21 | `lib/preco/landing.test.ts` mocka o preço com 14790 — exactamente `PRECO_POR_OMISSAO_CENTAVOS`: uma leitura que nunca vá à base passaria | high | patch |
+| R22 | O teste do `lang` só olha o DOM depois de `reload`, nunca o HTML do servidor nem perfil≠cookie | medium | patch |
+| R23 | O salto só é testado em `/`, `/entrar` e `/consultar`; anuncia «todas as rotas» | medium | patch |
+| R24 | `chavesDaLanding()` sem locale só prova `pt`; EN/ES nunca passam por lá | low | patch |
+| R25 | `id="conteudo"` duplicado entre a reserva do `<Suspense>` e o conteúdo resolvido (`app/page.tsx` 69/119) | medium | patch |
+| R26 | Exceção em render: o `<h1>` da moldura não recebe foco e não há `role="alert"`/região viva | medium | patch |
+| R27 | A reserva da 404 do grupo pinta em pt com `<html lang="en">`; `MolduraDeErro` não tem prop `lang` | low | patch |
+| R28 | O teste do salto não prova que ele está fora do ecrã em repouso | low | patch |
+| R29 | Logo e bandeiras públicas a 51×26 e 43×26 no telemóvel | low | defer (E07, dono do alvo) |
+
+- [ ] [Review][Decision] O `notFound()` corre dentro de um `<Suspense>` que já escreveu a resposta: `/consultar?consulta=<id inválido>` responde **200** com o corpo do 404 (o `status` HTTP não é 404, e a página do grupo não tem `noindex`). Tornar o 404 verdadeiro exige mudar como a rota é segmentada (sair do `Suspense` para a decisão, ou um `middleware`/`proxy` que valide o parâmetro, ou aceitar 200). [app/(chrome)/consultar/page.tsx:62-95] **Opções:** (A) aceitar 200: a página desenha o 404 e o `noindex` fecha o SEO; a semântica HTTP fica torta; (B) mover a decisão do recibo para antes do `<Suspense>`, custa ler `searchParams` sem `io()` e arrisca quebrar o pré-render do `cacheComponents`; (C) `proxy.ts` valida `?consulta=` é UUID e responde 404 antes de renderizar. **Recomendado: C** (é o `proxy.ts` que já renova a sessão; um `pathname === '/consultar' && consulta inválido` devolve `NextResponse.notFound()`). *(Esta decisão é sobre um comportamento que já existia antes da 1.4 — o `notFound()` veio da 1.3 e o `<Suspense>` também; o review da 1.4 mostrou-a.)*
+- [ ] [Review][Decision] A 404 do grupo (e a da raiz) mostra o `header` num idioma e o corpo noutro quando o perfil e o cookie discordam (R18/R17) — unificar a fonte da língua é um patch, mas muda qual das duas ganha numa 404. **Opções:** (A) o perfil ganha em todas as rotas (o chrome passa a ler `idiomaSeguro()` também — mudança no layout do grupo); (B) o cookie ganha nas rotas públicas (landing e 404) e o perfil nas restantes. **Recomendado: A** — o REQ-57 diz «o mesmo valor que o chrome usa», e o perfil é a verdade da sessão.
+
+- [ ] [Review][Patch] `caminhoDoQr`: cada linha escura passa a ter altura 1 (`stroke-width="1"` com o `y` no centro da linha, ou um `<rect>` por segmento) e um teste que descodifica o SVG prova os módulos [lib/pix/qr-svg.ts:41]
+- [ ] [Review][Patch] `lib/pix/qr.test.ts`: um teste que verifica o `y` dos módulos contra a matriz e outro que verifica o CRC do BR Code (valor calculado à mão) [lib/pix/qr.test.ts]
+- [ ] [Review][Patch] Devolver `data-gravado-em` ao recibo (total + data) e reapontar o id do QR para um id próprio [components/pedido/ficha.tsx:161-225]
+- [ ] [Review][Patch] `botao-de-copia.tsx`: remover a promessa do fallback ou implementá-lo; sem `navigator.clipboard`, o melhor é selecionar o texto e dizer «Copiado» só depois de o utilizador copiar [components/pedido/botao-de-copia.tsx:70]
+- [ ] [Review][Patch] Fixture da ficha com um `pix_codigo` válido (CRC correto) e o QR gerado sobre ele; o teste descodifica [components/pedido/ficha.test.tsx:498]
+- [ ] [Review][Patch] `/entrar`: passar `qr={qrDados}` ao `ComposicaoLoader`, ou não calcular `qrDados` quando não vai ser usado [app/(chrome)/entrar/page.tsx:169-176,357-370]
+- [ ] [Review][Patch] `/entrar`: deixar de passar `chavePix`/`favorecido`/`banco` quando o ramo que os usaria não está activo (o `pendente` já tem o seu) [app/(chrome)/entrar/page.tsx:154-156,366-368]
+- [ ] [Review][Patch] `botao-de-copia`: segundo clique não colapsa a seleção; limpar o temporizador e re-anunciar [components/pedido/botao-de-copia.tsx:62-82]
+- [ ] [Review][Patch] `<pre>` do Pix com altura legível e `@media print`; legenda do QR a ≥ 12 px [app/globals.css:675-697]
+- [ ] [Review][Patch] `app/(chrome)/not-found.tsx`: exportar `generateMetadata` com `erro.titulo` [app/(chrome)/not-found.tsx:34-48]
+- [ ] [Review][Patch] A 404 do grupo usa **a mesma** fonte de língua para o chrome e para o corpo (depende da decisão acima) [app/(chrome)/not-found.tsx:44]
+- [ ] [Review][Patch] O `<html lang>` e o chrome usam a mesma função de língua (depende da decisão acima) [app/layout.tsx:72, app/(chrome)/layout.tsx:51]
+- [ ] [Review][Patch] `app/error.tsx`: mensagem própria de exceção (não a da 404) e a língua lida uma vez no servidor [app/error.tsx:16-23]
+- [ ] [Review][Patch] Teste da moldura de erro: uma rota de teste que lança, ou teste de componente do `error.tsx` [app/error.tsx]
+- [ ] [Review][Patch] Teste da 404 do grupo que navega uma rota que **exerce** o `not-found` do grupo (ex.: `/consultar?consulta=<uuid inválido>`, com o 200 aceite) e prova o `banner` e o `#conteudo` [e2e/landing.spec.ts:241-268]
+- [ ] [Review][Patch] `lib/preco/landing.test.ts`: o mock do preço deixa de ser o valor por omissão [lib/preco/landing.test.ts:15]
+- [ ] [Review][Patch] O teste do `lang` olha o HTML do servidor (sem hidratação) e o caso perfil≠cookie [e2e/landing.spec.ts:158-168]
+- [ ] [Review][Patch] O salto é provado em 404 e no erro, além de `/`, `/entrar` e `/consultar` [e2e/landing.spec.ts:107-142]
+- [ ] [Review][Patch] `chavesDaLanding("en")`/`("es")` também são provados [lib/i18n/landing.test.ts:120-126]
+- [ ] [Review][Patch] Sem `id="conteudo"` duplicado: a reserva do `<Suspense>` perde o `id` (o alvo é o conteúdo resolvido) [app/page.tsx:69, app/not-found.tsx]
+- [ ] [Review][Patch] Moldura de erro: o `<h1>` recebe o foco quando a exceção substitui a página, ou uma região viva anuncia [components/chrome/moldura-de-erro.tsx:48]
+- [ ] [Review][Patch] `MolduraDeErro` ganha `lang` e a reserva da 404 usa o idioma do `<html>` [components/chrome/moldura-de-erro.tsx:48, app/(chrome)/not-found.tsx:36]
+- [ ] [Review][Patch] O teste do salto prova que o salto está fora do ecrã em repouso (sem foco, não é visível) [e2e/landing.spec.ts:114]
