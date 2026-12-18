@@ -363,9 +363,6 @@ function ColunaDaEntrada({
           inicial={composicao.inicial}
           locale={cromo.locale}
           textos={{ ...cromo.formulario, ...textosDaComposicao, ...textosDoPedido }}
-          chavePix={consulta.chavePix}
-          favorecido={consulta.favorecido}
-          banco={consulta.banco}
           outros={consulta.destino ? { destino: consulta.destino } : {}}
         />
       ) : (

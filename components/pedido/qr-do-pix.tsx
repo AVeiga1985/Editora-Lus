@@ -36,8 +36,10 @@ export function QrDoPixSvg({
     >
       <path fill="#FFFFFF" d={`M0 0h${total}v${total}H0z`} />
       {/* Um QR sem módulos escuros não existe (a matriz tem sempre o padrão
-          de posição); o `<path>` vazio é só para o tipo não mentir. */}
-      {caminho ? <path stroke="#000000" d={caminho} /> : null}
+          de posição); o `<path>` vazio é só para o tipo não mentir.
+          R1: `fill`, não `stroke` — o caminho já é um rectângulo por segmento
+          (`v1 h-w z`), e o traço de 1 corria meio módulo abaixo. */}
+      {caminho ? <path fill="#000000" d={caminho} /> : null}
     </svg>
   );
 }

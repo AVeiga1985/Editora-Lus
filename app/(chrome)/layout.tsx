@@ -3,7 +3,8 @@ import { Suspense } from "react";
 
 import Chrome from "@/components/chrome/chrome";
 import { perfilAtual } from "@/lib/auth/sessao";
-import { chavesDoCromo, chavesDoCromoEm, type ChavesDoCromo } from "@/lib/i18n";
+import { chavesDoCromoEm, type ChavesDoCromo } from "@/lib/i18n";
+import { chavesDoCromoDaVisita } from "@/lib/i18n/sessao";
 
 /**
  * Grupo de rotas com o chrome da plataforma.
@@ -48,7 +49,10 @@ export default function LayoutDoChrome({ children }: { children: React.ReactNode
 
 async function ChromeDoPedido() {
   await io();
-  const [cromo, perfil] = await Promise.all([chavesDoCromo(), perfilAtual()]);
+  // R18: o chrome lê a língua pela mesma regra que o `<html lang>`
+  // (`idiomaSeguro`: perfil com sessão, senão cookie), para os dois nunca
+  // discordarem.
+  const [cromo, perfil] = await Promise.all([chavesDoCromoDaVisita(), perfilAtual()]);
   return (
     <>
       {/*
@@ -71,7 +75,7 @@ async function ChromeDoPedido() {
 
 async function RodapeDoPedido() {
   await io();
-  return <Rodape cromo={await chavesDoCromo()} />;
+  return <Rodape cromo={await chavesDoCromoDaVisita()} />;
 }
 
 /** Rodapé: o filete e o nome da editora, na língua da visita. */

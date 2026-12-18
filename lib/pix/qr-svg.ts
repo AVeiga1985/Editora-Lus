@@ -33,6 +33,13 @@ export function caminhoDoQr(qr: QrDoPix, margem = MARGEM_DO_QR): { total: number
 
   // Cada linha contígua de módulos escuros vira um `hN` (largura N), no meio
   // da sua linha de grelha: a forma mais curta de um QR em SVG.
+  //
+  // R1 (code review 2026-12-18): a linha tem de cobrir a **sua** linha da
+  // grelha, e um `stroke` de 1 centrado em `linha + 0.5` cobre metade da
+  // linha de cima e metade da de baixo — o QR saía com os pixels trocados e
+  // nenhum teste o via (só o `test.fixme` descodificava). O caminho agora é o
+  // de um rectângulo por segmento: `M x y h w v 1 h -w z`, com `fill` e o
+  // `y` inteiro da linha.
   const partes: string[] = [];
   for (let linha = 0; linha < lado; linha += 1) {
     let coluna = 0;
@@ -43,7 +50,7 @@ export function caminhoDoQr(qr: QrDoPix, margem = MARGEM_DO_QR): { total: number
       }
       let fim = coluna;
       while (fim < lado && modulos[linha * lado + fim] === 1) fim += 1;
-      partes.push(`M${coluna + espaco} ${linha + espaco + 0.5}h${fim - coluna}`);
+      partes.push(`M${coluna + espaco} ${linha + espaco}h${fim - coluna}v1h-${fim - coluna}z`);
       coluna = fim;
     }
   }
@@ -58,7 +65,7 @@ export function svgDoQr(qr: QrDoPix, { margem = MARGEM_DO_QR }: { margem?: numbe
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" ` +
     `shape-rendering="crispEdges">` +
     `<path fill="#FFFFFF" d="M0 0h${total}v${total}H0z"/>` +
-    (caminho ? `<path stroke="#000000" d="${caminho}"/>` : "") +
+    (caminho ? `<path fill="#000000" d="${caminho}"/>` : "") +
     `</svg>`
   );
 }

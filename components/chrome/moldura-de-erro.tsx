@@ -23,6 +23,9 @@ export default function MolduraDeErro({
   comChrome = false,
   comLogo = !comChrome,
   reiniciar,
+  lang,
+  live,
+  tituloRef,
 }: {
   textos: ChavesDaTela;
   idDoTitulo?: string;
@@ -32,6 +35,17 @@ export default function MolduraDeErro({
   comLogo?: boolean;
   /** Só o `error.tsx` o passa: uma exceção pode passar, um link morto não. */
   reiniciar?: () => void;
+  /**
+   * O idioma do documento que a moldura acompanha (R27). A reserva estática de
+   * uma 404 sai em português mesmo com `<html lang="en">`: sem o `lang` na
+   * moldura, o leitor de ecrã lê a reserva com a pronúncia da língua errada
+   * até a fronteira resolver.
+   */
+  lang?: string;
+  /** R26: uma exceção em render é anunciada (`role="alert"`), não só pintada. */
+  live?: boolean;
+  /** R26: quem recebe o foco quando a moldura substitui a página (o título). */
+  tituloRef?: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const t = (chave: string) => textos[chave] ?? chave;
 
@@ -41,11 +55,18 @@ export default function MolduraDeErro({
       tabIndex={-1}
       className="m-erro"
       data-moldura={comChrome ? "grupo" : "sitio"}
+      lang={lang}
     >
-      <div className="m-erro__coluna">
+      {/* R26: a região de alerta é o conteúdo, não o `<main>` — pôr um `role`
+          no `<main>` tirava-lhe o papel de landmark e o salto perdia o alvo. */}
+      <div
+        className="m-erro__coluna"
+        role={live ? "alert" : undefined}
+        aria-live={live ? "assertive" : undefined}
+      >
         {comLogo ? <Logotipo /> : null}
         <hr className="m-erro__filete" />
-        <h1 id={idDoTitulo} className="m-erro__titulo">
+        <h1 id={idDoTitulo} className="m-erro__titulo" tabIndex={tituloRef ? -1 : undefined} ref={tituloRef}>
           {t("erro.titulo")}
         </h1>
         <p className="m-erro__frase">{t("erro.frase")}</p>

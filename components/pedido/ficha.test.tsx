@@ -39,7 +39,10 @@ const ficha = (extras: Partial<FichaDoPedido> = {}): FichaDoPedido => ({
   inclui_criacao: true,
   valor_base_centavos: 14790,
   valor_total_centavos: 34190,
-  pix_codigo: "00020126580058BR.GOV.BCB.PIX0136face-cafe-faca-caco-fifi-faca-cafecefe5204000053039865406147.905802BR5907EDITORA6006BRASIL62070503***6304ABCD",
+  // R5: o CRC da fixture é o verdadeiro (crc16 do prefixo). Antes era
+  // `6304ABCD` — quatro letras inventadas que nenhum leitor óptico aceitaria,
+  // e os testes passavam porque nunca descodificavam.
+  pix_codigo: "00020126580058BR.GOV.BCB.PIX0136face-cafe-faca-caco-fifi-faca-cafecefe5204000053039865406147.905802BR5907EDITORA6006BRASIL62070503***63044F0E",
   criado_em: "2026-12-17T10:00:00.000Z",
   pagamento_solicitado_em: null,
   pagamento_confirmado_em: null,
@@ -87,7 +90,7 @@ describe("BlocoPix", () => {
     expect(qrSvg?.getAttribute("aria-describedby")).toBe("pix-99999999-9999-4999-8999-999999999999-qr-legenda");
     expect(qrSvg?.getAttribute("viewBox")).toBe(`0 0 ${qr.lado + 4} ${qr.lado + 4}`);
     expect(qrSvg?.querySelector('path[fill="#FFFFFF"]')).toBeTruthy();
-    expect(qrSvg?.querySelector('path[stroke="#000000"]')?.getAttribute("d")).toBe(
+    expect(qrSvg?.querySelector('path[fill="#000000"]')?.getAttribute("d")).toBe(
       caminhoDoQr(qr, 2).caminho,
     );
     // O código à vista é o mesmo de que o QR nasceu.
@@ -188,8 +191,12 @@ describe("BlocoPix", () => {
     expect(rodape?.textContent).toContain("Editora LUS");
     expect(rodape?.textContent).toContain("Itaú");
     expect(rodape?.textContent).not.toMatch(/R\$/);
-    // O valor aparece uma vez: no cabeçalho do bloco.
-    expect((document.querySelector("[data-pix]")?.textContent ?? "").match(/R\$/g)?.length).toBe(1);
+    // R3: o valor aparece no bloco — no cabeçalho e na linha «gravado em …».
+    // (A linha voltou ao recibo nesta revisão; o assert antigo contava 1
+    // porque a linha tinha sido apagada em silêncio.)
+    const textos = document.querySelector("[data-pix]")?.textContent ?? "";
+    expect(textos.match(/R\$/g)?.length).toBe(2);
+    expect(document.querySelector("[data-gravado-em]")?.textContent).toContain("R$");
   });
 
   it("sem banco gravado, o rodapé fica só com o favorecido", () => {

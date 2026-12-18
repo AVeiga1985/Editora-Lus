@@ -1,16 +1,24 @@
 import { io } from "next/cache";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import MolduraDeErro from "@/components/chrome/moldura-de-erro";
-import {
-  CHAVES_DO_ERRO,
-  chavesDaTela,
-  chavesDoCromo,
-  chavesDoCromoEm,
-  type ChavesDoCromo,
-  type Locale,
-} from "@/lib/i18n";
+import { chavesDoCromoEm, type ChavesDoCromo, type Locale, CHAVES_DO_ERRO, chavesDaTela } from "@/lib/i18n";
 import { idiomaSeguro } from "@/lib/i18n/sessao";
+
+/**
+ * O título da aba (R16): a 404 do grupo não exportava `generateMetadata`, e a
+ * aba ficava com o título da rota que falhou («Serviços a consultar · Editora
+ * LUS»). A frase é a mesma da 404 da raiz — `erro.titulo` + `site.nome`.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const idioma = await idiomaSeguro();
+  const t = chavesDaTela(idioma, [...CHAVES_DO_ERRO, "site.nome"]);
+  return {
+    title: `${t["erro.titulo"]} · ${t["site.nome"]}`,
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * A 404 de uma rota **dentro** do grupo (E01-REQ-58): o `notFound()` de uma
@@ -41,8 +49,11 @@ export default function NaoEncontradaDoGrupo() {
 
 async function ConteudoDoPedido() {
   await io();
-  const [cromo, idioma] = await Promise.all([chavesDoCromo(), idiomaSeguro()]);
-  return <ConteudoDoErro cromo={cromo} idioma={idioma} />;
+  // R17/R18: uma só língua para o chrome e para o corpo — a da visita
+  // (`idiomaSeguro`), a mesma que o `<html lang>` usa. Duas chamadas davam
+  // header numa língua e a moldura noutra quando perfil e cookie discordavam.
+  const idioma = await idiomaSeguro();
+  return <ConteudoDoErro cromo={chavesDoCromoEm(idioma)} idioma={idioma} />;
 }
 
 function ConteudoDoErro({ cromo, idioma = cromo.locale }: { cromo: ChavesDoCromo; idioma?: Locale }) {
@@ -51,6 +62,7 @@ function ConteudoDoErro({ cromo, idioma = cromo.locale }: { cromo: ChavesDoCromo
       textos={chavesDaTela(idioma, CHAVES_DO_ERRO)}
       idDoTitulo="erro-titulo-grupo"
       comChrome
+      lang={cromo.id}
     />
   );
 }

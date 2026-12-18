@@ -330,7 +330,8 @@ export const es: Textos = {
   "pedido.ficha.uma_linha.servico": "1 servicio",
   "pedido.ficha.uma_linha.servicos": "{n} servicios",
   "pedido.ficha.uma_linha.sem_livro": "Servicios, sin creación del libro",
-  "pedido.ficha.numero": "#{numero}",
+    "pedido.ficha.gravado_em": "{total} grabados el {data}",
+"pedido.ficha.numero": "#{numero}",
 
   "pedido.estado.pendente": "Esperando el pago",
   "pedido.estado.em_analise": "En análisis",

@@ -1,7 +1,15 @@
 import "server-only";
 
 import { perfilAtual } from "../auth/sessao";
-import { COOKIE_DO_IDIOMA, DEFAULT_LOCALE, idiomaDoPedido, isLocale, type Locale } from "./index";
+import {
+  COOKIE_DO_IDIOMA,
+  DEFAULT_LOCALE,
+  chavesDoCromoEm,
+  idiomaDoPedido,
+  isLocale,
+  type ChavesDoCromo,
+  type Locale,
+} from "./index";
 
 /**
  * A língua desta visita (CAP-8): o perfil quando há sessão, senão o cookie
@@ -35,3 +43,17 @@ export async function idiomaSeguro(): Promise<Locale> {
 }
 
 export { COOKIE_DO_IDIOMA };
+
+/**
+ * O chrome na língua **da visita** — a mesma regra que o `<html lang>` usa
+ * (R18, code review de 2026-12-18): o perfil com sessão, senão o cookie, senão
+ * o português. Antes o chrome lia só o cookie e o `lang` lia o perfil: um
+ * utilizador com perfil `en` e cookie `pt` tinha `<html lang="en">` com
+ * rótulos em português.
+ *
+ * Vive aqui, e não em `lib/i18n/index.ts`, porque toca em `perfilAtual`
+ * (server-only) — e o índice é importado por componentes de cliente.
+ */
+export async function chavesDoCromoDaVisita(): Promise<ChavesDoCromo> {
+  return chavesDoCromoEm(await idiomaSeguro());
+}

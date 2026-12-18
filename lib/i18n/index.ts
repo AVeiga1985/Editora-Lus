@@ -409,6 +409,7 @@ export const CHAVES_DO_PEDIDO = [
   "pedido.ficha.uma_linha.servico",
   "pedido.ficha.uma_linha.servicos",
   "pedido.ficha.uma_linha.sem_livro",
+  "pedido.ficha.gravado_em",
   "pedido.ficha.numero",
   "pedido.estado.pendente",
   "pedido.estado.em_analise",
@@ -520,6 +521,11 @@ export async function chavesDoCromo(): Promise<ChavesDoCromo> {
   }
 }
 
+/**
+ * R18 (code review 2026-12-18): o par `chavesDoCromoDaVisita` vive em
+ * `lib/i18n/sessao.ts` — precisa de `perfilAtual` (server-only), e este
+ * módulo é importado por componentes de cliente (`app/error.tsx`).
+
 /** As mesmas chaves numa língua dada — a reserva estática de um `<Suspense>`. */
 export function chavesDoCromoEm(locale: Locale): ChavesDoCromo {
   const t = getTextos(locale);
@@ -564,8 +570,9 @@ export type ChavesDaMoldura = {
 /** O chrome com sessão lida e o recorte de uma tela, na língua da visita. */
 export async function chavesDaMoldura<const T extends readonly ChaveI18n[]>(
   chaves: T,
+  locale?: Locale,
 ): Promise<ChavesDaMoldura> {
-  const cromo = await chavesDoCromo();
+  const cromo = locale ? chavesDoCromoEm(locale) : await chavesDoCromo();
   return { cromo, textos: chavesDaTela(cromo.locale, chaves) };
 }
 
@@ -580,8 +587,8 @@ export async function chavesDaMoldura<const T extends readonly ChaveI18n[]>(
  * servidor por nenhum caminho — nem por import estático, nem por
  * `await import()` (o grafo do cliente resolve os dois; provado em 2026-12-16).
  */
-export async function chavesDaLanding(): Promise<ChavesDaMoldura> {
-  return chavesDaMoldura(CHAVES_DA_LANDING);
+export async function chavesDaLanding(locale?: Locale): Promise<ChavesDaMoldura> {
+  return chavesDaMoldura(CHAVES_DA_LANDING, locale);
 }
 
 export type ChavesDoCromo = {

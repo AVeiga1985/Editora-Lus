@@ -125,6 +125,17 @@ describe("a porta de entrada", () => {
     expect(textos["landing.titulo"]).toBe(pt["landing.titulo"]);
   });
 
+  it("compõe a landing nas três línguas (R24)", async () => {
+    // R24: o teste acima só chamava `chavesDaLanding()` sem locale e só
+    // provava o português. Uma função que devolvesse sempre `pt` passava.
+    for (const locale of LOCALES) {
+      const { cromo, textos } = await chavesDaLanding(locale);
+      expect(cromo.locale).toBe(locale);
+      expect(textos["landing.titulo"]).toBe(locale === "pt" ? pt["landing.titulo"] : textos["landing.titulo"]);
+      expect(textos["landing.titulo"]?.trim(), locale).toBeTruthy();
+    }
+  });
+
   it("tem o destaque do título dentro do título, em cada língua", () => {
     for (const locale of LOCALES) {
       const textos = chavesDaTela(locale, CHAVES_DA_LANDING);

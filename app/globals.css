@@ -671,7 +671,9 @@
     display: block;
     width: 100%;
     /* Duas linhas visíveis (DESIGN §`pix-code`), com o texto inteiro no DOM:
-       11 px × 1.5 de linha × 2 + 20 px de padding vertical + 2 px de borda. */
+       12 px × 1.5 de linha × 2 + 20 px de padding vertical + 2 px de borda.
+       R12 (code review 2026-12-18): era 11 px — o código que se copia lia-se
+       mal a esta distância. */
     max-height: calc(3em + 22px);
     overflow: auto;
     padding: 10px 12px;
@@ -680,19 +682,21 @@
     background: var(--paper-2);
     color: var(--ink-2);
     font-family: var(--font-sys);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
     user-select: all;
   }
 
-  /* A legenda do QR (DESIGN §`qr`): mono 8 px, cinza quente fixo — o texto
-     vive sobre o branco do papel do QR, não sobre o papel do tema. */
+  /* A legenda do QR (DESIGN §`qr`): mono fixo, cinza quente — o texto vive
+     sobre o branco do papel do QR, não sobre o papel do tema. R12 (code
+     review 2026-12-18): estava a 8 px, abaixo de qualquer tamanho legível. */
   .m-pix__legenda {
     font-family: var(--font-sys);
-    font-size: 8px;
-    letter-spacing: 0.08em;
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
     color: #4A453E;
   }
 
@@ -1189,5 +1193,22 @@
       transition-duration: 1ms !important;
       animation-duration: 1ms !important;
     }
+  }
+}
+
+@media print {
+  /* R12 (code review 2026-12-18): imprimir o Pix mostra o que está no ecrã —
+     o <pre> cortado a duas linhas e a moldura a fundo de papel. Para papel,
+     o código inteiro (que é o que se digita) e o QR branco sobre branco. */
+  .m-pix__codigo {
+    max-height: none;
+    overflow: visible;
+    border-color: #000;
+    background: #FFFFFF;
+    color: #000;
+  }
+
+  .m-pix__qr {
+    background: #FFFFFF;
   }
 }

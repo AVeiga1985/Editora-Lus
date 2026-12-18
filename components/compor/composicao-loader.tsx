@@ -28,9 +28,14 @@ type Props = {
   inicial: Simulacao | null;
   locale: Locale;
   textos: Record<string, string>;
-  chavePix: string | null;
-  favorecido: string | null;
-  banco: string | null;
+  /**
+   * R10 (code review 2026-12-18): o loader da composição não desenha Pix — o
+   * pedido criado recebe a chave na resposta do POST. Ficam opcionais de
+   * propósito, para a página nunca precisar de mandar a chave real aqui.
+   */
+  chavePix?: string | null;
+  favorecido?: string | null;
+  banco?: string | null;
   outros: Record<string, string | undefined>;
   /** Sem sessão: catálogo legível, sem total e sem «Criar pedido» (REQ-10). */
   apenasCatalogo?: boolean;
@@ -39,5 +44,15 @@ type Props = {
 export default function ComposicaoLoader({ apenasCatalogo = false, ...props }: Props) {
   const { simular, criar } = useAcoesDaComposicao();
 
-  return <Composicao {...props} simular={simular} criar={criar} apenasCatalogo={apenasCatalogo} />;
+  return (
+    <Composicao
+      {...props}
+      chavePix={props.chavePix ?? null}
+      favorecido={props.favorecido ?? null}
+      banco={props.banco ?? null}
+      simular={simular}
+      criar={criar}
+      apenasCatalogo={apenasCatalogo}
+    />
+  );
 }

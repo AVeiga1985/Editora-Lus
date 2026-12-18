@@ -2,7 +2,7 @@ import BotaoDeCopia from "@/components/pedido/botao-de-copia";
 import { QrDoPixSvg } from "@/components/pedido/qr-do-pix";
 import { podeAvisarPagamento, resumoDaComposicao, type FichaDoPedido } from "@/lib/dominio/pedido";
 import type { QrDoPix } from "@/lib/pix/qr";
-import { chaveDoServico, preencher, reais, type Locale } from "@/lib/i18n";
+import { chaveDoServico, dataDaEditora, preencher, reais, type Locale } from "@/lib/i18n";
 
 /**
  * A composição congelada e o bloco Pix (REQ-17, EXPERIENCE §`pedido-new`).
@@ -230,6 +230,17 @@ export function BlocoPix({
           ))}
         </footer>
       ) : null}
+
+      {/* R3 (code review 2026-12-18): a linha «gravado em …» — total e data —
+          foi apagada pela 1.5 e o `data-gravado-em` passou a apontar para a
+          legenda do QR. O contrato (e o E2E que o provava) dizia que o total
+          aparece no bloco Pix; esta linha é esse lugar. */}
+      <p className="m-composicao" data-gravado-em>
+        {preencher(t("pedido.ficha.gravado_em"), {
+          total: reais(ficha.valor_total_centavos),
+          data: dataDaEditora(ficha.criado_em),
+        })}
+      </p>
     </section>
   );
 }

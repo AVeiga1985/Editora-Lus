@@ -346,7 +346,8 @@ export const pt = {
   "pedido.ficha.uma_linha.servico": "1 serviço",
   "pedido.ficha.uma_linha.servicos": "{n} serviços",
   "pedido.ficha.uma_linha.sem_livro": "Serviços, sem criação do livro",
-  "pedido.ficha.numero": "#{numero}",
+    "pedido.ficha.gravado_em": "{total} gravados em {data}",
+"pedido.ficha.numero": "#{numero}",
 
   "pedido.estado.pendente": "Aguardando o pagamento",
   "pedido.estado.em_analise": "Em análise",

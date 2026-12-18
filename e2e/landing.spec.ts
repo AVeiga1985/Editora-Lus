@@ -106,11 +106,17 @@ test("a landing mostra as seis peças, e o preço vem do catálogo", async ({ pa
 
 test("o primeiro Tab mostra o salto e Enter leva ao conteúdo", async ({ page }) => {
   await page.goto("/");
+  // R28: em repouso o salto está fora do ecrã (não ocupava lugar nenhum
+  // visível); só o foco o põe dentro.
+  const repouso = await page.getByRole("link", { name: landing.pt.pular }).boundingBox();
+  const cena = page.viewportSize() ?? { width: 1280, height: 800 };
+  expect(repouso === null || repouso.x + repouso.width < 0 || repouso.y + repouso.height < 0 || repouso.x >= cena.width || repouso.y >= cena.height).toBe(true);
+
   await page.keyboard.press("Tab");
 
   const salto = page.getByRole("link", { name: landing.pt.pular });
   await expect(salto).toBeFocused();
-  // Fora do ecrã em repouso, dentro do ecrã ao receber o foco.
+  // Dentro do ecrã ao receber o foco.
   const caixa = await salto.boundingBox();
   expect(caixa?.x ?? -1).toBeGreaterThanOrEqual(0);
 
@@ -160,6 +166,15 @@ test("a landing segue a língua do chrome, no html e no preço", async ({ page }
   await page.context().clearCookies();
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR", paciencia);
+
+  // R22 (code review 2026-12-18): o `lang` tem de vir do **servidor** — um
+  // efeito no cliente que o mudasse depois da hidratação passava o teste
+  // anterior. Aqui a resposta HTTP crua já traz `lang="en"` no `<html>`.
+  await page.context().addCookies([{ name: "lang", value: "en", url: "http://127.0.0.1:3100" }]);
+  const html = await page.request.get("http://127.0.0.1:3100/");
+  expect(await html.text()).toMatch(/<html[^>]*\blang="en"/);
+  await page.context().clearCookies();
+  await page.goto("/");
 
   // …e a bandeira inglesa muda a página inteira, preço incluído (REQ-57).
   await page.getByRole("group", { name: /Idioma/i }).getByRole("button", { name: /English/i }).click();
@@ -238,6 +253,26 @@ test("a 404 fala a língua do chrome e leva à entrada", async ({ page }) => {
   }
 });
 
+test("o salto funciona também na 404 e na 404 do grupo (R23)", async ({ page }) => {
+  // A 404 do sítio: o salto do layout raiz aponta para o `#conteudo` da moldura.
+  await page.goto("/pagina-que-nao-existe");
+  await page.keyboard.press("Tab");
+  const salto = page.getByRole("link", { name: landing.pt.pular });
+  await expect(salto).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#conteudo")).toBeFocused();
+
+  // A 404 do grupo: um `notFound()` de uma página do grupo (`/consultar` com
+  // um recibo alheio) — a moldura entra no layout do `(chrome)`, que traz o
+  // salto de volta à navegação (`.m-pular--navegacao`, só aí).
+  await page.goto("/consultar?consulta=00000000-0000-4000-8000-000000000000");
+  await expect(page.locator(".m-pular--navegacao")).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: landing.pt.pular })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#conteudo")).toBeFocused();
+});
+
 test("a 404 de uma rota do grupo mantém o chrome do sítio", async ({ page }) => {
   const casos = [
     {
@@ -264,8 +299,17 @@ test("a 404 de uma rota do grupo mantém o chrome do sítio", async ({ page }) =
     await page
       .context()
       .addCookies([{ name: "lang", value: caso.langCookie, url: "http://127.0.0.1:3100" }]);
-    const response = await page.goto("/pedidos");
-    expect(response?.status()).toBe(404);
+    // R15 (code review 2026-12-18): o teste antigo navegava `/pedidos`, que é
+    // a 404 da **raiz** (`app/not-found.tsx`) — passava mesmo sem o
+    // `app/(chrome)/not-found.tsx`. A 404 do grupo só se alcança por um
+    // `notFound()` de uma página do grupo: `/consultar?consulta=<uuid alheio>`
+    // é esse caminho. E como o `notFound()` corre dentro do `<Suspense>`, a
+    // resposta sai com status 200 e o corpo do 404 (decisão R14: o `proxy`
+    // fecha os ids que não são UUID; um UUID alheio tem de ler a base).
+    const response = await page.goto("/consultar?consulta=00000000-0000-4000-8000-000000000000");
+    expect(response?.status()).toBe(200);
+    // A marca do `(chrome)/layout` — o salto de volta à navegação — está lá.
+    await expect(page.locator(".m-pular--navegacao")).toBeVisible();
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(caso.titulo, paciencia);
     await expect(page.locator("html")).toHaveAttribute("lang", caso.htmlLang, paciencia);

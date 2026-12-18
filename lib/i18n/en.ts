@@ -326,7 +326,8 @@ export const en: Textos = {
   "pedido.ficha.uma_linha.servico": "1 service",
   "pedido.ficha.uma_linha.servicos": "{n} services",
   "pedido.ficha.uma_linha.sem_livro": "Services, without book creation",
-  "pedido.ficha.numero": "#{numero}",
+    "pedido.ficha.gravado_em": "{total} recorded on {data}",
+"pedido.ficha.numero": "#{numero}",
 
   "pedido.estado.pendente": "Waiting for payment",
   "pedido.estado.em_analise": "Under review",

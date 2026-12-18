@@ -53,7 +53,10 @@ describe("svgDoQr", () => {
     expect(svg).toContain(`viewBox="0 0 ${total} ${total}"`);
     expect(svg).toContain('shape-rendering="crispEdges"');
     expect(svg).toContain('fill="#FFFFFF"');
-    expect(svg).toContain('stroke="#000000"');
+    // R1: os módulos escuros são `fill` (um rectângulo por segmento), não um
+    // traço — o traço de 1 corria meio módulo abaixo da linha que devia pintar.
+    expect(svg).toContain('fill="#000000"');
+    expect(svg).not.toContain('stroke="#000000"');
     // Nenhum texto de fora entra na string: só números e caminhos.
     expect(svg).not.toContain("<text");
     expect(svg).not.toContain("<script");

@@ -170,8 +170,6 @@ function ReservaDaConsulta() {
   const textos = chavesDaTela(cromo.locale, CHAVES_DA_CONSULTA);
   return (
     <main
-      id="conteudo"
-      tabIndex={-1}
       className="mx-auto w-full max-w-[720px] flex-1 px-5 py-10 sm:py-14"
       lang={cromo.locale}
       aria-busy="true"

@@ -66,7 +66,11 @@ function LandingNaLingua() {
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <Chrome cromo={chavesDoCromoEm("pt")} perfil={null} publica />
-      <main id="conteudo" tabIndex={-1} className="flex-1" />
+      {/* R25 (code review 2026-12-18): a reserva NÃO leva o `id="conteudo"` —
+          o `<Suspense>` sai no HTML e a reserva e o conteúdo resolvido
+          conviviam com o mesmo id, e o alvo do salto podia ser o placeholder
+          (o foco perdia-se ao React o substituir). O alvo é só o conteúdo. */}
+      <main className="flex-1" />
     </div>
   );
 }
