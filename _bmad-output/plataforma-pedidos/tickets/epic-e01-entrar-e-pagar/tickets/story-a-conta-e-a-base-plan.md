@@ -11,7 +11,7 @@ risk: 'high'
 review: 'quick'
 review_source: 'pinned'
 lenses_ran: [quick]
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e01-entrar-e-pagar/EXPERIENCE.md
@@ -238,6 +238,25 @@ Lente corrida: `quick` (`lenses_ran: [quick]`), 2026-12-13. Cada achado recebeu 
 - **Ramo inalcançável em `actions/entrada.ts:89`** — verificado. — **low**, rota **patch**.
 - **Chaves que chegam ao ecrã fora de `CHAVES_DO_FORMULARIO`** — verificado (`entrar.erro.email.nao.confirmado`, `entrar.erro.expurgado`). — **medium**, rota **patch** (acrescentar à lista, que é o contrato).
 - **`aria-describedby` do botão de perfil com dois significados** — verificado. — **low**, rota **patch** (dois alvos separados / só quando desabilitado).
+
+## Code Review
+
+### 2026-12-17 — preparação para fecho
+
+> **Review triage complete.** 24 achados triados na lente `quick`; 0 `decision-needed`, 0 `patch` em aberto, 0 `defer`, 1 falso positivo registado (botão Google `disabled`, que é o que a REQ-03 pede).
+
+Os achados `high`/`medium` do `## Review Triage Log` foram corrigidos nas passagens de 2026-12-13 e estão visíveis no código atual:
+
+- [x] Migração: os sete `as $`/`$;` passaram a `$$` (17 blocos `as $$`, zero `as $`); zero erros de compilação.
+- [x] RPCs `perfil_completar`/`perfil_atualizar` com `execute` para `authenticated`; escrita de perfil e de língua deixou de dar `42501`.
+- [x] REQ-35: `public.conta_expurgada` existe, está concedida a `anon`/`authenticated` e é consultada por `criarConta`.
+- [x] REQ-54: política `comprovantes: dono anexa antes do pagamento` em `storage.objects`.
+- [x] Expurgo `<= 90 dias`; destino seguido após login; `/admin` negado com `?destino`; `Sair` por Server Action; painel REQ-04; foco/aria e `setState` do perfil.
+- [x] `rls.test.sql` e `verificar-migracao.mjs` alinhados com o fixture e com a REQ-33.
+
+**Evidência de aceitação:** `npm run check` verde (259 testes na `main` atual), `npm run e2e` 120 passed/30 skipped, `npm run test:sql` 54/54 e `npm run verificar:migracao` verdes (2026-12-13) e percurso de browser 15/15 contra o projeto gerido.
+
+**Residual, fora do código:** Google OAuth (REQ-03, desligado de propósito), recuperação de senha (OQ-2, sem provedor de e-mail) e o percurso de `/completar-cadastro` com uma conta Google real. Nenhum é defeito desta história; ficam registados para o aceite do dono.
 
 ## Design Notes
 
