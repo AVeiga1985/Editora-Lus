@@ -262,46 +262,46 @@ Os achados `high`/`medium` do `## Review Triage Log` foram corrigidos nas passag
 
 ### 2026-12-17
 
-> **Code review complete.** 4 `decision-needed`, 32 `patch`, 11 `defer`, 1 rejected.
+> **Code review complete and applied.** 4 `decision-needed` decididos, 32 `patch` aplicados (`66d27b5`), 11 `defer`, 1 rejected. Verificação: `npm run check`, `verificar:migracao`, `test:sql` (156) e `verificar:review` verdes.
 
 Lentes: `blind-hunter`, `edge-case-hunter`, `verification-gap`, `intent-alignment`; diff `934b6a7..b253e32` (74 ficheiros), dividido em duas fatias (base de dados/scripts e aplicação) por exceder 3 000 linhas.
 
-- [ ] [Review][Decision] Oráculo de enumeração conta_expurgada — anon pode testar qualquer e-mail; decidir se fica anon ou exige sessão [fundacao.sql:1158-1173]. Opções no ficheiro de triagem; recomendado indicado lá.
-- [ ] [Review][Decision] TLS não verificado — CA fixa ou verify-full podem partir a ligação atual [scripts/test-sql.mjs:471-479, scripts/_env.mjs]. Opções no ficheiro de triagem; recomendado indicado lá.
-- [ ] [Review][Decision] Alvos abaixo de 44 px — subir alvos esbarra no alvo de 44 px de E07 [app/globals.css]. Opções no ficheiro de triagem; recomendado indicado lá.
-- [ ] [Review][Decision] Modo «entrar» sem escape — voltar a «criar» ou bloquear o e-mail já usado [components/entrada/formulario.tsx:69-72]. Opções no ficheiro de triagem; recomendado indicado lá.
-- [ ] [Review][Patch] Cliente autopublica revisões [supabase/migrations/20261215000000_fundacao.sql:2147-2158]
-- [ ] [Review][Patch] Expurgo apaga o administrador [fundacao.sql:2309-2335]
-- [ ] [Review][Patch] Chaves do complemento em falta [lib/i18n/index.ts:132-155]
-- [ ] [Review][Patch] Rasto do expurgo regista eliminações alheias [fundacao.sql:1510-1528]
-- [ ] [Review][Patch] E-mail do perfil diverge de auth.users [fundacao.sql:1477-1504]
-- [ ] [Review][Patch] test-sql sem transação no modo --sem-migracoes [scripts/test-sql.mjs:290-363]
-- [ ] [Review][Patch] Seed reativa admin desativado [scripts/seed-admin.mjs:111-193]
-- [ ] [Review][Patch] Contagens globais no pgTAP [supabase/tests/rls.test.sql]
-- [ ] [Review][Patch] verificar-migracao assume base vazia [scripts/verificar-migracao.mjs:774-805]
-- [ ] [Review][Patch] Verificação sub-valida a segurança [verificar-migracao.mjs:543-736]
-- [ ] [Review][Patch] README contradiz o esquema [supabase/README.md]
-- [ ] [Review][Patch] Sucesso do complemento não navega [actions/completar-cadastro.ts:55]
-- [ ] [Review][Patch] Erro de campo com alerta genérico [components/entrada/complemento.tsx:55-56] [components/perfil/formulario.tsx:118-119]
-- [ ] [Review][Patch] Conta criada na rota do expurgo com sessão aberta [actions/entrada.ts:70-95]
-- [ ] [Review][Patch] Língua do perfil sem sincronizar cookie [components/perfil/formulario.tsx:164-186]
-- [ ] [Review][Patch] getClaims colapsa erro em anónimo [lib/auth/sessao.ts:28-36]
-- [ ] [Review][Patch] «Continuar» leva de volta a /admin [lib/auth/painel.ts:56-57]
-- [ ] [Review][Patch] lang do documento fixo [app/layout.tsx:12]
-- [ ] [Review][Patch] Sem skip link no chrome [app/(chrome)/layout.tsx:33]
-- [ ] [Review][Patch] DDD e +55 divergentes entre JS e SQL [lib/dominio/telefone.ts:17-26] [fundacao.sql:1857-1873]
-- [ ] [Review][Patch] «Faltam dígitos» não limpa ao corrigir [lib/ui/campo-whatsapp.tsx:51-56]
-- [ ] [Review][Patch] Lacunas de verificação da conta e da base [actions/entrada.test.ts] [components/entrada/formulario.test.tsx:192] [rls.test.sql]
-- [ ] [Review][Patch] FKs de autor impedem apagar admin [fundacao.sql:1324] [1414]
-- [ ] [Review][Patch] pedido_eventos sem evento de consulta [fundacao.sql:1409-1419]
-- [ ] [Review][Patch] Políticas sem GRANT [fundacao.sql:1989-1999]
-- [ ] [Review][Patch] Runner deixa pgtap instalado [scripts/test-sql.mjs:247-257]
-- [ ] [Review][Patch] SUPABASE_DB_URL fora do .env.example [.env.example]
-- [ ] [Review][Patch] profiles.expurgado_em morto [fundacao.sql:1173-1177]
-- [ ] [Review][Patch] signOut com erro ignorado [actions/entrada.ts:129-135]
-- [ ] [Review][Patch] Erros de cookies do cliente Supabase [lib/supabase/server.ts:28-35]
-- [ ] [Review][Patch] «Conta criada» para quem entrou [app/(chrome)/entrar/page.tsx:98] [113]
-- [ ] [Review][Patch] Bandeira silenciosa em ok:false [components/chrome/seletor-de-idioma.tsx:73-77]
+- [x] [Review][Decision] Oráculo de enumeração conta_expurgada — anon pode testar qualquer e-mail; decidir se fica anon ou exige sessão [fundacao.sql:1158-1173]. Opções no ficheiro de triagem; recomendado indicado lá. **[Decisão]** Decidido: só a service role executa (a entrada pergunta no servidor); o anon deixa de ter oráculo.
+- [x] [Review][Decision] TLS não verificado — CA fixa ou verify-full podem partir a ligação atual [scripts/test-sql.mjs:471-479, scripts/_env.mjs]. Opções no ficheiro de triagem; recomendado indicado lá. **[Decisão]** Decidido: CA fixa — a raiz da Supabase é a única aceita (`supabase/ca-supabase-2021.pem`), com o nome do anfitrião verificado; `PGSSLROOTCERT` sobrepõe-se.
+- [x] [Review][Decision] Alvos abaixo de 44 px — subir alvos esbarra no alvo de 44 px de E07 [app/globals.css]. Opções no ficheiro de triagem; recomendado indicado lá. **[Decisão]** Decidido: fica para E07, que é dono do alvo de 44 px.
+- [x] [Review][Decision] Modo «entrar» sem escape — voltar a «criar» ou bloquear o e-mail já usado [components/entrada/formulario.tsx:69-72]. Opções no ficheiro de triagem; recomendado indicado lá. **[Decisão]** Decidido: o botão de troca volta a «Criar conta» (e a negação do painel abre já em «entrar»).
+- [x] [Review][Patch] Cliente autopublica revisões [supabase/migrations/20261215000000_fundacao.sql:2147-2158]
+- [x] [Review][Patch] Expurgo apaga o administrador [fundacao.sql:2309-2335]
+- [x] [Review][Patch] Chaves do complemento em falta [lib/i18n/index.ts:132-155]
+- [x] [Review][Patch] Rasto do expurgo regista eliminações alheias [fundacao.sql:1510-1528]
+- [x] [Review][Patch] E-mail do perfil diverge de auth.users [fundacao.sql:1477-1504]
+- [x] [Review][Patch] test-sql sem transação no modo --sem-migracoes [scripts/test-sql.mjs:290-363]
+- [x] [Review][Patch] Seed reativa admin desativado [scripts/seed-admin.mjs:111-193]
+- [x] [Review][Patch] Contagens globais no pgTAP [supabase/tests/rls.test.sql]
+- [x] [Review][Patch] verificar-migracao assume base vazia [scripts/verificar-migracao.mjs:774-805]
+- [x] [Review][Patch] Verificação sub-valida a segurança [verificar-migracao.mjs:543-736]
+- [x] [Review][Patch] README contradiz o esquema [supabase/README.md]
+- [x] [Review][Patch] Sucesso do complemento não navega [actions/completar-cadastro.ts:55]
+- [x] [Review][Patch] Erro de campo com alerta genérico [components/entrada/complemento.tsx:55-56] [components/perfil/formulario.tsx:118-119]
+- [x] [Review][Patch] Conta criada na rota do expurgo com sessão aberta [actions/entrada.ts:70-95]
+- [x] [Review][Patch] Língua do perfil sem sincronizar cookie [components/perfil/formulario.tsx:164-186]
+- [x] [Review][Patch] getClaims colapsa erro em anónimo [lib/auth/sessao.ts:28-36]
+- [x] [Review][Patch] «Continuar» leva de volta a /admin [lib/auth/painel.ts:56-57]
+- [x] [Review][Patch] lang do documento fixo [app/layout.tsx:12]
+- [x] [Review][Patch] Sem skip link no chrome [app/(chrome)/layout.tsx:33]
+- [x] [Review][Patch] DDD e +55 divergentes entre JS e SQL [lib/dominio/telefone.ts:17-26] [fundacao.sql:1857-1873]
+- [x] [Review][Patch] «Faltam dígitos» não limpa ao corrigir [lib/ui/campo-whatsapp.tsx:51-56]
+- [x] [Review][Patch] Lacunas de verificação da conta e da base [actions/entrada.test.ts] [components/entrada/formulario.test.tsx:192] [rls.test.sql]
+- [x] [Review][Patch] FKs de autor impedem apagar admin [fundacao.sql:1324] [1414]
+- [x] [Review][Patch] pedido_eventos sem evento de consulta [fundacao.sql:1409-1419]
+- [x] [Review][Patch] Políticas sem GRANT [fundacao.sql:1989-1999]
+- [x] [Review][Patch] Runner deixa pgtap instalado [scripts/test-sql.mjs:247-257]
+- [x] [Review][Patch] SUPABASE_DB_URL fora do .env.example [.env.example]
+- [x] [Review][Patch] profiles.expurgado_em morto [fundacao.sql:1173-1177]
+- [x] [Review][Patch] signOut com erro ignorado [actions/entrada.ts:129-135]
+- [x] [Review][Patch] Erros de cookies do cliente Supabase [lib/supabase/server.ts:28-35]
+- [x] [Review][Patch] «Conta criada» para quem entrou [app/(chrome)/entrar/page.tsx:98] [113]
+- [x] [Review][Patch] Bandeira silenciosa em ok:false [components/chrome/seletor-de-idioma.tsx:73-77]
 - [x] [Review][Defer] Preço de serviço inconsistente [fundacao.sql:1216-1231] [1755-1786] — deferred: RPCs admin de E05
 - [x] [Review][Defer] Fila de acessos negados sem porta [fundacao.sql:1996-1999] — deferred: leitor é E05
 - [x] [Review][Defer] Total do pedido sem vínculo aos itens [fundacao.sql:1236-1264] — deferred: RPC de criação é da 1.2
