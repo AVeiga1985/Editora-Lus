@@ -1,0 +1,63 @@
+# Fatiamento de E03 em duas histórias, na ordem de construção, adotado verbatim do PRD de E03
+# (Chunky story slice map): a publicação e leitura (S1) entrega a migração do ciclo do blueprint,
+# o upload `.pdf` ≤ 50 MB sem marcação manual, a leitura das 22 respostas e o visualizador
+# incorporado `pdfjs-dist`; a revisão e aprovação (S2) entrega as marcações ancoradas, o teto
+# de duas revisões (INV-10), o fallback geral e a aprovação que inicia as 48h do livro.
+[[entry]]
+id = 1
+type = "story"
+title = "Publicar e ler o blueprint"
+description = "O administrador lê as 22 respostas do cliente e publica o PDF do blueprint por upload assinado (≤ 50 MB, apenas .pdf, sem marcação manual), gravando `blueprint_publicado_em` (`OKR-1`); o cliente lê o blueprint no visualizador incorporado (`pdfjs-dist`) com renovação automática de URL e vê quantas revisões restam."
+verify = "O admin abre um pedido com 22 respostas, envia um PDF ≤ 50 MB (enquanto 51 MB e .docx são recusados) e `blueprint_publicado_em` é gravado; o cliente abre o Espaço do Autor, lê o PDF no visualizador incorporado, vê o contador 'Restam 2 revisões' e a URL assinada renova automaticamente se expirar."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-04", "E03-REQ-11", "E03-REQ-15", "E03-REQ-16", "E03-REQ-17", "E03-REQ-19", "E03-REQ-20"]
+okrs = ["OKR-1"]
+invariants = ["INV-6", "INV-7", "INV-14", "INV-15", "INV-16", "INV-17"]
+context = [
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md",
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/EXPERIENCE.md",
+  "_bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e03-revisar-e-aprovar-o-blueprint/arch-epic-e03-revisar-e-aprovar-o-blueprint/arch-epic-e03-revisar-e-aprovar-o-blueprint.md",
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/mockups/espaco-autor-blueprint.html",
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/mockups/admin-papel-pedido-blueprint.html"
+]
+references = [
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/ux-epic-e03-revisar-e-aprovar-o-blueprint.md, sections Screens and IA, Flows and journeys (E03-UJ-1)",
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/EXPERIENCE.md, sections Screens and IA, Key Flows, Component Patterns",
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md, section Components",
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/mockups/espaco-autor-blueprint.html, _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/mockups/admin-papel-pedido-blueprint.html",
+  "architecture — _bmad-output/plataforma-pedidos/tickets/epic-e03-revisar-e-aprovar-o-blueprint/arch-epic-e03-revisar-e-aprovar-o-blueprint/arch-epic-e03-revisar-e-aprovar-o-blueprint.md (AD-44, AD-45, AD-46, AD-48), sections Story seam contracts (blueprint_publicar, gerarUrlBlueprintAssinada) e Data schema and migrations",
+  "architecture — _bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md (AD-2, AD-5, AD-6, AD-8, AD-9, AD-12, AD-13, AD-17, AD-18)"
+]
+after = ["epic-e02-briefing-do-autor", "epic-e05-operar-o-pedido"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Revisar no documento e aprovar o blueprint"
+description = "O cliente marca trechos no PDF (ou envia comentário geral como fallback) em até duas revisões (1 aberta por vez, máx. 2000 caracteres) e o administrador lê as marcações ancoradas e publica a nova versão fechando a rodada; na 3ª tentativa novos comentários são bloqueados (`INV-10`), e ao aprovar em diálogo o sistema grava `aprovado_em` (`OKR-2`, `OKR-3`) e bloqueia novos uploads e comentários."
+verify = "O cliente envia a 1ª revisão com marcações ancoradas, o pedido fica 'em revisão', o admin lê as caixas ancoradas e sobe novo PDF fechando a rodada; após a 2ª revisão, a 3ª tentativa é bloqueada restando apenas 'Aprovar blueprint', e a confirmação em diálogo grava `aprovado_em` e recusa novos uploads/comentários."
+covers = ["E03-REQ-03", "E03-REQ-05", "E03-REQ-06", "E03-REQ-07", "E03-REQ-08", "E03-REQ-09", "E03-REQ-10", "E03-REQ-12", "E03-REQ-13", "E03-REQ-14", "E03-REQ-18", "E03-REQ-21", "E03-REQ-22", "E03-REQ-23"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-10"]
+context = [
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md",
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/EXPERIENCE.md",
+  "_bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e03-revisar-e-aprovar-o-blueprint/arch-epic-e03-revisar-e-aprovar-o-blueprint/arch-epic-e03-revisar-e-aprovar-o-blueprint.md",
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/mockups/espaco-autor-blueprint.html",
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/mockups/admin-papel-pedido-blueprint.html"
+]
+references = [
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/ux-epic-e03-revisar-e-aprovar-o-blueprint.md, sections Screens and IA, Flows and journeys (E03-UJ-2, E03-UJ-3), States and edge cases",
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/EXPERIENCE.md, sections State Patterns, Key Flows, Component Patterns, Microcopy and Accessibility",
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/mockups/espaco-autor-blueprint.html, _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/ux-epic-e03-revisar-e-aprovar-o-blueprint/mockups/admin-papel-pedido-blueprint.html",
+  "architecture — _bmad-output/plataforma-pedidos/tickets/epic-e03-revisar-e-aprovar-o-blueprint/arch-epic-e03-revisar-e-aprovar-o-blueprint/arch-epic-e03-revisar-e-aprovar-o-blueprint.md (AD-44, AD-45, AD-47, AD-48), sections Story seam contracts (blueprint_revisao_enviar, blueprint_aprovar, blueprint_publicar) e Data schema and migrations",
+  "architecture — _bmad-output/plataforma-pedidos/arch-spine-plataforma-pedidos/arch-spine-plataforma-pedidos.md (AD-2, AD-4, AD-5, AD-6, AD-15, AD-17)"
+]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
