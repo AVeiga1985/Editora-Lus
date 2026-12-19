@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rpcMock = vi.fn();
+const getUserMock = vi.fn();
+const signInWithPasswordMock = vi.fn();
+const updateUserMock = vi.fn();
+const fromSelectMaybeSingleMock = vi.fn();
+const createSignedUrlMock = vi.fn();
+const enviarMock = vi.fn();
+const revalidatePathMock = vi.fn();
+const estadoDoAdminMock = vi.fn();
+
+vi.mock("next/cache", () => ({
+  revalidatePath: (...args: unknown[]) => revalidatePathMock(...args),
+}));
+
+vi.mock("@/lib/auth/painel", () => ({
+  estadoDoAdmin: (...args: unknown[]) => estadoDoAdminMock(...args),
+}));
+
+vi.mock("@/lib/n8n/dispatcher", () => ({
+  enviar: (...args: unknown[]) => enviarMock(...args),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  criarClienteServidor: async () => ({
+    rpc: (...args: unknown[]) => rpcMock(...args),
+    auth: {
+      getUser: () => getUserMock(),
+      signInWithPassword: (...args: unknown[]) => signInWithPasswordMock(...args),
+      updateUser: (...args: unknown[]) => updateUserMock(...args),
+    },
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () => fromSelectMaybeSingleMock(),
+        }),
+      }),
+    }),
+  }),
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  criarClienteAdmin: () => ({
+    storage: {
+      from: () => ({
+        createSignedUrl: (...args: unknown[]) => createSignedUrlMock(...args),
+      }),
+    },
+  }),
+}));
+
+import {
+  abrirComprovante,
+  alterarSenhaProvisoria,
+  confirmarPagamento,
+  reenviarAviso,
+} from "./admin";
+
+describe("actions/admin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-1", email: "admin@lus.pt" } } });
+    estadoDoAdminMock.mockResolvedValue({ eAdmin: true, ativo: true, senhaTrocadaEm: "2026-12-19" });
+  });
+
+  it("confirmarPagamento retorna ok mesmo se enviar() lançar exceção após commit", async () => {
+    rpcMock.mockResolvedValue({
+      data: { ok: true, codigo: "pagamento_confirmado", estado: "confirmado", notificacao_id: "n-1" },
+      error: null,
+    });
+    enviarMock.mockRejectedValue(new Error("rede"));
+
+    const res = await confirmarPagamento("p-1");
+
+    expect(res).toEqual({
+      ok: true,
+      codigo: "pagamento_confirmado",
+      chave: "admin.confirmacao.sucesso",
+      estado: "confirmado",
+      aviso: "falhou",
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/pedido/p-1");
+  });
+
+  it("reenviarAviso revalida /admin e /admin/pedido/[id] quando pedidoId é informado", async () => {
+    rpcMock.mockResolvedValue({ data: { ok: true, codigo: "notificacao_reenvio" }, error: null });
+    enviarMock.mockResolvedValue({ estado: "enviada", erro: null });
+
+    const res = await reenviarAviso("n-1", "p-1");
+
+    expect(res.ok).toBe(true);
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/pedido/p-1");
+  });
+
+  it("abrirComprovante bloqueia não-admin antes de gerar URL assinada", async () => {
+    estadoDoAdminMock.mockResolvedValue({ eAdmin: false, ativo: false, senhaTrocadaEm: null });
+
+    const res = await abrirComprovante("p-1");
+
+    expect(res).toEqual({ ok: false, codigo: "nao_admin", chave: "erros.nao_admin" });
+    expect(createSignedUrlMock).not.toHaveBeenCalled();
+  });
+
+  it("alterarSenhaProvisoria valida comprimento, igualdade e papel admin antes de updateUser", async () => {
+    const curta = await alterarSenhaProvisoria({
+      senhaAtual: "123",
+      novaSenha: "curta",
+      repetirSenha: "curta",
+    });
+    expect(curta).toEqual({ ok: false, codigo: "senha_curta", chave: "erros.senha_curta" });
+
+    estadoDoAdminMock.mockResolvedValue({ eAdmin: false, ativo: false, senhaTrocadaEm: null });
+    const naoAdmin = await alterarSenhaProvisoria({
+      senhaAtual: "senha-antiga",
+      novaSenha: "nova-senha-1234",
+      repetirSenha: "nova-senha-1234",
+    });
+    expect(naoAdmin).toEqual({ ok: false, codigo: "nao_admin", chave: "erros.nao_admin" });
+    expect(signInWithPasswordMock).not.toHaveBeenCalled();
+    expect(updateUserMock).not.toHaveBeenCalled();
+  });
+});

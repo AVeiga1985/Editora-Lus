@@ -6,6 +6,7 @@ const redirectMock = vi.fn((url: string) => {
 const contaDoPedidoMock = vi.fn();
 const eAdminMock = vi.fn();
 const registarAcessoNegadoMock = vi.fn();
+const maybeSingleMock = vi.fn().mockResolvedValue({ data: null });
 
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => redirectMock(url),
@@ -13,6 +14,16 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "user-agent": "Vitest", "x-forwarded-for": "1.2.3.4" }),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  criarClienteServidor: async () => ({
+    from: () => ({
+      select: () => ({
+        maybeSingle: () => maybeSingleMock(),
+      }),
+    }),
+  }),
 }));
 
 vi.mock("./guarda", () => ({
@@ -29,9 +40,10 @@ import { guardaDoPainel } from "./painel";
 describe("guardaDoPainel", () => {
   afterEach(() => {
     vi.clearAllMocks();
+    maybeSingleMock.mockResolvedValue({ data: null });
   });
 
-  it("regista acesso negado e redireciona quando utilizador autenticado não é admin (E01-REQ-28)", async () => {
+  it("regista acesso negado e redireciona limpo para /entrar quando utilizador autenticado não é admin (E05-REQ-46)", async () => {
     contaDoPedidoMock.mockResolvedValueOnce({
       sessao: { userId: "u-1", email: "cliente@exemplo.com" },
       perfil: { id: "u-1" },
@@ -39,9 +51,7 @@ describe("guardaDoPainel", () => {
     eAdminMock.mockResolvedValueOnce(false);
     registarAcessoNegadoMock.mockResolvedValueOnce(undefined);
 
-    // Sem `/admin` no destino: guardá-lo mandava a entrada reabrir o painel e
-    // volvia-se à entrada, em ciclo.
-    await expect(guardaDoPainel("/admin")).rejects.toThrow("REDIRECT:/entrar?negado=1");
+    await expect(guardaDoPainel("/admin")).rejects.toThrow("REDIRECT:/entrar");
 
     expect(registarAcessoNegadoMock).toHaveBeenCalledWith({
       userId: "u-1",
@@ -61,20 +71,32 @@ describe("guardaDoPainel", () => {
     registarAcessoNegadoMock.mockResolvedValueOnce(undefined);
 
     await expect(guardaDoPainel("/admin/pedidos?estado=aberto")).rejects.toThrow(
-      "REDIRECT:/entrar?negado=1",
+      "REDIRECT:/entrar",
     );
     expect(registarAcessoNegadoMock).toHaveBeenCalledWith(
       expect.objectContaining({ caminho: "/admin/pedidos" }),
     );
   });
 
-  it("devolve sessão e perfil quando utilizador é admin", async () => {
+  it("devolve sessão, perfil e estadoAdmin quando utilizador é admin", async () => {
     const conta = { sessao: { userId: "a-1", email: "admin@exemplo.com" }, perfil: { id: "a-1" } };
     contaDoPedidoMock.mockResolvedValueOnce(conta);
     eAdminMock.mockResolvedValueOnce(true);
 
     const res = await guardaDoPainel("/admin");
-    expect(res).toEqual(conta);
+    expect(res).toEqual({
+      ...conta,
+      estadoAdmin: { eAdmin: true, ativo: true, senhaTrocadaEm: "ok" },
+    });
+    expect(registarAcessoNegadoMock).not.toHaveBeenCalled();
+  });
+
+  it("redireciona para /admin/primeiro-acesso quando senha_trocada_em é nulo (E05-REQ-40)", async () => {
+    const conta = { sessao: { userId: "a-2", email: "admin2@exemplo.com" }, perfil: { id: "a-2" } };
+    contaDoPedidoMock.mockResolvedValueOnce(conta);
+    maybeSingleMock.mockResolvedValueOnce({ data: { ativo: true, senha_trocada_em: null } });
+
+    await expect(guardaDoPainel("/admin")).rejects.toThrow("REDIRECT:/admin/primeiro-acesso");
     expect(registarAcessoNegadoMock).not.toHaveBeenCalled();
   });
 });

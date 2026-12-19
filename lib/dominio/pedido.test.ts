@@ -157,3 +157,23 @@ describe("resumoDaComposicao", () => {
     expect(resumoDaComposicao(ficha("pendente", { inclui_criacao: false }))).toBe("vazio");
   });
 });
+
+import { eFiltroDeAtraso, filtroValido, TODOS_FILTROS_FILA } from "./pedido";
+
+describe("filtroValido / eFiltroDeAtraso", () => {
+  it("aceita todos os 11 filtros e cai em pagamento_realizado para entrada inválida", () => {
+    expect(TODOS_FILTROS_FILA).toHaveLength(11);
+    for (const f of TODOS_FILTROS_FILA) {
+      expect(filtroValido(f)).toBe(f);
+    }
+    expect(filtroValido("invalido")).toBe("pagamento_realizado");
+    expect(filtroValido(undefined)).toBe("pagamento_realizado");
+  });
+
+  it("identifica apenas os 3 filtros de atraso", () => {
+    expect(eFiltroDeAtraso("blueprint_atrasado")).toBe(true);
+    expect(eFiltroDeAtraso("criacao_livro_atrasada")).toBe(true);
+    expect(eFiltroDeAtraso("servico_atrasado")).toBe(true);
+    expect(eFiltroDeAtraso("pagamento_realizado")).toBe(false);
+  });
+});

@@ -12,7 +12,12 @@ import { z } from "zod";
 const schema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  APP_URL: z.url().optional(),
   N8N_BASE_URL: z.url().optional(),
+  N8N_HEADER_AUTH: z.string().min(1).optional(),
+  N8N_WEBHOOK_WHATSAPP_ENVIO_ACESSO: z.url().optional(),
+  N8N_WEBHOOK_WHATSAPP_CLIENTE_CONFIRMA_PAGAMENTO: z.url().optional(),
+  N8N_WEBHOOK_WHATSAPP_CLIENTE_CONSULTA_SERVICO: z.url().optional(),
   PRECO_CENTAVOS: z.coerce.number().int().positive().optional(),
   // O Pix do `.env.local`: a chave que recebe o dinheiro e o favorecido. Só o
   // `npm run seed` os lê, para semear `app.configuracao` uma vez — a partir daí

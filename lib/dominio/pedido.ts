@@ -11,7 +11,89 @@
  */
 
 /** O enum `app.estado_pedido`. */
-export type EstadoPedido = "pendente" | "em_analise" | "em_producao" | "concluido" | "cancelado";
+export type EstadoPedido =
+  | "pendente"
+  | "em_analise"
+  | "confirmado"
+  | "respondendo"
+  | "aguardando_blueprint"
+  | "em_revisao"
+  | "aprovado"
+  | "em_producao"
+  | "concluido"
+  | "cancelado";
+
+/** As oito etapas derivadas em `app.pedidos_operacao` (AD-3 / AD-25). */
+export type Situacao =
+  | "pendente_pagamento"
+  | "cancelado"
+  | "pagamento_realizado"
+  | "em_preenchimento"
+  | "formulario_enviado"
+  | "revisao"
+  | "criacao_livro_pendente"
+  | "livro_concluido";
+
+/** Os onze filtros da fila (8 etapas + 3 recortes de prazo). */
+export type FiltroFila =
+  | Situacao
+  | "blueprint_atrasado"
+  | "criacao_livro_atrasada"
+  | "servico_atrasado";
+
+export type GrupoDaFila = {
+  id: "antes_dinheiro" | "esperando_editora" | "em_producao" | "fora_do_prazo";
+  chaveTitulo: string;
+  filtros: readonly FiltroFila[];
+};
+
+export const GRUPOS_DA_FILA: readonly GrupoDaFila[] = [
+  {
+    id: "antes_dinheiro",
+    chaveTitulo: "admin.grupo.antes_dinheiro",
+    filtros: ["pendente_pagamento", "cancelado"],
+  },
+  {
+    id: "esperando_editora",
+    chaveTitulo: "admin.grupo.esperando_editora",
+    filtros: ["pagamento_realizado"],
+  },
+  {
+    id: "em_producao",
+    chaveTitulo: "admin.grupo.em_producao",
+    filtros: [
+      "em_preenchimento",
+      "formulario_enviado",
+      "revisao",
+      "criacao_livro_pendente",
+      "livro_concluido",
+    ],
+  },
+  {
+    id: "fora_do_prazo",
+    chaveTitulo: "admin.grupo.fora_do_prazo",
+    filtros: ["blueprint_atrasado", "criacao_livro_atrasada", "servico_atrasado"],
+  },
+] as const;
+
+export const TODOS_FILTROS_FILA: readonly FiltroFila[] = GRUPOS_DA_FILA.flatMap((g) => g.filtros);
+
+export type ContagemDaFila = Record<FiltroFila, number>;
+
+export function filtroValido(valor: string | undefined): FiltroFila {
+  if (valor && (TODOS_FILTROS_FILA as readonly string[]).includes(valor)) {
+    return valor as FiltroFila;
+  }
+  return "pagamento_realizado";
+}
+
+export function eFiltroDeAtraso(filtro: FiltroFila): boolean {
+  return (
+    filtro === "blueprint_atrasado" ||
+    filtro === "criacao_livro_atrasada" ||
+    filtro === "servico_atrasado"
+  );
+}
 
 /** Uma linha escolhida na simulação ou gravada em `app.pedido_itens`. */
 export type ItemDoPedido = {
