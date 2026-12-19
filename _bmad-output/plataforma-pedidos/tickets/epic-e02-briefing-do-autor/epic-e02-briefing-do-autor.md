@@ -12,7 +12,7 @@ companions:
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md
   - _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/EXPERIENCE.md
 after: ["epic-e01-entrar-e-pagar", "epic-e05-operar-o-pedido"]
-refined: false
+refined: true
 risk: "medium"
 ---
 
