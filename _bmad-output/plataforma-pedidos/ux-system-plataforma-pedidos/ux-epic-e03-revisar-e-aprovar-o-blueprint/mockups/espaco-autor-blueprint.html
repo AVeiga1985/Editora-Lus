@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Espaço do Autor — Blueprint · MESA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: light-dark(#F7F4ED, #14161A);
+      --paper-2: light-dark(#EFEAE0, #1E2126);
+      --paper-3: light-dark(#E4DDCE, #262A30);
+      --ink: light-dark(#14161A, #F2EEE4);
+      --ink-2: light-dark(#3B3F45, #D8D2C4);
+      --ink-3: light-dark(#635F58, #C9C3B6);
+      --rule: light-dark(#D8D1C0, #3A3D43);
+      --rule-2: light-dark(#BEB4A0, #4A4E56);
+      --signal: light-dark(#D7261E, #F26B5E);
+      --signal-text: light-dark(#B01E17, #F26B5E);
+      --signal-soft: light-dark(#F6DDD9, #3A1E1A);
+      --accent-fill: light-dark(#B01E17, #F26B5E);
+      --accent-ink: light-dark(#F7F4ED, #14161A);
+    }
+
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"] { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .demo-bar {
+      background: var(--paper-2);
+      border-bottom: 1px solid var(--rule);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .demo-bar button {
+      font-family: inherit;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 6px 10px;
+      min-height: 32px;
+      border: 1px solid var(--rule-2);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .demo-bar button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .chrome {
+      border-bottom: 1px solid var(--rule);
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(16px, 4vw, 40px);
+    }
+    .chrome-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .chrome-brand strong {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      text-transform: none;
+      color: var(--ink);
+    }
+
+    .wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 24px clamp(16px, 4vw, 40px) 64px;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 32px;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+    .step { padding-top: 8px; border-top: 2px solid var(--paper-3); color: var(--ink-3); }
+    .step.done { border-top-color: var(--ink); color: var(--ink); }
+    .step.current { border-top-color: var(--signal-text); color: var(--signal-text); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.62fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    h1 {
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin: 0 0 8px;
+    }
+    .meta-line {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 24px;
+    }
+
+    .pdf-sheet {
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      padding: 24px;
+      position: relative;
+    }
+    .pdf-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 10.5px;
+      color: var(--ink-3);
+    }
+    .pdf-page {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      padding: 28px;
+      max-width: 58ch;
+    }
+    .pdf-page h2 {
+      font-size: 20px;
+      margin: 0 0 12px;
+      font-weight: 500;
+    }
+    .mark {
+      background: var(--signal-soft);
+      border-bottom: 2px solid var(--signal);
+      padding: 1px 3px;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .mark:focus-visible {
+      outline: 2px solid var(--signal);
+      outline-offset: 2px;
+    }
+    .selectable-hint {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--rule-2);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .popover {
+      margin-top: 16px;
+      background: var(--paper);
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      padding: 16px;
+    }
+    .popover-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-3);
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      padding: 10px;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .ficha {
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      padding: 24px;
+    }
+    .ficha-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 13.5px;
+    }
+    .ficha-label {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+    }
+    .stamp {
+      display: inline-block;
+      border: 2px solid var(--signal);
+      color: var(--signal-text);
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      transform: rotate(-3deg);
+      margin-bottom: 12px;
+    }
+    .alert {
+      border-inline-start: 3px solid var(--signal);
+      background: var(--paper);
+      padding: 12px;
+      font-size: 13.5px;
+      margin: 16px 0;
+    }
+
+    .btn {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      min-height: 44px;
+      padding: 12px 16px;
+      border-radius: 2px;
+      border: 1px solid var(--rule-2);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--accent-fill);
+      color: var(--accent-ink);
+      border-color: var(--accent-fill);
+      width: 100%;
+    }
+    .btn-quiet {
+      min-height: 36px;
+      padding: 8px 12px;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .draft-list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .draft-item {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      padding: 10px 12px;
+      border-radius: 2px;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    dialog {
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      max-width: 440px;
+      padding: 24px;
+      border-radius: 2px;
+    }
+    dialog::backdrop {
+      background: rgba(20, 22, 26, 0.42);
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-bar" role="region" aria-label="Controles de demonstração">
+    <span>Estado:</span>
+    <button type="button" data-state="published" aria-pressed="true">Publicado (2 revisões)</button>
+    <button type="button" data-state="in_review" aria-pressed="false">Em revisão (Aprovar bloqueado)</button>
+    <button type="button" data-state="limit_reached" aria-pressed="false">0 revisões (INV-10)</button>
+    <button type="button" data-state="approved" aria-pressed="false">Aprovado</button>
+    <button type="button" id="themeBtn">Alternar Claro / Escuro</button>
+  </div>
+
+  <header class="chrome">
+    <div class="chrome-brand">
+      <strong>Editora LUS</strong>
+      <span>Espaço do autor</span>
+    </div>
+    <div class="chrome-brand">
+      <span>PT · EN · ES</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="steps" aria-label="Etapas do pedido">
+      <div class="step done">1. Pagamento</div>
+      <div class="step done">2. Briefing (22)</div>
+      <div class="step current" aria-current="step">3. Blueprint</div>
+      <div class="step">4. Livro</div>
+    </nav>
+
+    <h1>Seu blueprint está pronto para leitura.</h1>
+    <p class="meta-line">Pedido #LUS-1042 · Marina Silva · Versão atual publicada</p>
+
+    <div class="grid">
+      <section class="pdf-sheet" aria-label="Visualizador do blueprint">
+        <div class="pdf-toolbar">
+          <span>blueprint-marina-silva.pdf · Página 1 de 6</span>
+          <span id="revCounter">Restam 2 revisões.</span>
+        </div>
+
+        <article class="pdf-page">
+          <h2>Capítulo 1 — A casa da infância</h2>
+          <p>
+            A narrativa abre na varanda de tijolos claros, onde
+            <button type="button" class="mark" data-mark-id="m1">o cheiro de café passado na hora</button>
+            anunciava o começo das histórias de domingo.
+          </p>
+          <p>
+            O tom editorial propõe capítulos curtos, alternando
+            <button type="button" class="mark" data-mark-id="m2">memórias da cidade natal</button>
+            com cartas enviadas à família nos anos noventa.
+          </p>
+
+          <div class="selectable-hint" id="markControls">
+            <span>Clique numa marcação acima para ver ou editar o comentário.</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-quiet" id="addMarkBtn">+ Comentar trecho</button>
+              <button type="button" class="btn btn-quiet" id="generalCommentBtn">Comentário geral</button>
+            </div>
+          </div>
+        </article>
+
+        <div class="popover" id="markPopover" hidden>
+          <div class="popover-head">
+            <span id="popoverLabel">Marcação</span>
+            <button type="button" class="btn btn-quiet" id="closePopoverBtn">Fechar</button>
+          </div>
+          <p id="popoverQuote" style="font-style:italic; font-size:13.5px; margin:0 0 8px;"></p>
+          <textarea id="popoverInput" aria-label="Comentário da marcação"></textarea>
+          <div id="popoverActions" style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-quiet" id="removeMarkBtn">Remover</button>
+            <button type="button" class="btn btn-quiet" id="saveMarkBtn">Salvar edição</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="ficha" aria-label="Ficha da revisão e aprovação">
+        <div class="stamp" id="statusStamp" hidden>Aprovado</div>
+        <div class="ficha-row">
+          <span class="ficha-label">Situação</span>
+          <strong id="statusText">Blueprint publicado</strong>
+        </div>
+        <div class="ficha-row">
+          <span class="ficha-label">Revisões</span>
+          <span id="revisionsText">Restam 2 revisões</span>
+        </div>
+
+        <div class="alert" id="stateAlert" role="status" hidden></div>
+
+        <div id="draftSection">
+          <p class="ficha-label" style="margin:16px 0 4px;">Rascunho desta revisão</p>
+          <ul class="draft-list" id="draftList"></ul>
+          <button type="button" class="btn" id="sendReviewBtn" style="width:100%;">Enviar revisão</button>
+        </div>
+
+        <div class="actions-stack">
+          <button type="button" class="btn btn-primary" id="approveBtn">Aprovar blueprint</button>
+          <p id="approveHint" style="font-size:12.5px; color:var(--ink-3); margin:0;">
+            Ao aprovar, iniciamos a produção do livro (entrega em até 48h).
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="approveDialog" aria-labelledby="dlgTitle">
+    <h2 id="dlgTitle" style="margin-top:0; font-size:22px;">Aprovar este blueprint?</h2>
+    <p style="font-size:14px; color:var(--ink-2);">
+      Após confirmar, não será possível enviar novos comentários. O prazo de 48h para o livro começa agora.
+    </p>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+      <button type="button" class="btn btn-quiet" id="cancelApproveBtn" autofocus>Cancelar</button>
+      <button type="button" class="btn btn-primary" id="confirmApproveBtn" style="width:auto;">Confirmar aprovação</button>
+    </div>
+  </dialog>
+
+  <script>
+    const marks = [
+      { id: "m1", quote: "o cheiro de café passado na hora", comment: "Trocar para 'café coado no pano' para ficar mais fiel à lembrança." }
+    ];
+    let currentState = "published";
+    let activeMarkId = null;
+
+    const els = {
+      revCounter: document.getElementById("revCounter"),
+      statusStamp: document.getElementById("statusStamp"),
+      statusText: document.getElementById("statusText"),
+      revisionsText: document.getElementById("revisionsText"),
+      stateAlert: document.getElementById("stateAlert"),
+      draftSection: document.getElementById("draftSection"),
+      draftList: document.getElementById("draftList"),
+      sendReviewBtn: document.getElementById("sendReviewBtn"),
+      approveBtn: document.getElementById("approveBtn"),
+      approveHint: document.getElementById("approveHint"),
+      markControls: document.getElementById("markControls"),
+      popover: document.getElementById("markPopover"),
+      popoverLabel: document.getElementById("popoverLabel"),
+      popoverQuote: document.getElementById("popoverQuote"),
+      popoverInput: document.getElementById("popoverInput"),
+      popoverActions: document.getElementById("popoverActions"),
+      dialog: document.getElementById("approveDialog")
+    };
+
+    function render() {
+      const isEditable = currentState === "published";
+      els.markControls.hidden = !isEditable;
+      els.draftSection.hidden = currentState === "approved" || currentState === "limit_reached";
+      els.statusStamp.hidden = currentState !== "approved";
+
+      if (currentState === "published") {
+        els.statusText.textContent = "Blueprint publicado";
+        els.revisionsText.textContent = "Restam 2 revisões";
+        els.revCounter.textContent = "Restam 2 revisões.";
+        els.approveBtn.disabled = false;
+        els.sendReviewBtn.disabled = marks.length === 0;
+        els.stateAlert.hidden = true;
+        els.approveHint.textContent = "Ao aprovar, iniciamos a produção do livro (entrega em até 48h).";
+      } else if (currentState === "in_review") {
+        els.statusText.textContent = "Em revisão";
+        els.revisionsText.textContent = "Restam 1 revisão";
+        els.revCounter.textContent = "Em revisão · somente leitura.";
+        els.approveBtn.disabled = true;
+        els.sendReviewBtn.disabled = true;
+        els.stateAlert.hidden = false;
+        els.stateAlert.textContent = "Aguardando a nova versão do blueprint. A aprovação será liberada assim que a equipe publicar a correção.";
+        els.approveHint.textContent = "Botão bloqueado até o envio da versão corrigida.";
+      } else if (currentState === "limit_reached") {
+        els.statusText.textContent = "Blueprint publicado";
+        els.revisionsText.textContent = "0 revisões restantes";
+        els.revCounter.textContent = "As 2 revisões foram usadas.";
+        els.approveBtn.disabled = false;
+        els.stateAlert.hidden = false;
+        els.stateAlert.textContent = "As 2 revisões foram usadas. Agora você pode aprovar o blueprint para iniciarmos o livro.";
+        els.approveHint.textContent = "Apenas a aprovação está disponível.";
+      } else if (currentState === "approved") {
+        els.statusText.textContent = "Aprovado";
+        els.revisionsText.textContent = "Encerrado";
+        els.revCounter.textContent = "Blueprint aprovado.";
+        els.approveBtn.disabled = true;
+        els.stateAlert.hidden = false;
+        els.stateAlert.textContent = "Blueprint aprovado. Seu livro será publicado em até 48h.";
+        els.approveHint.textContent = "Aprovação registada.";
+      }
+
+      els.draftList.innerHTML = "";
+      marks.forEach((m) => {
+        const li = document.createElement("li");
+        li.className = "draft-item";
+        li.textContent = (m.quote ? `"${m.quote}" — ` : "Comentário geral — ") + m.comment;
+        li.onclick = () => openPopover(m.id);
+        els.draftList.appendChild(li);
+      });
+    }
+
+    function openPopover(id) {
+      const item = marks.find((m) => m.id === id);
+      if (!item) return;
+      activeMarkId = id;
+      els.popover.hidden = false;
+      els.popoverLabel.textContent = currentState === "published" ? "Editar marcação do rascunho" : "Comentário enviado (somente leitura)";
+      els.popoverQuote.textContent = item.quote ? `Trecho: "${item.quote}"` : "Comentário geral da revisão";
+      els.popoverInput.value = item.comment;
+      els.popoverInput.readOnly = currentState !== "published";
+      els.popoverActions.hidden = currentState !== "published";
+    }
+
+    document.querySelectorAll(".mark").forEach((btn) => {
+      btn.addEventListener("click", () => openPopover(btn.dataset.markId));
+    });
+
+    document.getElementById("addMarkBtn").addEventListener("click", () => {
+      const id = "m2";
+      if (!marks.find((m) => m.id === id)) {
+        marks.push({ id, quote: "memórias da cidade natal", comment: "Destacar o nome da cidade no primeiro parágrafo." });
+      }
+      render();
+      openPopover(id);
+    });
+
+    document.getElementById("generalCommentBtn").addEventListener("click", () => {
+      const id = "g" + Date.now();
+      marks.push({ id, quote: "", comment: "Gostei muito do ritmo geral do capítulo." });
+      render();
+      openPopover(id);
+    });
+
+    document.getElementById("saveMarkBtn").addEventListener("click", () => {
+      const item = marks.find((m) => m.id === activeMarkId);
+      if (item && els.popoverInput.value.trim()) {
+        item.comment = els.popoverInput.value.trim();
+        render();
+        els.popover.hidden = true;
+      }
+    });
+
+    document.getElementById("removeMarkBtn").addEventListener("click", () => {
+      const idx = marks.findIndex((m) => m.id === activeMarkId);
+      if (idx >= 0) marks.splice(idx, 1);
+      els.popover.hidden = true;
+      render();
+    });
+
+    document.getElementById("closePopoverBtn").addEventListener("click", () => {
+      els.popover.hidden = true;
+    });
+
+    document.getElementById("sendReviewBtn").addEventListener("click", () => {
+      currentState = "in_review";
+      els.popover.hidden = true;
+      render();
+    });
+
+    els.approveBtn.addEventListener("click", () => els.dialog.showModal());
+    document.getElementById("cancelApproveBtn").addEventListener("click", () => els.dialog.close());
+    document.getElementById("confirmApproveBtn").addEventListener("click", () => {
+      els.dialog.close();
+      currentState = "approved";
+      render();
+    });
+
+    document.querySelectorAll(".demo-bar [data-state]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentState = btn.dataset.state;
+        document.querySelectorAll(".demo-bar [data-state]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        els.popover.hidden = true;
+        render();
+      });
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    });
+
+    render();
+  </script>
+</body>
+</html>

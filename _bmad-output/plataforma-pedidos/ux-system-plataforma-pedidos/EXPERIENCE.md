@@ -185,7 +185,7 @@ Postura: WCAG 2.2 AA, herdada do MESA §07 como régua de implementação aprova
 
 ### Flow 3 — Revisar e aprovar o blueprint · `UJ-3`
 
-1. Aviso de blueprint publicado (WhatsApp + estado no painel): o cliente lê o blueprint na própria página.
+1. Aviso de blueprint publicado (estado no painel, sem WhatsApp — AD-12): o cliente lê o blueprint na própria página.
 2. Escreve um comentário → o pedido fica "em revisão" para o admin, "Restam 1 revisão".
 3. Recebe a versão corrigida, comenta a segunda vez.
 4. Na terceira tentativa, o campo aparece desabilitado com a explicação e a única ação é Aprovar (INV-10).
