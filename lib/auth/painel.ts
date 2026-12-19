@@ -1,34 +1,65 @@
 import { redirect } from "next/navigation";
 
-import { contaDoPedido, eAdmin } from "@/lib/auth/guarda";
+import { contaDoPedido } from "@/lib/auth/guarda";
 import { enderecoDeEntrada } from "@/lib/auth/destino";
 import type { Perfil } from "@/lib/auth/sessao";
 import { registarAcessoNegado } from "@/lib/supabase/admin";
 
+export type EstadoAdmin = {
+  eAdmin: boolean;
+  ativo: boolean;
+  senhaTrocadaEm: string | null;
+};
+
 /**
- * A guarda do painel (E01-REQ-28): sem linha ativa em `app.admins`, o acesso é
- * negado **e** a tentativa fica registada em `app.acessos_negados`.
- *
- * Três decisões que valem a pena:
- *
- *   · a negação é um redirect para a entrada, e não um 403: quem não é admin
- *     não ganha uma página a dizer o que existe lá dentro, volta à entrada —
- *     com `/admin` guardado como destino, que a entrada mostra a quem tem
- *     sessão (`?negado=1` acrescenta a frase da negação);
- *   · o registo é escrito **antes** do redirect (é o `redirect()` que atira o
- *     controlo para fora) e a sua falha não impede a negação — a `admin.ts` já
- *     regista no servidor e devolve;
- *   · o IP vem do cabeçalho `x-forwarded-for`, e fica `null` quando não há: é
- *     auditoria, não um dado de que dependa alguma regra.
+ * A guarda do painel (E01-REQ-28, E05-REQ-40/41/46, INV-4):
+ * - sem sessão → redireciona para `/entrar`;
+ * - sem linha ativa em `app.admins` → regista em `app.acessos_negados` e
+ *   redireciona limpo para `/entrar` (sem `?negado=1`);
+ * - admin com `senha_trocada_em` nulo → redireciona para `/admin/primeiro-acesso`
+ *   (exceto quando já está nessa rota).
  */
-export async function guardaDoPainel(caminhoComBusca: string): Promise<{
+export async function estadoDoAdmin(userId?: string): Promise<EstadoAdmin> {
+  const { criarClienteServidor } = await import("@/lib/supabase/server");
+  const supabase = await criarClienteServidor();
+  const consulta = supabase
+    .from("admins" as never)
+    .select("ativo, senha_trocada_em");
+  const { data, error } = await (userId
+    ? consulta.eq("user_id", userId)
+    : consulta
+  ).maybeSingle();
+
+  if (error || !data) {
+    return { eAdmin: false, ativo: false, senhaTrocadaEm: null };
+  }
+
+  const linha = data as { ativo: boolean; senha_trocada_em: string | null };
+  return {
+    eAdmin: Boolean(linha.ativo),
+    ativo: Boolean(linha.ativo),
+    senhaTrocadaEm: linha.senha_trocada_em ?? null,
+  };
+}
+
+export async function guardaDoPainel(
+  caminhoComBusca: string,
+  opcoes?: { permitirPrimeiroAcesso?: boolean },
+): Promise<{
   sessao: { userId: string; email: string | null };
   perfil: Perfil;
+  estadoAdmin: EstadoAdmin;
 }> {
   const conta = await contaDoPedido(caminhoComBusca);
 
-  if (await eAdmin()) {
-    return { sessao: conta.sessao, perfil: conta.perfil };
+  const estado = await estadoDoAdmin(conta.sessao.userId);
+  if (estado.eAdmin && estado.ativo) {
+    const caminhoBase = caminhoComBusca.split("?")[0] || caminhoComBusca;
+    const estaNoPrimeiroAcesso = caminhoBase === "/admin/primeiro-acesso";
+    if (!estado.senhaTrocadaEm && !estaNoPrimeiroAcesso && !opcoes?.permitirPrimeiroAcesso) {
+      redirect("/admin/primeiro-acesso");
+    }
+    return { sessao: conta.sessao, perfil: conta.perfil, estadoAdmin: estado };
   }
 
   const { headers } = await import("next/headers");
@@ -44,17 +75,9 @@ export async function guardaDoPainel(caminhoComBusca: string): Promise<{
       ip: encaminhado ? (encaminhado.split(",")[0]?.trim() ?? null) : null,
     });
   } catch (erro) {
-    // A auditoria falhou (sem service role no ambiente, REST em baixo): a
-    // negação acontece na mesma. O contrário — deixar passar quem não é admin
-    // porque o registo falhou — seria o pior dos dois desfechos.
     console.error("Falha a registar o acesso negado a /admin:", erro);
   }
 
-  // A entrada, **sem** `/admin` como destino. Guardá-lo fechava um ciclo: a
-  // entrada reabria o painel depois do login, o painel negava outra vez e
-  // voltava à entrada — com `?negado=1` a cada volta. Quem não é admin segue
-  // para o produto, que é onde tem o que fazer; a negação fica dita pela frase
-  // de `?negado=1` (que traz consigo a saída do modo «entrar») e pelo registo
-  // em `app.acessos_negados`.
-  redirect(`${enderecoDeEntrada(null)}?negado=1`);
+  // Redirecionamento limpo para /entrar, sem ?negado=1 (E05-REQ-46).
+  redirect(enderecoDeEntrada(null));
 }

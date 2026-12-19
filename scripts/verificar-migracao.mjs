@@ -60,6 +60,7 @@ const TABELAS = [
   "admins",
   "arquivos",
   "avisos_atraso_vistos",
+  "avisos_atraso_vistos_admin",
   "configuracao",
   "consulta_itens",
   "consultas",
@@ -71,6 +72,7 @@ const TABELAS = [
   "profiles",
   "respostas",
   "revisoes",
+  "revisoes_blueprint",
   "servico_pacote_itens",
   "servicos",
 ];
@@ -91,6 +93,11 @@ const RPCS_PUBLICAS = [
   "preco_centavos",
   // A consulta (S3): o outro lado do catálogo (AD-22).
   "consulta_criar",
+  // A operação (E05 S1): confirmação, reenvio, primeiro acesso e costuras.
+  "pedido_confirmar_pagamento",
+  "notificacao_reenviar",
+  "senha_alterada",
+  "aviso_atraso_registar",
 ];
 
 /**
@@ -156,10 +163,19 @@ async function main() {
   const client = await ligar();
   try {
     console.log(`Migrações a aplicar: ${ficheiros.join(", ")}`);
+    const migracaoEstados = "20261222000000_operacao_estados.sql";
+    const temMigracaoEstados = ficheiros.includes(migracaoEstados);
+    if (temMigracaoEstados) {
+      const sqlEstados = readFileSync(path.join(MIGRACOES, migracaoEstados), "utf8");
+      process.stdout.write(`  · ${migracaoEstados} (transação própria) … `);
+      await client.query(sqlEstados);
+      console.log("aplicada");
+    }
+    const restantes = ficheiros.filter((f) => f !== migracaoEstados);
     await client.query("begin");
     let ficheiro = "";
     try {
-      for (ficheiro of ficheiros) {
+      for (ficheiro of restantes) {
         const sql = readFileSync(path.join(MIGRACOES, ficheiro), "utf8");
         process.stdout.write(`  · ${ficheiro} … `);
         await client.query(sql);
