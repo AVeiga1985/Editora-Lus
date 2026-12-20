@@ -16,7 +16,7 @@ import type {
   LinhaOperacao,
   RespostaDoBriefing,
 } from "@/lib/admin/leitura";
-import { preencher } from "@/lib/i18n";
+import { dataDaEditora, preencher } from "@/lib/i18n";
 
 type Props = {
   pedido: LinhaOperacao;
@@ -301,12 +301,13 @@ export function PapelDoPedido({
                 !semPrazo && basePrazo
                   ? new Date(new Date(basePrazo).getTime() + (item.prazo_horas ?? 0) * 3_600_000)
                   : null;
-              const atrasoMs =
-                deadline && !item.entregue_em && pedido.servico_atraso_ha
-                  ? Number.parseInt(pedido.servico_atraso_ha, 10) || 1
-                  : 0;
-              const atrasado = Boolean(deadline && !item.entregue_em && pedido.servico_atraso_ha);
-              const tempoAtraso = pedido.servico_atraso_ha ?? `${atrasoMs}d`;
+              const atrasado = Boolean(
+                deadline &&
+                  !item.entregue_em &&
+                  pedido.servico_atraso_ha &&
+                  pedido.servico_atraso_item_id === item.id,
+              );
+              const tempoAtraso = pedido.servico_atraso_ha ?? "";
               return (
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                   <div className="flex flex-col gap-0.5">
@@ -317,7 +318,7 @@ export function PapelDoPedido({
                           ? t("admin.servicos.sem_prazo")
                           : deadline
                             ? preencher(t("admin.servicos.prazo_ate"), {
-                                data: deadline.toLocaleDateString("pt-BR"),
+                                data: dataDaEditora(deadline),
                               })
                             : `${item.prazo_horas}h`}
                       </span>

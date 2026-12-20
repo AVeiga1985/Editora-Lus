@@ -128,4 +128,32 @@ describe("lib/upload/autorizar", () => {
       expect(res.signedUrl).toBe("https://storage.local/upload/token-123");
     }
   });
+
+  it("recusa blueprint antes da confirmação do pagamento e livro quando inclui_criacao é false", async () => {
+    maybeSingleMock.mockResolvedValueOnce({
+      data: { pedido_id: "ped-1", estado: "em_analise", inclui_criacao: true },
+      error: null,
+    });
+    const resBp = await autorizarUpload({
+      pedidoId: "ped-1",
+      tipo: "blueprint",
+      formato: "pdf",
+      tamanhoBytes: 1000,
+      nomeOriginal: "bp.pdf",
+    });
+    expect(resBp).toEqual({ ok: false, codigo: "estado_invalido" });
+
+    maybeSingleMock.mockResolvedValueOnce({
+      data: { pedido_id: "ped-1", estado: "aprovado", inclui_criacao: false },
+      error: null,
+    });
+    const resLivro = await autorizarUpload({
+      pedidoId: "ped-1",
+      tipo: "livro",
+      formato: "pdf",
+      tamanhoBytes: 1000,
+      nomeOriginal: "livro.pdf",
+    });
+    expect(resLivro).toEqual({ ok: false, codigo: "estado_invalido" });
+  });
 });

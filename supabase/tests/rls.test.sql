@@ -1798,6 +1798,11 @@ select is(
   'apenas 1 formato do livro não publica'
 );
 select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'pdf', '00000000-0000-4000-8000-00000000e522/livro/livro.pdf', 'livro.pdf', 2000) ->> 'publicado'),
+  'false',
+  'retry do 1º formato do livro mantém publicado = false'
+);
+select is(
   (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'epub', '00000000-0000-4000-8000-00000000e522/livro/livro.epub', 'livro.epub', 2100) ->> 'publicado'),
   'false',
   'apenas 2 formatos do livro não publica'
@@ -1811,9 +1816,17 @@ select ok(
   (select livro_publicado_em is not null from app.pedidos where id = '00000000-0000-4000-8000-00000000e522'),
   'E05-REQ-29: livro_publicado_em é gravado ao completar os 3 formatos'
 );
+insert into storage.objects (bucket_id, name, owner, metadata, created_at)
+values ('entregas', '00000000-0000-4000-8000-00000000e522/blueprint/orfao.pdf', '00000000-0000-4000-8000-0000000000f1', '{"size": 500}'::jsonb, now() - interval '25 hours')
+on conflict (bucket_id, name) do nothing;
 select ok(
-  (select count(*) >= 0 from app.listar_entregas_orfas()),
-  'admin pode consultar app.listar_entregas_orfas()'
+  exists (select 1 from app.listar_entregas_orfas() where caminho = '00000000-0000-4000-8000-00000000e522/blueprint/orfao.pdf'),
+  'admin vê objeto órfão > 24h em app.listar_entregas_orfas()'
+);
+select is(
+  (select count(*)::int from app.pedidos_operacao where pedido_id = '00000000-0000-4000-8000-00000000e522' and servico_atraso_ha is not null),
+  0,
+  'E05-REQ-69: pedido concluído ou sem prazo não aparece em serviço atrasado'
 );
 do $$ begin perform set_config(
   'request.jwt.claims',
@@ -1824,11 +1837,6 @@ select is(
   (select count(*)::int from app.listar_entregas_orfas()),
   0,
   'não-admin recebe 0 linhas em app.listar_entregas_orfas()'
-);
-select is(
-  (select count(*)::int from app.pedidos_operacao where pedido_id = '00000000-0000-4000-8000-00000000e522' and servico_atraso_ha is not null),
-  0,
-  'E05-REQ-69: pedido concluído ou sem prazo não aparece em serviço atrasado'
 );
 
 reset role;

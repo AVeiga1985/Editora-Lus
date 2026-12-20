@@ -164,3 +164,20 @@ context:
 #### Rejected
 
 - **R1** (`blind-hunter`): Missing `CHAVES_DO_ADMIN` in `lib/i18n/index.ts` — `false`: `app/admin/pedido/[id]/page.tsx:35,88` passes the full `textos(perfil.idioma)` catalog directly to `PapelDoPedido`.
+
+### 2026-12-20 (Rodada 2)
+
+**Code review complete.** 0 decision-needed, 12 patch, 0 defer, 0 rejected.
+
+- [x] [Review][Patch] `entregas_dono_select` RLS policy on `storage.objects` exposes unpublished/partial book formats and unregistered orphan objects to clients [supabase/migrations/20261223000000_entregas_e_servicos.sql:35-55]
+- [x] [Review][Patch] `app.arquivo_registar` does not guard `p_formato is null`, allowing SQL `NULL` comparisons to bypass extension checks [supabase/migrations/20261223000000_entregas_e_servicos.sql:93-98]
+- [x] [Review][Patch] `PapelDoPedido` applies order-level `pedido.servico_atraso_ha` badge to every pending service with a deadline instead of scoping to the overdue item(s) [components/admin/papel-do-pedido.tsx:299-309]
+- [x] [Review][Patch] `formatarPeso` in `UploadEntrega` divides by `1024 * 1024` (MiB) while `LIMITE_BYTES` is decimal `50_000_000` (50 MB) [components/admin/upload-entrega.tsx:35-38]
+- [x] [Review][Patch] `UploadEntrega` sends `file.type || MIME_POR_FORMATO[auth.formato]`, which still fails when browsers report `application/octet-stream` or `application/zip` for `.epub`/`.docx` [components/admin/upload-entrega.tsx:148-153]
+- [x] [Review][Patch] Lock-order inversion in `app.item_entregar` (`app.pedido_itens FOR UPDATE` before `app.pedidos FOR UPDATE`) [supabase/migrations/20261223000000_entregas_e_servicos.sql:232-242]
+- [x] [Review][Patch] `p_caminho` validation in `app.arquivo_registar` does not reject `..` segments or verify `.` + `p_formato` suffix [supabase/migrations/20261223000000_entregas_e_servicos.sql:104-107]
+- [x] [Review][Patch] `app.listar_entregas_orfas()` SQL test only asserts `count(*) >= 0` instead of seeding a >24h orphan and verifying filtering [supabase/tests/rls.test.sql:1814-1827]
+- [x] [Review][Patch] `E05-REQ-25` and `E05-REQ-69` overdue vs. no-deadline service filtering is untested [supabase/tests/rls.test.sql:1828-1832]
+- [x] [Review][Patch] `autorizarUpload` and `app.arquivo_registar` guards for `inclui_criacao = false`, premature blueprint states, and book retry `publicado = false` are untested [lib/upload/autorizar.test.ts:43-131]
+- [x] [Review][Patch] `UploadEntrega` omits publication dates (`arq.criado_em`, `livroPublicadoEm`) and duplicates `preencher` [components/admin/upload-entrega.tsx:45-47]
+- [x] [Review][Patch] `PapelDoPedido` hardcodes `"pt-BR"` in `toLocaleDateString` and has dead/misleading `atrasoMs` variable [components/admin/papel-do-pedido.tsx:303-319]

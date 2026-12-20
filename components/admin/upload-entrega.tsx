@@ -9,6 +9,7 @@ import {
   solicitarUploadEntrega,
 } from "@/actions/admin";
 import type { ArquivoEntrega } from "@/lib/admin/leitura";
+import { dataDaEditora, preencher } from "@/lib/i18n";
 
 const LIMITE_BYTES = 50_000_000;
 
@@ -40,17 +41,13 @@ type Props = {
 };
 
 function formatarPeso(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1_000))} KB`;
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
 function extrairExtensao(nome: string): string {
   const partes = nome.trim().toLowerCase().split(".");
   return partes.length >= 2 ? (partes[partes.length - 1] ?? "") : "";
-}
-
-function preencher(texto: string, valores: Record<string, string>): string {
-  return texto.replace(/\{(\w+)\}/g, (m, k: string) => (k in valores ? valores[k] : m));
 }
 
 export function UploadEntrega({
@@ -151,7 +148,7 @@ export function UploadEntrega({
       const putRes = await fetch(auth.signedUrl, {
         method: "PUT",
         headers: {
-          "Content-Type": file.type || MIME_POR_FORMATO[auth.formato],
+          "Content-Type": MIME_POR_FORMATO[auth.formato],
         },
         body: file,
       });
@@ -267,7 +264,7 @@ export function UploadEntrega({
                   </span>
                   <span className="font-mono text-[11px] text-ink-3">
                     {idx === 0 ? t("admin.upload.versao_atual") : t("admin.upload.versao_anterior")} ·{" "}
-                    {formatarPeso(arq.tamanho_bytes)}
+                    {dataDaEditora(arq.criado_em)} · {formatarPeso(arq.tamanho_bytes)}
                   </span>
                 </div>
                 <button
@@ -289,7 +286,9 @@ export function UploadEntrega({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="m-label text-ink-3">{t("admin.upload.titulo_livro")}</h2>
             <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-2">
-              {livroPublicadoEm ? t("admin.upload.livro_publicado") : t("admin.upload.livro_incompleto")}
+              {livroPublicadoEm
+                ? `${t("admin.upload.livro_publicado")} · ${dataDaEditora(livroPublicadoEm)}`
+                : t("admin.upload.livro_incompleto")}
             </span>
           </div>
           <ul className="divide-y divide-rule">

@@ -138,4 +138,37 @@ describe("PapelDoPedido", () => {
       expect(refreshMock).toHaveBeenCalled();
     });
   });
+
+  it("exibe selo de atraso apenas no item atrasado e não nos demais itens pendentes", () => {
+    const t = textos("pt") as Record<string, string>;
+    const pedidoAtrasado = {
+      ...basePedido,
+      estado: "aprovado",
+      situacao: "servico_atrasado",
+      aprovado_em: "2026-12-10T10:00:00.000Z",
+      servico_atraso_item_id: "i-atrasado",
+      servico_atraso_ha: "3d",
+    };
+    const itens = [
+      { id: "i-atrasado", nome_chave: "servico.diagramacao", valor_centavos: 1000, prazo_horas: 24, entregue_em: null, ordem: 1 },
+      { id: "i-no-prazo", nome_chave: "servico.capa", valor_centavos: 1000, prazo_horas: 48, entregue_em: null, ordem: 2 },
+    ];
+
+    render(
+      <PapelDoPedido
+        pedido={pedidoAtrasado as never}
+        itens={itens as never}
+        respostas={[] as never}
+        textos={t}
+        valorFormatado="R$ 100,00"
+        notificacaoHora={null}
+        comprovanteInfo={null}
+        podeReenviar={false}
+        estadoAviso={null}
+      />,
+    );
+
+    const selos = screen.getAllByText(/Atrasado há 3d/);
+    expect(selos).toHaveLength(1);
+  });
 });

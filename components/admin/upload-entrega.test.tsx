@@ -51,7 +51,7 @@ describe("UploadEntrega", () => {
     await waitFor(() => {
       const alerta = screen.getByRole("alert").textContent ?? "";
       expect(alerta).toContain("50 MB");
-      expect(alerta).toContain("48.6 MB");
+      expect(alerta).toContain("51.0 MB");
     });
     expect(solicitarUploadEntregaMock).not.toHaveBeenCalled();
   });

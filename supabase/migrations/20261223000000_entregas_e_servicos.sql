@@ -47,9 +47,15 @@ begin
       using (
         bucket_id = 'entregas'
         and exists (
-          select 1 from app.pedidos p
-           where p.id::text = split_part(name, '/', 1)
+          select 1
+            from app.arquivos a
+            join app.pedidos p on p.id = a.pedido_id
+           where a.caminho_storage = storage.objects.name
              and p.user_id = (select auth.uid())
+             and (
+               a.tipo = 'blueprint'
+               or (a.tipo = 'livro' and p.livro_publicado_em is not null)
+             )
         )
       );
   end if;
@@ -89,6 +95,10 @@ begin
     return jsonb_build_object('ok', false, 'codigo', 'estado_invalido', 'chave_i18n', 'erros.estado_invalido');
   end if;
 
+  if p_formato is null then
+    return jsonb_build_object('ok', false, 'codigo', 'extensao', 'chave_i18n', 'erros.extensao');
+  end if;
+
   -- Validar extensão declarada (INV-17, E05-REQ-33)
   if p_tipo = 'blueprint' and p_formato <> 'pdf' then
     return jsonb_build_object('ok', false, 'codigo', 'extensao', 'chave_i18n', 'erros.extensao');
@@ -103,7 +113,10 @@ begin
   end if;
 
   -- Validar prefixo do caminho (AD-8)
-  if p_caminho is null or p_caminho not like (p_pedido_id::text || '/' || p_tipo::text || '/%') then
+  if p_caminho is null
+     or p_caminho like '%..%'
+     or p_caminho not like (p_pedido_id::text || '/' || p_tipo::text || '/%')
+     or lower(p_caminho) not like ('%.' || p_formato::text) then
     return jsonb_build_object('ok', false, 'codigo', 'estado_invalido', 'chave_i18n', 'erros.estado_invalido');
   end if;
 
@@ -236,7 +249,7 @@ begin
     return jsonb_build_object('ok', false, 'codigo', 'nao_admin', 'chave_i18n', 'erros.nao_admin');
   end if;
 
-  select * into v_item from app.pedido_itens where id = p_item_id for update;
+  select * into v_item from app.pedido_itens where id = p_item_id;
   if not found then
     return jsonb_build_object('ok', false, 'codigo', 'estado_invalido', 'chave_i18n', 'erros.estado_invalido');
   end if;
@@ -245,6 +258,8 @@ begin
   if not found or v_pedido.estado in ('pendente', 'em_analise', 'cancelado') then
     return jsonb_build_object('ok', false, 'codigo', 'estado_invalido', 'chave_i18n', 'erros.estado_invalido');
   end if;
+
+  select * into v_item from app.pedido_itens where id = p_item_id for update;
 
   if v_item.entregue_em is not null then
     return jsonb_build_object('ok', false, 'codigo', 'item_entregue', 'chave_i18n', 'erros.item_entregue');
