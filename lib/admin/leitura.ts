@@ -57,6 +57,16 @@ export type ItemOperacao = {
   ordem: number;
 };
 
+export type ArquivoEntrega = {
+  id: string;
+  tipo: "blueprint" | "livro";
+  formato: "pdf" | "epub" | "docx";
+  caminho_storage: string;
+  nome_original: string;
+  tamanho_bytes: number;
+  criado_em: string;
+};
+
 export const CONTAGENS_VAZIAS: ContagemDaFila = {
   pendente_pagamento: 0,
   cancelado: 0,
@@ -121,6 +131,7 @@ export async function lerPapelDoPedido(pedidoId: string): Promise<{
   pedido: LinhaOperacao | null;
   itens: ItemOperacao[];
   respostas: RespostaDoBriefing[];
+  arquivos: ArquivoEntrega[];
 }> {
   const supabase = await criarClienteServidor();
   const { data: pedidoData, error: pedidoErro } = await supabase
@@ -130,21 +141,28 @@ export async function lerPapelDoPedido(pedidoId: string): Promise<{
     .maybeSingle();
 
   if (pedidoErro || !pedidoData) {
-    return { ok: false, pedido: null, itens: [], respostas: [] };
+    return { ok: false, pedido: null, itens: [], respostas: [], arquivos: [] };
   }
 
-  const [{ data: itensData }, { data: respostasData }] = await Promise.all([
-    supabase
-      .from("pedido_itens" as never)
-      .select("id, nome_chave, valor_centavos, prazo_horas, entregue_em, ordem")
-      .eq("pedido_id", pedidoId)
-      .order("ordem", { ascending: true }),
-    supabase
-      .from("respostas" as never)
-      .select("pergunta_numero, texto, corpo")
-      .eq("pedido_id", pedidoId)
-      .order("pergunta_numero", { ascending: true }),
-  ]);
+  const [{ data: itensData }, { data: respostasData }, { data: arquivosData }] =
+    await Promise.all([
+      supabase
+        .from("pedido_itens" as never)
+        .select("id, nome_chave, valor_centavos, prazo_horas, entregue_em, ordem")
+        .eq("pedido_id", pedidoId)
+        .order("ordem", { ascending: true }),
+      supabase
+        .from("respostas" as never)
+        .select("pergunta_numero, texto, corpo")
+        .eq("pedido_id", pedidoId)
+        .order("pergunta_numero", { ascending: true }),
+      supabase
+        .from("arquivos" as never)
+        .select("id, tipo, formato, caminho_storage, nome_original, tamanho_bytes, criado_em")
+        .eq("pedido_id", pedidoId)
+        .in("tipo", ["blueprint", "livro"])
+        .order("criado_em", { ascending: false }),
+    ]);
 
   const respostas: RespostaDoBriefing[] = ((respostasData ?? []) as Array<{
     pergunta_numero: number | null;
@@ -162,6 +180,7 @@ export async function lerPapelDoPedido(pedidoId: string): Promise<{
     pedido: pedidoData as LinhaOperacao,
     itens: (itensData ?? []) as ItemOperacao[],
     respostas,
+    arquivos: (arquivosData ?? []) as ArquivoEntrega[],
   };
 }
 

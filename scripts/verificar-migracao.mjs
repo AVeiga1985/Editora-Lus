@@ -98,6 +98,10 @@ const RPCS_PUBLICAS = [
   "notificacao_reenviar",
   "senha_alterada",
   "aviso_atraso_registar",
+  // As entregas e os serviços (E05 S2).
+  "arquivo_registar",
+  "item_entregar",
+  "listar_entregas_orfas",
 ];
 
 /**

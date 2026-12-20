@@ -1684,6 +1684,161 @@ select is(
   'o preço ficou onde estava'
 );
 
+-- E05 S2: upload das entregas e entrega dos serviços
+reset role;
+insert into app.pedidos (id, user_id, numero, estado, inclui_criacao, valor_total_centavos, valor_base_centavos)
+values
+  ('00000000-0000-4000-8000-00000000e521', '00000000-0000-4000-8000-0000000000a1', 5201, 'aguardando_blueprint', true, 10000, 10000),
+  ('00000000-0000-4000-8000-00000000e522', '00000000-0000-4000-8000-0000000000a1', 5202, 'aprovado', true, 10000, 10000)
+on conflict (id) do nothing;
+
+insert into app.pedido_itens (id, pedido_id, servico_id, nome_chave, valor_centavos, prazo_horas, ordem)
+values
+  ('00000000-0000-4000-8000-00000000e52a', '00000000-0000-4000-8000-00000000e522',
+   (select id from app.servicos limit 1), 'servico.capa', 5000, 24, 1)
+on conflict (id) do nothing;
+
+insert into storage.objects (bucket_id, name, metadata)
+values
+  ('entregas', '00000000-0000-4000-8000-00000000e521/blueprint/v1.pdf', '{"size": 1000}'::jsonb),
+  ('entregas', '00000000-0000-4000-8000-00000000e521/blueprint/v2.pdf', '{"size": 1500}'::jsonb),
+  ('entregas', '00000000-0000-4000-8000-00000000e522/livro/livro.pdf', '{"size": 2000}'::jsonb),
+  ('entregas', '00000000-0000-4000-8000-00000000e522/livro/livro.epub', '{"size": 2100}'::jsonb),
+  ('entregas', '00000000-0000-4000-8000-00000000e522/livro/livro.docx', '{"size": 2200}'::jsonb)
+on conflict (bucket_id, name) do nothing;
+
+-- Cliente não-admin bloqueado em item_entregar e arquivo_registar
+set local role authenticated;
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}',
+  true
+); end $$;
+select is(
+  (select app.item_entregar('00000000-0000-4000-8000-00000000e52a') ->> 'codigo'),
+  'nao_admin',
+  'cliente comum não pode marcar serviço como entregue'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e521', 'blueprint', 'pdf', '00000000-0000-4000-8000-00000000e521/blueprint/v1.pdf', 'v1.pdf', 1000) ->> 'codigo'),
+  'nao_admin',
+  'cliente comum não pode registar arquivo'
+);
+
+-- Admin: validações, multi-versão, retry e ordem inversa livro <-> serviços
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-0000000000f1","role":"authenticated"}',
+  true
+); end $$;
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e521', 'blueprint', 'pdf', '00000000-0000-4000-8000-00000000e521/blueprint/ausente.pdf', 'ausente.pdf', 1000) ->> 'codigo'),
+  'objeto_ausente',
+  'objeto ausente no Storage é recusado'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e521', 'blueprint', 'pdf', '00000000-0000-4000-8000-00000000e521/blueprint/v1.pdf', 'v1.pdf', 1000) ->> 'publicado'),
+  'true',
+  'primeira versão do blueprint publica'
+);
+select is(
+  (select estado::text from app.pedidos where id = '00000000-0000-4000-8000-00000000e521'),
+  'aguardando_blueprint',
+  'E05-REQ-70: registar blueprint não altera a situação do pedido'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e521', 'blueprint', 'docx', '00000000-0000-4000-8000-00000000e521/blueprint/v1.docx', 'v1.docx', 1000) ->> 'codigo'),
+  'extensao',
+  'extensão não declarada no blueprint é recusada'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e521', 'blueprint', 'pdf', '00000000-0000-4000-8000-00000000e521/blueprint/v1.pdf', 'v1.pdf', 50000001) ->> 'codigo'),
+  'ficheiro_grande',
+  'tamanho maior que 50 000 000 bytes é recusado'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e521', 'blueprint', 'pdf', '00000000-0000-4000-8000-00000000e521/blueprint/v2.pdf', 'v2.pdf', 999) ->> 'codigo'),
+  'tamanho_divergente',
+  'tamanho divergente do metadata do Storage é recusado'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e521', 'blueprint', 'pdf', '00000000-0000-4000-8000-00000000e521/blueprint/v1.pdf', 'v1.pdf', 1000) ->> 'ok'),
+  'true',
+  'retry com mesmo caminho é idempotente'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e521', 'blueprint', 'pdf', '00000000-0000-4000-8000-00000000e521/blueprint/v2.pdf', 'v2.pdf', 1500) ->> 'publicado'),
+  'true',
+  'segunda versão do blueprint mantém a anterior e publica'
+);
+select is(
+  (select count(*)::int from app.arquivos where pedido_id = '00000000-0000-4000-8000-00000000e521' and tipo = 'blueprint'),
+  2,
+  'duas versões preservadas em app.arquivos sem duplicar retry'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'blueprint', 'pdf', '00000000-0000-4000-8000-00000000e522/blueprint/x.pdf', 'x.pdf', 1000) ->> 'codigo'),
+  'apos_aprovacao',
+  'blueprint após aprovação é recusado'
+);
+-- Ordem inversa: entregar serviço antes de publicar o livro não conclui o pedido
+select is(
+  (select app.item_entregar('00000000-0000-4000-8000-00000000e52a') ->> 'estado_pedido'),
+  'aprovado',
+  'serviço entregue sem livro publicado mantém pedido aprovado'
+);
+select is(
+  (select app.item_entregar('00000000-0000-4000-8000-00000000e52a') ->> 'codigo'),
+  'item_entregue',
+  'reentregar serviço já entregue é recusado'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'pdf', '00000000-0000-4000-8000-00000000e522/livro/livro.pdf', 'livro.pdf', 2000) ->> 'publicado'),
+  'false',
+  'apenas 1 formato do livro não publica'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'pdf', '00000000-0000-4000-8000-00000000e522/livro/livro.pdf', 'livro.pdf', 2000) ->> 'publicado'),
+  'false',
+  'retry do 1º formato do livro mantém publicado = false'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'epub', '00000000-0000-4000-8000-00000000e522/livro/livro.epub', 'livro.epub', 2100) ->> 'publicado'),
+  'false',
+  'apenas 2 formatos do livro não publica'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'docx', '00000000-0000-4000-8000-00000000e522/livro/livro.docx', 'livro.docx', 2200) ->> 'estado_pedido'),
+  'concluido',
+  '3º formato do livro publica e fecha o pedido quando serviços já estão entregues'
+);
+select ok(
+  (select livro_publicado_em is not null from app.pedidos where id = '00000000-0000-4000-8000-00000000e522'),
+  'E05-REQ-29: livro_publicado_em é gravado ao completar os 3 formatos'
+);
+insert into storage.objects (bucket_id, name, owner, metadata, created_at)
+values ('entregas', '00000000-0000-4000-8000-00000000e522/blueprint/orfao.pdf', '00000000-0000-4000-8000-0000000000f1', '{"size": 500}'::jsonb, now() - interval '25 hours')
+on conflict (bucket_id, name) do nothing;
+select ok(
+  exists (select 1 from app.listar_entregas_orfas() where caminho = '00000000-0000-4000-8000-00000000e522/blueprint/orfao.pdf'),
+  'admin vê objeto órfão > 24h em app.listar_entregas_orfas()'
+);
+select is(
+  (select count(*)::int from app.pedidos_operacao where pedido_id = '00000000-0000-4000-8000-00000000e522' and servico_atraso_ha is not null),
+  0,
+  'E05-REQ-69: pedido concluído ou sem prazo não aparece em serviço atrasado'
+);
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-0000000000c1","role":"authenticated"}',
+  true
+); end $$;
+select is(
+  (select count(*)::int from app.listar_entregas_orfas()),
+  0,
+  'não-admin recebe 0 linhas em app.listar_entregas_orfas()'
+);
+
 reset role;
 
 select * from finish();

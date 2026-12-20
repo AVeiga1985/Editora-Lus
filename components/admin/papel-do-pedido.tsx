@@ -3,13 +3,26 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { abrirComprovante, confirmarPagamento, reenviarAviso } from "@/actions/admin";
-import type { ItemOperacao, LinhaOperacao, RespostaDoBriefing } from "@/lib/admin/leitura";
+import {
+  abrirComprovante,
+  confirmarPagamento,
+  entregarServico,
+  reenviarAviso,
+} from "@/actions/admin";
+import { UploadEntrega } from "@/components/admin/upload-entrega";
+import type {
+  ArquivoEntrega,
+  ItemOperacao,
+  LinhaOperacao,
+  RespostaDoBriefing,
+} from "@/lib/admin/leitura";
+import { dataDaEditora, preencher } from "@/lib/i18n";
 
 type Props = {
   pedido: LinhaOperacao;
   itens: ItemOperacao[];
   respostas: RespostaDoBriefing[];
+  arquivos?: ArquivoEntrega[];
   textos: Record<string, string>;
   valorFormatado: string;
   notificacaoHora: string | null;
@@ -22,6 +35,7 @@ export function PapelDoPedido({
   pedido,
   itens,
   respostas,
+  arquivos = [],
   textos,
   valorFormatado,
   notificacaoHora,
@@ -35,6 +49,8 @@ export function PapelDoPedido({
   const [pendenteConfirmar, iniciarConfirmar] = useTransition();
   const [pendenteReenviar, iniciarReenviar] = useTransition();
   const [pendenteComprovante, iniciarComprovante] = useTransition();
+  const [pendenteEntregar, iniciarEntregar] = useTransition();
+  const [itemEntregando, setItemEntregando] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
 
   const t = (chave: string) => textos[chave] ?? chave;
@@ -105,6 +121,26 @@ export function PapelDoPedido({
         window.open(res.url, "_blank", "noopener,noreferrer");
       } catch {
         setFeedback({ tipo: "erro", texto: t("erros.erro_desconhecido") });
+      }
+    });
+  }
+
+  function aoEntregarServico(itemId: string) {
+    setFeedback(null);
+    setItemEntregando(itemId);
+    iniciarEntregar(async () => {
+      try {
+        const res = await entregarServico(itemId, pedido.pedido_id);
+        if (!res.ok) {
+          setFeedback({ tipo: "erro", texto: t(res.chave) });
+          return;
+        }
+        setFeedback({ tipo: "ok", texto: t(res.chave) });
+        router.refresh();
+      } catch {
+        setFeedback({ tipo: "erro", texto: t("erros.erro_desconhecido") });
+      } finally {
+        setItemEntregando(null);
       }
     });
   }
@@ -238,20 +274,81 @@ export function PapelDoPedido({
         )}
       </section>
 
+      <UploadEntrega
+        pedidoId={pedido.pedido_id}
+        estadoPedido={pedido.estado}
+        incluiCriacao={pedido.inclui_criacao}
+        livroPublicadoEm={pedido.livro_publicado_em}
+        arquivos={arquivos}
+        textos={textos}
+      />
+
       <section className="rounded-[2px] border border-rule bg-paper-2 p-5">
         <h2 className="m-label mb-3 text-ink-3">{t("admin.papel.secao.servicos")}</h2>
         {itens.length === 0 ? (
           <p className="font-mono text-sm text-ink-3">{t("admin.papel.sem_servicos")}</p>
         ) : (
           <ul className="divide-y divide-rule">
-            {itens.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <span className="font-mono text-sm text-ink">{t(item.nome_chave)}</span>
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-3">
-                  {item.entregue_em ? t("admin.papel.item_entregue") : t("admin.papel.item_pendente")}
-                </span>
-              </li>
-            ))}
+            {itens.map((item) => {
+              const podeEntregar =
+                !cancelado &&
+                !item.entregue_em &&
+                pedido.estado !== "pendente" &&
+                pedido.estado !== "em_analise";
+              const semPrazo = item.prazo_horas === null;
+              const basePrazo = pedido.aprovado_em ?? pedido.pagamento_confirmado_em;
+              const deadline =
+                !semPrazo && basePrazo
+                  ? new Date(new Date(basePrazo).getTime() + (item.prazo_horas ?? 0) * 3_600_000)
+                  : null;
+              const atrasado = Boolean(
+                deadline &&
+                  !item.entregue_em &&
+                  pedido.servico_atraso_ha &&
+                  pedido.servico_atraso_item_id === item.id,
+              );
+              const tempoAtraso = pedido.servico_atraso_ha ?? "";
+              return (
+                <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-mono text-sm text-ink">{t(item.nome_chave)}</span>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-3">
+                      <span>
+                        {semPrazo
+                          ? t("admin.servicos.sem_prazo")
+                          : deadline
+                            ? preencher(t("admin.servicos.prazo_ate"), {
+                                data: dataDaEditora(deadline),
+                              })
+                            : `${item.prazo_horas}h`}
+                      </span>
+                      {atrasado ? (
+                        <span className="rounded-[2px] border border-signal px-1.5 py-0.5 text-[10px] uppercase tracking-[0.08em] text-signal-text">
+                          {preencher(t("admin.servicos.atrasado_ha"), { tempo: tempoAtraso })}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-3">
+                      {item.entregue_em ? t("admin.papel.item_entregue") : t("admin.papel.item_pendente")}
+                    </span>
+                    {podeEntregar ? (
+                      <button
+                        type="button"
+                        disabled={pendenteEntregar}
+                        onClick={() => aoEntregarServico(item.id)}
+                        className="min-h-9 rounded-[2px] border border-ink px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-ink hover:bg-ink hover:text-paper disabled:opacity-55"
+                      >
+                        {pendenteEntregar && itemEntregando === item.id
+                          ? t("admin.servicos.marcando")
+                          : t("admin.servicos.marcar_entregue")}
+                      </button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

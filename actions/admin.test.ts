@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const rpcMock = vi.fn();
 const getUserMock = vi.fn();
 const signInWithPasswordMock = vi.fn();
@@ -33,6 +35,9 @@ vi.mock("@/lib/supabase/server", () => ({
     from: () => ({
       select: () => ({
         eq: () => ({
+          in: () => ({
+            maybeSingle: () => fromSelectMaybeSingleMock(),
+          }),
           maybeSingle: () => fromSelectMaybeSingleMock(),
         }),
       }),
@@ -51,10 +56,13 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 
 import {
+  abrirArquivoEntrega,
   abrirComprovante,
   alterarSenhaProvisoria,
   confirmarPagamento,
+  entregarServico,
   reenviarAviso,
+  registarEntrega,
 } from "./admin";
 
 describe("actions/admin", () => {
@@ -121,5 +129,64 @@ describe("actions/admin", () => {
     expect(naoAdmin).toEqual({ ok: false, codigo: "nao_admin", chave: "erros.nao_admin" });
     expect(signInWithPasswordMock).not.toHaveBeenCalled();
     expect(updateUserMock).not.toHaveBeenCalled();
+  });
+
+  it("abrirArquivoEntrega bloqueia não-admin antes de createSignedUrl e permite admin", async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-1" } } });
+    estadoDoAdminMock.mockResolvedValue({ eAdmin: false, ativo: false, senhaTrocadaEm: null });
+
+    const negado = await abrirArquivoEntrega("arq-1");
+    expect(negado).toEqual({ ok: false, codigo: "nao_admin", chave: "erros.nao_admin" });
+    expect(createSignedUrlMock).not.toHaveBeenCalled();
+
+    estadoDoAdminMock.mockResolvedValue({ eAdmin: true, ativo: true, senhaTrocadaEm: "2026-12-01" });
+    fromSelectMaybeSingleMock.mockResolvedValue({
+      data: { id: "arq-1", caminho_storage: "p-1/blueprint/v1.pdf" },
+      error: null,
+    });
+    createSignedUrlMock.mockResolvedValue({
+      data: { signedUrl: "https://storage.local/signed" },
+      error: null,
+    });
+
+    const ok = await abrirArquivoEntrega("arq-1");
+    expect(ok).toEqual({
+      ok: true,
+      codigo: "entrega_url",
+      chave: "admin.upload.abrir",
+      url: "https://storage.local/signed",
+    });
+  });
+
+  it("registarEntrega e entregarServico chamam RPC e revalidam caminhos do painel", async () => {
+    rpcMock.mockResolvedValueOnce({
+      data: { ok: true, arquivo_id: "arq-1", publicado: true, estado_pedido: "aguardando_blueprint" },
+      error: null,
+    });
+
+    const resReg = await registarEntrega({
+      pedidoId: "p-1",
+      tipo: "blueprint",
+      formato: "pdf",
+      caminho: "p-1/blueprint/v1.pdf",
+      nomeOriginal: "v1.pdf",
+      tamanhoBytes: 1000,
+    });
+    expect(resReg.ok).toBe(true);
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/pedido/p-1");
+
+    rpcMock.mockResolvedValueOnce({
+      data: { ok: true, estado_pedido: "concluido" },
+      error: null,
+    });
+
+    const resEnt = await entregarServico("item-1", "p-1");
+    expect(resEnt).toEqual({
+      ok: true,
+      codigo: "item_entregue_ok",
+      chave: "admin.servicos.pedido_concluido",
+      estado: "concluido",
+    });
   });
 });
