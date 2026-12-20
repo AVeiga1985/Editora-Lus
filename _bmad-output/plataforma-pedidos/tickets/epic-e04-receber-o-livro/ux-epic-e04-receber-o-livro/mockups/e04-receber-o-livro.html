@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>E04 — Receber o livro · MESA Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: light-dark(#F7F4ED, #14161A);
+      --paper-2: light-dark(#EFEAE0, #1E2126);
+      --paper-3: light-dark(#E4DDCE, #262A30);
+      --ink: light-dark(#14161A, #F2EEE4);
+      --ink-2: light-dark(#3B3F45, #D8D2C4);
+      --ink-3: light-dark(#635F58, #C9C3B6);
+      --rule: light-dark(#D8D1C0, #3A3D43);
+      --rule-2: light-dark(#BEB4A0, #4A4E56);
+      --signal: light-dark(#D7261E, #F26B5E);
+      --signal-text: light-dark(#B01E17, #F26B5E);
+      --signal-soft: light-dark(#F6DDD9, #3A1E1A);
+      --accent-fill: light-dark(#B01E17, #F26B5E);
+      --accent-ink: light-dark(#F7F4ED, #14161A);
+
+      --font-serif: "Fraunces", Georgia, serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+      --gutter: clamp(16px, 4vw, 40px);
+      --wrap: 1140px;
+      --radius: 2px;
+    }
+
+    html[data-theme="light"] { color-scheme: light; }
+    html[data-theme="dark"] { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Prototype control bar */
+    .proto-bar {
+      background: var(--paper-3);
+      border-bottom: 1px solid var(--rule-2);
+      padding: 8px var(--gutter);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .proto-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .proto-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--rule-2);
+      border-radius: var(--radius);
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .proto-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    /* App Chrome */
+    .chrome {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule);
+      min-height: 60px;
+      padding: 12px var(--gutter);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .chrome-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-mark {
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .chrome-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--rule);
+    }
+    .surface-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .chrome-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lang-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .lang-btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      height: 26px;
+      padding: 0 8px;
+      background: transparent;
+      color: var(--ink-2);
+      border: 1px solid var(--rule-2);
+      border-radius: var(--radius);
+      cursor: pointer;
+    }
+    .lang-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    /* Main Container */
+    .wrap {
+      max-width: var(--wrap);
+      margin: 0 auto;
+      padding: 32px var(--gutter) 64px;
+    }
+
+    /* Steps ruler */
+    .steps {
+      list-style: none;
+      margin: 0 0 28px;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .step-item {
+      border-top: 2px solid var(--ink);
+      padding-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    .step-item.is-current {
+      border-top-color: var(--signal-text);
+      color: var(--signal-text);
+    }
+
+    /* Header + Stamp */
+    .order-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .order-title {
+      margin: 0 0 6px;
+      font-size: clamp(34px, 6.4vw, 52px);
+      font-weight: 500;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+    .order-sub {
+      margin: 0;
+      font-size: 16px;
+      color: var(--ink-2);
+      max-width: 52ch;
+    }
+    .stamp {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--signal-text);
+      border: 2px solid var(--signal);
+      border-radius: var(--radius);
+      padding: 6px 12px;
+      transform: rotate(-3deg);
+      white-space: nowrap;
+      transition: opacity 150ms ease;
+    }
+
+    /* Editorial Debut Strip (MESA celebration) */
+    .debut-strip {
+      background: var(--signal-soft);
+      border-left: 3px solid var(--signal);
+      border-top: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: fadeIn 150ms ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .debut-strip, .stamp { animation: none; transition: none; }
+    }
+    .debut-kicker {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--signal-text);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .debut-text {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink);
+    }
+
+    /* Split layout */
+    .split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (min-width: 900px) {
+      .split {
+        grid-template-columns: 1.62fr 1fr;
+      }
+    }
+
+    /* Folha (proof card) */
+    .folha {
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .folha-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .folha-title {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 24px);
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    /* Status chip */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid var(--rule-2);
+      border-radius: var(--radius);
+      padding: 4px 8px;
+      color: var(--ink-2);
+    }
+    .status-chip.is-alert {
+      color: var(--signal-text);
+      border-color: var(--signal);
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--ink);
+    }
+    .status-chip.is-alert .status-dot {
+      background: var(--signal-text);
+    }
+
+    /* Reader */
+    .reader-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .reader-tabs {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .reader-frame {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 0 0 var(--radius) var(--radius);
+      padding: 28px 24px;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .reader-page-kicker {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 12px;
+    }
+    .reader-excerpt {
+      max-width: 50ch;
+      margin: 0 0 20px;
+      font-size: 15.5px;
+      color: var(--ink-2);
+    }
+    .reader-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--rule);
+      padding-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-3);
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      min-height: 44px;
+      padding: 11px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--accent-fill);
+      color: var(--accent-ink);
+      border-color: var(--accent-fill);
+    }
+    .btn-primary:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .btn-quiet {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-color: var(--rule-2);
+      color: var(--ink-2);
+    }
+    .btn:focus-visible, .proto-btn:focus-visible, .lang-btn:focus-visible {
+      outline: 2px solid var(--signal);
+      outline-offset: 2px;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Share box */
+    .share-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--paper);
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin-top: 12px;
+    }
+    .share-url {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink);
+      word-break: break-all;
+    }
+    .copy-status {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 4px 8px;
+      border-radius: var(--radius);
+    }
+
+    /* Ficha */
+    .ficha {
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .ficha-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin: 0 0 12px;
+    }
+    .ficha-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--rule);
+      font-size: 13.5px;
+    }
+    .ficha-k {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .ficha-v {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    /* Alert */
+    .alert {
+      border-left: 3px solid var(--signal);
+      background: var(--paper-2);
+      padding: 14px 16px;
+      font-size: 13.5px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Fullscreen Dialog */
+    dialog.reader-dialog {
+      width: min(960px, 94vw);
+      max-width: 960px;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      box-shadow: 6px 6px 0 var(--ink);
+      padding: 24px;
+    }
+    dialog.reader-dialog::backdrop {
+      background: rgba(20, 22, 26, 0.42);
+    }
+
+    .hidden { display: none !important; }
+
+    /* First-open Celebration Overlay (confetti + balloons) */
+    .celebration-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 22, 26, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+    .celebration-stage {
+      position: relative;
+      z-index: 2;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      box-shadow: 6px 6px 0 var(--ink);
+      max-width: 420px;
+      width: 100%;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .celebration-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--signal-text);
+      margin-bottom: 8px;
+      display: block;
+    }
+    .celebration-title {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.15;
+    }
+    .celebration-hint {
+      margin: 14px 0 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .confetti-piece {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 14px;
+      border-radius: 1px;
+      pointer-events: none;
+      animation: confettiBurst var(--dur, 2.2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .balloon {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 42px;
+      border-radius: 50% 50% 45% 45%;
+      border: 1px solid var(--ink);
+      pointer-events: none;
+      animation: balloonBurst var(--dur, 2.8s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .balloon::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      width: 1px;
+      height: 26px;
+      background: var(--ink-3);
+    }
+    @keyframes confettiBurst {
+      0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1) rotate(var(--rot, 360deg)); opacity: 0; }
+    }
+    @keyframes balloonBurst {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0.95; }
+      75% { opacity: 0.95; }
+      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .confetti-piece, .balloon { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Prototype Controls -->
+  <div class="proto-bar" role="region" aria-label="Controles do protótipo">
+    <div class="proto-group">
+      <span>Superfície:</span>
+      <button class="proto-btn" id="view-author" aria-pressed="true" onclick="setView('author')">Espaço do autor</button>
+      <button class="proto-btn" id="view-public" aria-pressed="false" onclick="setView('public')">Página pública (/l/token)</button>
+    </div>
+    <div class="proto-group" id="author-sim-controls">
+      <span>Simular estado:</span>
+      <button class="proto-btn" id="sim-unopened" aria-pressed="true" onclick="setAuthorState('unopened')">Entregue, não aberto</button>
+      <button class="proto-btn" id="sim-concluded" aria-pressed="false" onclick="setAuthorState('concluded')">Concluído</button>
+      <button class="proto-btn" id="sim-missing" aria-pressed="false" onclick="setAuthorState('missing')">Sem DOCX</button>
+      <button class="proto-btn" id="sim-error" aria-pressed="false" onclick="setAuthorState('error')">Erro storage</button>
+    </div>
+    <div class="proto-group hidden" id="public-sim-controls">
+      <span>Simular estado:</span>
+      <button class="proto-btn" id="sim-pub-ok" aria-pressed="true" onclick="setPublicState('ok')">Publicado</button>
+      <button class="proto-btn" id="sim-pub-404" aria-pressed="false" onclick="setPublicState('404')">Não publicado (404)</button>
+    </div>
+    <div class="proto-group">
+      <button class="proto-btn" id="theme-toggle" onclick="toggleTheme()">Modo: Claro</button>
+    </div>
+  </div>
+
+  <!-- App Chrome -->
+  <header class="chrome">
+    <div class="chrome-left">
+      <span class="brand-mark">Editora LUS</span>
+      <span class="chrome-sep" aria-hidden="true"></span>
+      <span class="surface-label" id="chrome-surface">Espaço do autor</span>
+    </div>
+    <div class="chrome-right">
+      <div class="lang-group" role="group" aria-label="Idioma">
+        <button class="lang-btn" aria-pressed="true" onclick="setLang('pt')">PT</button>
+        <button class="lang-btn" aria-pressed="false" onclick="setLang('en')">EN</button>
+        <button class="lang-btn" aria-pressed="false" onclick="setLang('es')">ES</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- AUTHOR VIEW -->
+  <main class="wrap" id="author-view">
+    <ol class="steps">
+      <li class="step-item" data-i18n="step1">1. Pagamento</li>
+      <li class="step-item" data-i18n="step2">2. Briefing</li>
+      <li class="step-item" data-i18n="step3">3. Blueprint</li>
+      <li class="step-item is-current" aria-current="step" data-i18n="step4">4. Livro</li>
+    </ol>
+
+    <div class="order-head">
+      <div>
+        <h1 class="order-title" data-i18n="bookTitle">Memórias do Atlântico</h1>
+        <p class="order-sub" id="author-sub" data-i18n="subUnopened">O seu livro está pronto. Abra a leitura abaixo para concluir o pedido.</p>
+      </div>
+      <div class="stamp" id="author-stamp" data-i18n="stampUnopened">LIVRO PUBLICADO</div>
+    </div>
+
+    <!-- MESA Editorial Debut Strip (shown on transition to concluido) -->
+    <div class="debut-strip hidden" id="debut-strip" role="status">
+      <div>
+        <span class="debut-kicker" data-i18n="debutKicker">Estreia da obra · Pedido concluído</span>
+        <p class="debut-text" data-i18n="debutText">O seu livro foi aberto pela primeira vez. Agora pode descarregar os ficheiros ou partilhar o link permanente.</p>
+      </div>
+    </div>
+
+    <!-- Storage Error Alert -->
+    <div class="alert hidden" id="storage-alert" role="alert">
+      <span data-i18n="storageError">Não conseguimos carregar o ficheiro agora. Tente outra vez — o seu livro continua disponível.</span>
+      <button class="btn btn-quiet" onclick="setAuthorState('concluded')" data-i18n="retryBtn">Tentar de novo</button>
+    </div>
+
+    <div class="split">
+      <div>
+        <!-- Reader Folha -->
+        <section class="folha">
+          <div class="folha-head">
+            <h2 class="folha-title" data-i18n="readerTitle">Leitura no painel</h2>
+            <span class="status-chip is-alert" id="unopened-badge">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span data-i18n="unopenedBadge">Entregue, não aberto</span>
+            </span>
+          </div>
+
+          <div class="reader-toolbar">
+            <div class="reader-tabs" role="tablist" aria-label="Formato de leitura">
+              <button class="proto-btn" id="tab-pdf" aria-pressed="true" onclick="setReaderFormat('PDF')">PDF</button>
+              <button class="proto-btn" id="tab-epub" aria-pressed="false" onclick="setReaderFormat('EPUB')">EPUB</button>
+            </div>
+            <button class="btn btn-quiet" onclick="openFullscreen()" data-i18n="fullscreenBtn">Tela cheia</button>
+          </div>
+
+          <div class="reader-frame" id="reader-frame">
+            <div>
+              <div class="reader-page-kicker" id="reader-kicker">PDF · CAPÍTULO 1</div>
+              <p class="reader-excerpt" id="reader-excerpt">
+                “Naquela manhã de nevoeiro em Lisboa, o caderno aberto sobre a mesa guardava mais do que datas: guardava a voz inteira de quem atravessou o oceano.”
+              </p>
+            </div>
+            <div class="reader-footer">
+              <span>Página 1 de 96</span>
+              <button class="btn btn-primary" id="first-open-btn" onclick="openBookFirstTime()" data-i18n="openBookBtn">Abrir livro</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Downloads & Share Folha -->
+        <section class="folha">
+          <h2 class="folha-title" data-i18n="downloadTitle">Descarregar e partilhar</h2>
+          <div class="actions-row">
+            <button class="btn btn-primary" onclick="alert('Download PDF iniciado')" data-i18n="dlPdf">Descarregar PDF</button>
+            <button class="btn" onclick="alert('Download EPUB iniciado')" data-i18n="dlEpub">Descarregar EPUB</button>
+            <button class="btn" id="btn-docx" onclick="alert('Download DOCX iniciado')" data-i18n="dlDocx">Descarregar DOCX</button>
+          </div>
+
+          <div class="share-box">
+            <span class="share-url" id="public-url">https://pedidos.editoralus.com/l/a8f3k9m2</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="copy-status hidden" id="copy-feedback" role="status" data-i18n="copied">Link copiado</span>
+              <button class="btn btn-quiet" onclick="copyPublicLink()" data-i18n="copyBtn">Copiar link</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Ficha da obra -->
+      <aside class="ficha">
+        <h2 class="ficha-title" data-i18n="fichaTitle">Ficha da obra</h2>
+        <div class="ficha-row">
+          <span class="ficha-k" data-i18n="fichaOrder">Pedido</span>
+          <span class="ficha-v">#LUS-2026-014</span>
+        </div>
+        <div class="ficha-row">
+          <span class="ficha-k" data-i18n="fichaStatus">Estado</span>
+          <span class="ficha-v" id="ficha-status-val">livro_publicado</span>
+        </div>
+        <div class="ficha-row">
+          <span class="ficha-k" data-i18n="fichaPublished">Publicado em</span>
+          <span class="ficha-v">20/12/2026</span>
+        </div>
+        <div class="ficha-row">
+          <span class="ficha-k" data-i18n="fichaFormats">Formatos</span>
+          <span class="ficha-v" id="ficha-formats-val">PDF · EPUB · DOCX</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- PUBLIC VIEW (/l/[token]) -->
+  <main class="wrap hidden" id="public-view">
+    <div id="public-ok">
+      <div class="order-head">
+        <div>
+          <span class="surface-label" style="display:block;margin-bottom:6px;" data-i18n="pubKicker">Edição publicada · Editora LUS</span>
+          <h1 class="order-title" data-i18n="bookTitle">Memórias do Atlântico</h1>
+          <p class="order-sub" data-i18n="pubSub">Leitura pública permanente partilhada pelo autor.</p>
+        </div>
+      </div>
+
+      <section class="folha">
+        <div class="folha-head">
+          <h2 class="folha-title" data-i18n="pubReadTitle">Ler obra</h2>
+          <button class="btn btn-quiet" onclick="openFullscreen()" data-i18n="fullscreenBtn">Tela cheia</button>
+        </div>
+        <div class="reader-frame">
+          <div>
+            <div class="reader-page-kicker">PDF · CAPÍTULO 1</div>
+            <p class="reader-excerpt">
+              “Naquela manhã de nevoeiro em Lisboa, o caderno aberto sobre a mesa guardava mais do que datas: guardava a voz inteira de quem atravessou o oceano.”
+            </p>
+          </div>
+          <div class="reader-footer">
+            <span>Página 1 de 96</span>
+          </div>
+        </div>
+
+        <!-- Public downloads: PDF & EPUB only (no DOCX) -->
+        <div class="actions-row">
+          <button class="btn btn-primary" onclick="alert('Download PDF iniciado')" data-i18n="dlPdf">Descarregar PDF</button>
+          <button class="btn" onclick="alert('Download EPUB iniciado')" data-i18n="dlEpub">Descarregar EPUB</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Public 404 -->
+    <div id="public-404" class="hidden">
+      <section class="folha">
+        <h1 class="folha-title" data-i18n="pub404Title">Livro não encontrado</h1>
+        <p class="order-sub" style="margin-top:8px;" data-i18n="pub404Desc">Este link não corresponde a nenhuma obra publicada no momento.</p>
+      </section>
+    </div>
+  </main>
+
+  <!-- Fullscreen Reader Dialog -->
+  <dialog class="reader-dialog" id="fullscreen-dialog" aria-labelledby="dialog-title">
+    <div class="folha-head">
+      <h2 class="folha-title" id="dialog-title" data-i18n="bookTitle">Memórias do Atlântico</h2>
+      <button class="btn btn-quiet" onclick="closeFullscreen()" autofocus data-i18n="closeBtn">Fechar</button>
+    </div>
+    <div class="reader-frame" style="min-height: 360px;">
+      <div>
+        <div class="reader-page-kicker" id="dialog-kicker">PDF · TELA CHEIA</div>
+        <p class="reader-excerpt">
+          “Naquela manhã de nevoeiro em Lisboa, o caderno aberto sobre a mesa guardava mais do que datas: guardava a voz inteira de quem atravessou o oceano.”
+        </p>
+      </div>
+      <div class="reader-footer">
+        <span>Página 1 de 96</span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- First-open Celebration Overlay -->
+  <div class="celebration-overlay hidden" id="celebration-overlay" role="dialog" aria-modal="true" aria-labelledby="celeb-title" onclick="if (event.target === this) dismissCelebration()">
+    <div id="celebration-fx" aria-hidden="true"></div>
+    <div class="celebration-stage">
+      <span class="celebration-kicker" data-i18n="celebKicker">Livro publicado · Primeira abertura</span>
+      <h2 class="celebration-title" id="celeb-title" data-i18n="celebTitle">Parabéns pelo seu livro!</h2>
+      <p class="order-sub" data-i18n="debutText">O seu livro foi aberto pela primeira vez. Agora pode descarregar os ficheiros ou partilhar o link permanente.</p>
+      <p class="celebration-hint" data-i18n="celebHint">Clique fora desta área para continuar</p>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      pt: {
+        step1: '1. Pagamento', step2: '2. Briefing', step3: '3. Blueprint', step4: '4. Livro',
+        bookTitle: 'Memórias do Atlântico',
+        subUnopened: 'O seu livro está pronto. Abra a leitura abaixo para concluir o pedido.',
+        subConcluded: 'Pedido concluído. Pode ler, descarregar ou partilhar o link permanente.',
+        stampUnopened: 'LIVRO PUBLICADO',
+        stampConcluded: 'CONCLUÍDO',
+        debutKicker: 'Estreia da obra · Pedido concluído',
+        debutText: 'O seu livro foi aberto pela primeira vez. Agora pode descarregar os ficheiros ou partilhar o link permanente.',
+        storageError: 'Não conseguimos carregar o ficheiro agora. Tente outra vez — o seu livro continua disponível.',
+        retryBtn: 'Tentar de novo',
+        readerTitle: 'Leitura no painel',
+        unopenedBadge: 'Entregue, não aberto',
+        fullscreenBtn: 'Tela cheia',
+        openBookBtn: 'Abrir livro',
+        downloadTitle: 'Descarregar e partilhar',
+        dlPdf: 'Descarregar PDF', dlEpub: 'Descarregar EPUB', dlDocx: 'Descarregar DOCX',
+        copied: 'Link copiado', copyBtn: 'Copiar link',
+        fichaTitle: 'Ficha da obra', fichaOrder: 'Pedido', fichaStatus: 'Estado',
+        fichaPublished: 'Publicado em', fichaFormats: 'Formatos',
+        pubKicker: 'Edição publicada · Editora LUS',
+        pubSub: 'Leitura pública permanente partilhada pelo autor.',
+        pubReadTitle: 'Ler obra',
+        pub404Title: 'Livro não encontrado',
+        pub404Desc: 'Este link não corresponde a nenhuma obra publicada no momento.',
+        closeBtn: 'Fechar',
+        celebKicker: 'Livro publicado · Primeira abertura',
+        celebTitle: 'Parabéns pelo seu livro!',
+        celebHint: 'Clique fora desta área para continuar'
+      },
+      en: {
+        step1: '1. Payment', step2: '2. Briefing', step3: '3. Blueprint', step4: '4. Book',
+        bookTitle: 'Memories of the Atlantic',
+        subUnopened: 'Your book is ready. Open the reader below to complete your order.',
+        subConcluded: 'Order completed. You can read, download, or share the permanent link.',
+        stampUnopened: 'BOOK PUBLISHED',
+        stampConcluded: 'COMPLETED',
+        debutKicker: 'Book debut · Order completed',
+        debutText: 'Your book has been opened for the first time. You can now download your files or share the permanent link.',
+        storageError: 'We could not load the file right now. Please try again — your book is still available.',
+        retryBtn: 'Try again',
+        readerTitle: 'In-panel reader',
+        unopenedBadge: 'Delivered, unopened',
+        fullscreenBtn: 'Fullscreen',
+        openBookBtn: 'Open book',
+        downloadTitle: 'Download & share',
+        dlPdf: 'Download PDF', dlEpub: 'Download EPUB', dlDocx: 'Download DOCX',
+        copied: 'Link copied', copyBtn: 'Copy link',
+        fichaTitle: 'Edition details', fichaOrder: 'Order', fichaStatus: 'Status',
+        fichaPublished: 'Published on', fichaFormats: 'Formats',
+        pubKicker: 'Published edition · Editora LUS',
+        pubSub: 'Permanent public reading link shared by the author.',
+        pubReadTitle: 'Read book',
+        pub404Title: 'Book not found',
+        pub404Desc: 'This link does not match any published book at the moment.',
+        closeBtn: 'Close',
+        celebKicker: 'Book published · First opening',
+        celebTitle: 'Congratulations on your book!',
+        celebHint: 'Click outside this area to continue'
+      },
+      es: {
+        step1: '1. Pago', step2: '2. Briefing', step3: '3. Blueprint', step4: '4. Libro',
+        bookTitle: 'Memorias del Atlántico',
+        subUnopened: 'Tu libro está listo. Abre la lectura abajo para completar el pedido.',
+        subConcluded: 'Pedido completado. Puedes leer, descargar o compartir el enlace permanente.',
+        stampUnopened: 'LIBRO PUBLICADO',
+        stampConcluded: 'COMPLETADO',
+        debutKicker: 'Estreno de la obra · Pedido completado',
+        debutText: 'Tu libro se ha abierto por primera vez. Ahora puedes descargar los archivos o compartir el enlace permanente.',
+        storageError: 'No pudimos cargar el archivo ahora. Inténtalo de nuevo — tu libro sigue disponible.',
+        retryBtn: 'Intentar de nuevo',
+        readerTitle: 'Lectura en el panel',
+        unopenedBadge: 'Entregado, sin abrir',
+        fullscreenBtn: 'Pantalla completa',
+        openBookBtn: 'Abrir libro',
+        downloadTitle: 'Descargar y compartir',
+        dlPdf: 'Descargar PDF', dlEpub: 'Descargar EPUB', dlDocx: 'Descargar DOCX',
+        copied: 'Enlace copiado', copyBtn: 'Copiar enlace',
+        fichaTitle: 'Ficha de la obra', fichaOrder: 'Pedido', fichaStatus: 'Estado',
+        fichaPublished: 'Publicado el', fichaFormats: 'Formatos',
+        pubKicker: 'Edición publicada · Editora LUS',
+        pubSub: 'Lectura pública permanente compartida por el autor.',
+        pubReadTitle: 'Leer obra',
+        pub404Title: 'Libro no encontrado',
+        pub404Desc: 'Este enlace no corresponde a ninguna obra publicada en este momento.',
+        closeBtn: 'Cerrar',
+        celebKicker: 'Libro publicado · Primera apertura',
+        celebTitle: '¡Felicidades por tu libro!',
+        celebHint: 'Haz clic fuera de esta área para continuar'
+      }
+    };
+
+    let currentLang = 'pt';
+    let currentReaderFormat = 'PDF';
+
+    function setLang(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.setAttribute('aria-pressed', b.textContent.toLowerCase() === lang ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+    }
+
+    function setView(view) {
+      const isAuthor = view === 'author';
+      document.getElementById('author-view').classList.toggle('hidden', !isAuthor);
+      document.getElementById('public-view').classList.toggle('hidden', isAuthor);
+      document.getElementById('author-sim-controls').classList.toggle('hidden', !isAuthor);
+      document.getElementById('public-sim-controls').classList.toggle('hidden', isAuthor);
+      document.getElementById('view-author').setAttribute('aria-pressed', isAuthor);
+      document.getElementById('view-public').setAttribute('aria-pressed', !isAuthor);
+      document.getElementById('chrome-surface').textContent = isAuthor ? 'Espaço do autor' : 'Leitura pública';
+    }
+
+    function setAuthorState(state) {
+      ['unopened', 'concluded', 'missing', 'error'].forEach(s => {
+        document.getElementById('sim-' + s).setAttribute('aria-pressed', s === state);
+      });
+      const isUnopened = state === 'unopened';
+      document.getElementById('unopened-badge').classList.toggle('hidden', !isUnopened);
+      document.getElementById('first-open-btn').classList.toggle('hidden', !isUnopened);
+      document.getElementById('debut-strip').classList.toggle('hidden', state !== 'concluded');
+      document.getElementById('storage-alert').classList.toggle('hidden', state !== 'error');
+      document.getElementById('btn-docx').classList.toggle('hidden', state === 'missing');
+      document.getElementById('ficha-formats-val').textContent = state === 'missing' ? 'PDF · EPUB' : 'PDF · EPUB · DOCX';
+      document.getElementById('ficha-status-val').textContent = isUnopened ? 'livro_publicado' : 'concluido';
+      document.getElementById('author-stamp').setAttribute('data-i18n', isUnopened ? 'stampUnopened' : 'stampConcluded');
+      document.getElementById('author-sub').setAttribute('data-i18n', isUnopened ? 'subUnopened' : 'subConcluded');
+      setLang(currentLang);
+    }
+
+    function openBookFirstTime() {
+      setAuthorState('concluded');
+      showCelebration();
+    }
+
+    function showCelebration() {
+      const overlay = document.getElementById('celebration-overlay');
+      const fx = document.getElementById('celebration-fx');
+      fx.innerHTML = '';
+      const colors = ['#D7261E', '#F7F4ED', '#14161A', '#F26B5E', '#BEB4A0'];
+      for (let i = 0; i < 44; i++) {
+        const c = document.createElement('span');
+        c.className = 'confetti-piece';
+        const angle = (Math.PI * 2 * i) / 44 + (Math.random() - 0.5) * 0.25;
+        const dist = 160 + Math.random() * 340;
+        c.style.setProperty('--tx', Math.round(Math.cos(angle) * dist) + 'px');
+        c.style.setProperty('--ty', Math.round(Math.sin(angle) * dist) + 'px');
+        c.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 720) + 'deg');
+        c.style.background = colors[i % colors.length];
+        c.style.setProperty('--dur', (1.8 + Math.random() * 1.1).toFixed(2) + 's');
+        c.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's';
+        fx.appendChild(c);
+      }
+      for (let i = 0; i < 10; i++) {
+        const b = document.createElement('span');
+        b.className = 'balloon';
+        const angle = -Math.PI + (Math.PI * (i + 0.5)) / 10;
+        const distX = Math.round(Math.cos(angle) * (180 + Math.random() * 240));
+        const distY = Math.round(Math.sin(angle) * (200 + Math.random() * 220) - 80);
+        b.style.setProperty('--tx', distX + 'px');
+        b.style.setProperty('--ty', distY + 'px');
+        b.style.background = colors[i % colors.length];
+        b.style.setProperty('--dur', (2.3 + Math.random() * 1.0).toFixed(2) + 's');
+        fx.appendChild(b);
+      }
+      overlay.classList.remove('hidden');
+    }
+
+    function dismissCelebration() {
+      document.getElementById('celebration-overlay').classList.add('hidden');
+      document.getElementById('celebration-fx').innerHTML = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') dismissCelebration();
+    });
+
+    function setPublicState(state) {
+      document.getElementById('sim-pub-ok').setAttribute('aria-pressed', state === 'ok');
+      document.getElementById('sim-pub-404').setAttribute('aria-pressed', state === '404');
+      document.getElementById('public-ok').classList.toggle('hidden', state !== 'ok');
+      document.getElementById('public-404').classList.toggle('hidden', state !== '404');
+    }
+
+    function setReaderFormat(fmt) {
+      currentReaderFormat = fmt;
+      document.getElementById('tab-pdf').setAttribute('aria-pressed', fmt === 'PDF');
+      document.getElementById('tab-epub').setAttribute('aria-pressed', fmt === 'EPUB');
+      document.getElementById('reader-kicker').textContent = fmt + ' · CAPÍTULO 1';
+      document.getElementById('dialog-kicker').textContent = fmt + ' · TELA CHEIA';
+    }
+
+    function openFullscreen() {
+      document.getElementById('fullscreen-dialog').showModal();
+    }
+
+    function closeFullscreen() {
+      document.getElementById('fullscreen-dialog').close();
+    }
+
+    function copyPublicLink() {
+      const url = document.getElementById('public-url').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+      const fb = document.getElementById('copy-feedback');
+      fb.classList.remove('hidden');
+      setTimeout(() => fb.classList.add('hidden'), 2800);
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute('data-theme') === 'dark';
+      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      document.getElementById('theme-toggle').textContent = isDark ? 'Modo: Claro' : 'Modo: Escuro';
+    }
+  </script>
+</body>
+</html>
