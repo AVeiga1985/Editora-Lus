@@ -5,12 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const confirmarPagamentoMock = vi.fn();
 const reenviarAvisoMock = vi.fn();
 const abrirComprovanteMock = vi.fn();
+const entregarServicoMock = vi.fn();
+const abrirArquivoEntregaMock = vi.fn();
 const refreshMock = vi.fn();
 
 vi.mock("@/actions/admin", () => ({
   confirmarPagamento: (...args: unknown[]) => confirmarPagamentoMock(...args),
   reenviarAviso: (...args: unknown[]) => reenviarAvisoMock(...args),
   abrirComprovante: (...args: unknown[]) => abrirComprovanteMock(...args),
+  entregarServico: (...args: unknown[]) => entregarServicoMock(...args),
+  abrirArquivoEntrega: (...args: unknown[]) => abrirArquivoEntregaMock(...args),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -89,6 +93,49 @@ describe("PapelDoPedido", () => {
     await waitFor(() => {
       expect(confirmarPagamentoMock).toHaveBeenCalledWith("p-1");
       expect(screen.getByRole("alert").textContent).toContain(t["admin.confirmacao.sucesso_falha_aviso"]);
+    });
+  });
+
+  it("exibe sem prazo declarado quando prazo_horas é null e marca serviço como entregue", async () => {
+    entregarServicoMock.mockResolvedValue({
+      ok: true,
+      codigo: "item_entregue",
+      chave: "admin.servicos.entregue_ok",
+    });
+
+    const t = textos("pt") as Record<string, string>;
+    const pedidoAprovado = {
+      ...basePedido,
+      estado: "aprovado",
+      situacao: "criacao_livro_pendente",
+      livro_publicado_em: null,
+      aprovado_em: "2026-12-10T10:00:00.000Z",
+    };
+    const itens = [
+      { id: "i-sem-prazo", nome_chave: "servico.diagramacao", valor_centavos: 1000, prazo_horas: null, entregue_em: null, ordem: 1 },
+    ];
+
+    render(
+      <PapelDoPedido
+        pedido={pedidoAprovado as never}
+        itens={itens as never}
+        respostas={[] as never}
+        textos={t}
+        valorFormatado="R$ 100,00"
+        notificacaoHora={null}
+        comprovanteInfo={null}
+        podeReenviar={false}
+        estadoAviso={null}
+      />,
+    );
+
+    expect(screen.getByText(t["admin.servicos.sem_prazo"]!)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: t["admin.servicos.marcar_entregue"] }));
+
+    await waitFor(() => {
+      expect(entregarServicoMock).toHaveBeenCalledWith("i-sem-prazo", "p-1");
+      expect(refreshMock).toHaveBeenCalled();
     });
   });
 });

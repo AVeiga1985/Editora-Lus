@@ -11,6 +11,14 @@ export const MAPA_DE_ERROS: Record<string, string> = {
   senha_atual_invalida: "erros.senha_atual_invalida",
   comprovante_ausente: "erros.comprovante_ausente",
   comprovante_falhou: "erros.comprovante_falhou",
+  extensao: "erros.extensao",
+  ficheiro_grande: "erros.ficheiro_grande",
+  objeto_ausente: "erros.objeto_ausente",
+  tamanho_divergente: "erros.tamanho_divergente",
+  apos_aprovacao: "erros.apos_aprovacao",
+  item_entregue: "erros.item_entregue",
+  entrega_ausente: "erros.entrega_ausente",
+  entrega_falhou: "erros.entrega_falhou",
   erro_desconhecido: "erros.erro_desconhecido",
 };
 

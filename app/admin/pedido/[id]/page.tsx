@@ -39,7 +39,7 @@ async function PapelConteudo({ params }: Props) {
   const t = (chave: string) => (catalogo as Record<string, string>)[chave] ?? chave;
   const locale = perfil.idioma === "en" ? "en-US" : perfil.idioma === "es" ? "es-ES" : "pt-BR";
 
-  const { ok, pedido, itens, respostas } = await lerPapelDoPedido(id);
+  const { ok, pedido, itens, respostas, arquivos } = await lerPapelDoPedido(id);
 
   if (!ok || !pedido) {
     return (
@@ -90,6 +90,7 @@ async function PapelConteudo({ params }: Props) {
         pedido={pedido}
         itens={itens}
         respostas={respostas}
+        arquivos={arquivos}
         textos={catalogo}
         valorFormatado={formatarReais(pedido.valor_total_centavos, locale)}
         notificacaoHora={

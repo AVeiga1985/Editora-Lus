@@ -7,6 +7,11 @@ import { chaveDeErro } from "@/lib/dominio/erros";
 import { enviar } from "@/lib/n8n/dispatcher";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import {
+  autorizarUpload,
+  type FormatoEntrega,
+  type TipoEntrega,
+} from "@/lib/upload/autorizar";
 
 export type ResultadoAcao =
   | {
@@ -257,5 +262,191 @@ export async function alterarSenhaProvisoria(entrada: {
     ok: true,
     codigo: "senha_alterada",
     chave: "admin.primeiro_acesso.sucesso",
+  };
+}
+
+export type ResultadoAutorizarUpload =
+  | {
+      ok: true;
+      caminho: string;
+      token: string;
+      signedUrl: string;
+      formato: FormatoEntrega;
+    }
+  | {
+      ok: false;
+      codigo: string;
+      chave: string;
+    };
+
+export async function solicitarUploadEntrega(entrada: {
+  pedidoId: string;
+  tipo: TipoEntrega;
+  formato: string;
+  tamanhoBytes: number;
+  nomeOriginal: string;
+}): Promise<ResultadoAutorizarUpload> {
+  const res = await autorizarUpload(entrada);
+  if (!res.ok) {
+    return { ok: false, codigo: res.codigo, chave: chaveDeErro(res.codigo) };
+  }
+  return res;
+}
+
+export async function registarEntrega(entrada: {
+  pedidoId: string;
+  tipo: TipoEntrega;
+  formato: FormatoEntrega;
+  caminho: string;
+  nomeOriginal: string;
+  tamanhoBytes: number;
+}): Promise<ResultadoAcao & { publicado?: boolean }> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc(
+    "arquivo_registar",
+    {
+      p_pedido_id: entrada.pedidoId,
+      p_tipo: entrada.tipo,
+      p_formato: entrada.formato,
+      p_caminho: entrada.caminho,
+      p_nome_original: entrada.nomeOriginal,
+      p_tamanho_bytes: entrada.tamanhoBytes,
+    } as never,
+  );
+
+  if (error || !data) {
+    return {
+      ok: false,
+      codigo: "erro_desconhecido",
+      chave: chaveDeErro("erro_desconhecido"),
+    };
+  }
+
+  const resposta = data as {
+    ok?: boolean;
+    codigo?: string;
+    publicado?: boolean;
+    estado_pedido?: string;
+  };
+
+  if (!resposta.ok) {
+    const codigo = resposta.codigo ?? "erro_desconhecido";
+    return { ok: false, codigo, chave: chaveDeErro(codigo) };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath(`/admin/pedido/${entrada.pedidoId}`);
+
+  return {
+    ok: true,
+    codigo: "arquivo_registado",
+    chave:
+      entrada.tipo === "blueprint"
+        ? "admin.upload.sucesso_blueprint"
+        : resposta.publicado
+          ? "admin.upload.sucesso_livro_publicado"
+          : "admin.upload.sucesso_livro_formato",
+    estado: resposta.estado_pedido,
+    publicado: Boolean(resposta.publicado),
+  };
+}
+
+export async function abrirArquivoEntrega(arquivoId: string): Promise<ResultadoAcao> {
+  const supabase = await criarClienteServidor();
+  const { data: usuarioData } = await supabase.auth.getUser();
+  const estado = await estadoDoAdmin(usuarioData.user?.id);
+  if (!estado.eAdmin || !estado.ativo) {
+    return {
+      ok: false,
+      codigo: "nao_admin",
+      chave: chaveDeErro("nao_admin"),
+    };
+  }
+
+  const { data, error } = await supabase
+    .from("arquivos" as never)
+    .select("caminho_storage")
+    .eq("id", arquivoId)
+    .in("tipo", ["blueprint", "livro"])
+    .maybeSingle();
+
+  if (error || !data) {
+    return {
+      ok: false,
+      codigo: "entrega_ausente",
+      chave: chaveDeErro("entrega_ausente"),
+    };
+  }
+
+  const caminho = (data as { caminho_storage: string | null }).caminho_storage;
+  if (!caminho) {
+    return {
+      ok: false,
+      codigo: "entrega_ausente",
+      chave: chaveDeErro("entrega_ausente"),
+    };
+  }
+
+  const admin = criarClienteAdmin();
+  const { data: assinado, error: erroAssinado } = await admin.storage
+    .from("entregas")
+    .createSignedUrl(caminho, 300);
+
+  if (erroAssinado || !assinado?.signedUrl) {
+    return {
+      ok: false,
+      codigo: "entrega_falhou",
+      chave: chaveDeErro("entrega_falhou"),
+    };
+  }
+
+  return {
+    ok: true,
+    codigo: "entrega_url",
+    chave: "admin.upload.abrir",
+    url: assinado.signedUrl,
+  };
+}
+
+export async function entregarServico(
+  itemId: string,
+  pedidoId: string,
+): Promise<ResultadoAcao> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc(
+    "item_entregar",
+    { p_item_id: itemId } as never,
+  );
+
+  if (error || !data) {
+    return {
+      ok: false,
+      codigo: "erro_desconhecido",
+      chave: chaveDeErro("erro_desconhecido"),
+    };
+  }
+
+  const resposta = data as {
+    ok?: boolean;
+    codigo?: string;
+    estado_pedido?: string;
+  };
+
+  if (!resposta.ok) {
+    const codigo = resposta.codigo ?? "erro_desconhecido";
+    return { ok: false, codigo, chave: chaveDeErro(codigo) };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath(`/admin/pedido/${pedidoId}`);
+
+  return {
+    ok: true,
+    codigo: "item_entregue_ok",
+    chave:
+      resposta.estado_pedido === "concluido"
+        ? "admin.servicos.pedido_concluido"
+        : "admin.servicos.entregue_ok",
+    estado: resposta.estado_pedido,
   };
 }
