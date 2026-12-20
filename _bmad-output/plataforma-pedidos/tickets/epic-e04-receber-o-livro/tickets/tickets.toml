@@ -1,0 +1,79 @@
+# Ordem de build: 5.1 -> 5.2 e 5.3 (5.2 e 5.3 podem correr em paralelo depois de 5.1).
+# Fatiação verbatim do Chunky story slice map de prd-epic-e04-receber-o-livro.md.
+next_id = 4
+
+[[entry]]
+id = 1
+type = "story"
+title = "Publicar o livro e gerar link permanente"
+description = "O administrador envia PDF, EPUB ou DOCX pelo upload de E05 (<= 50 MB, extensões declaradas) e o sistema publica o livro com data registada e link público permanente. Re-uploads substituem a versão ativa mantendo o mesmo link e a data original para OKR-2 e OKR-3."
+verify = "Admin envia um PDF válido (<= 50 MB) em pedido aprovado; o pedido passa a livro_publicado com link_token gerado, rejeita > 50 MB ou extensão inválida, e um novo upload mantém o mesmo link_token."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-08", "E04-REQ-09", "E04-REQ-10", "E04-REQ-14", "E04-REQ-15"]
+okrs = ["OKR-2", "OKR-3"]
+invariants = ["INV-14", "INV-15", "INV-16", "INV-17"]
+context = [
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/EXPERIENCE.md",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro.md",
+]
+references = [
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md",
+  "design — _bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/EXPERIENCE.md#key-flows",
+  "architecture — _bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro.md (AD-49, AD-51)",
+]
+after = ["epic-e03-revisar-e-aprovar-o-blueprint", "epic-e05-operar-o-pedido"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Ler, concluir e descarregar no painel"
+description = "O autor vê o indicador de livro entregue ainda não aberto no seu idioma (PT, EN ou ES), lê PDF ou EPUB no painel embutido ou em tela cheia — concluindo o pedido na primeira abertura com celebração —, descarrega os formatos carregados e copia o link público."
+verify = "Autor abre /pedido/[id] com livro_publicado, vê 'Entregue, não aberto', abre o leitor PDF/EPUB (concluindo o pedido para concluido com celebração), descarrega os formatos disponíveis e copia /l/[token]."
+covers = ["E04-REQ-03", "E04-REQ-04", "E04-REQ-05", "E04-REQ-07", "E04-REQ-12", "E04-REQ-13", "E04-REQ-16"]
+okrs = []
+invariants = ["INV-6", "INV-7"]
+context = [
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/EXPERIENCE.md",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/mockups/e04-receber-o-livro.html",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro.md",
+]
+references = [
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md",
+  "design — _bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/EXPERIENCE.md#surfaces",
+  "design — _bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/mockups/e04-receber-o-livro.html",
+  "architecture — _bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro.md (AD-50, AD-52)",
+]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Aceder ao livro pelo link público permanente"
+description = "Qualquer visitante sem sessão abre /l/[token], vê o contexto editorial da Editora LUS e lê ou descarrega o livro em PDF ou EPUB (sem DOCX nem dados privados); links inválidos ou de livros não publicados devolvem 404 neutro."
+verify = "Visitante sem sessão abre /l/[token] de pedido publicado e lê/descarrega PDF ou EPUB sem ver dados do cliente; token inexistente ou não publicado devolve 404 neutro."
+covers = ["E04-REQ-06", "E04-REQ-11"]
+okrs = []
+invariants = []
+context = [
+  "_bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/EXPERIENCE.md",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/mockups/e04-receber-o-livro.html",
+  "_bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro.md",
+]
+references = [
+  "design — _bmad-output/plataforma-pedidos/ux-system-plataforma-pedidos/DESIGN.md",
+  "design — _bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/EXPERIENCE.md#surfaces",
+  "design — _bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/ux-epic-e04-receber-o-livro/mockups/e04-receber-o-livro.html",
+  "architecture — _bmad-output/plataforma-pedidos/tickets/epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro/arch-epic-e04-receber-o-livro.md (AD-53)",
+]
+after = [1]
+hitl = false
+risk = "low"
+refine = true
