@@ -40,6 +40,10 @@ vi.mock("@/lib/briefing/leitura", () => ({
   lerRespostasDoBriefing: async () => estado.respostas,
 }));
 
+vi.mock("@/lib/blueprint/leitura", () => ({
+  lerResumoDoBlueprint: async () => null,
+}));
+
 vi.mock("@/components/briefing/briefing", () => ({
   BriefingDoAutor: ({
     estadoInicial,

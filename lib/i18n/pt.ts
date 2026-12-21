@@ -968,6 +968,26 @@ export const pt = {
   "briefing.q22.explanation": "Frase curta e densa que resume o projeto, sem adjetivos vazios.",
   "briefing.q22.example_fiction": "Um órfão com poderes escondidos precisa escolher entre salvar quem ama ou salvar sua cidade, antes que o exército que o caça o encontre primeiro",
   "briefing.q22.example_nonfiction": "Um guia direto para gerentes sobrecarregados dobrarem a produtividade em 30 dias, eliminando a multitarefa e protegendo o foco",
+
+  "blueprint.titulo": "Blueprint do livro",
+  "blueprint.subtitulo": "Leia a versão mais recente do seu blueprint.",
+  "blueprint.publicadoEm": "Publicado em {data}",
+  "blueprint.estado.publicado": "Publicado",
+  "blueprint.estado.em_revisao": "Em revisão",
+  "blueprint.estado.aprovado": "Aprovado",
+  "blueprint.revisoes.restam": "Restam {n} revisões.",
+  "blueprint.revisoes.restaUma": "Resta 1 revisão.",
+  "blueprint.revisoes.esgotadas": "As 2 revisões foram usadas.",
+  "blueprint.viewer.carregando": "Carregando blueprint…",
+  "blueprint.viewer.carregandoProgresso": "Carregando blueprint… {pct}%",
+  "blueprint.viewer.erro": "Não foi possível carregar o PDF do blueprint.",
+  "blueprint.viewer.tentarNovamente": "Tentar novamente",
+  "blueprint.viewer.pagina": "Página {atual} de {total}",
+  "blueprint.viewer.anterior": "Página anterior",
+  "blueprint.viewer.proxima": "Próxima página",
+  "blueprint.viewer.canvasLabel": "Visualização do blueprint em PDF, página {atual} de {total}",
+  "blueprint.viewer.semArquivo": "Nenhum ficheiro de blueprint disponível ainda.",
+  "pedido.evento.blueprint_publicado": "Blueprint publicado pela equipe.",
 } as const;
 
 export type ChaveI18n = keyof typeof pt;

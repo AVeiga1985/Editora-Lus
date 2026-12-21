@@ -531,6 +531,34 @@ export const CHAVES_DO_BRIEFING = [
   "briefing.q22.label", "briefing.q22.question", "briefing.q22.explanation", "briefing.q22.example_fiction", "briefing.q22.example_nonfiction",
 ] as const satisfies readonly ChaveI18n[];
 
+/** Chaves da etapa Blueprint no Espaço do Autor (E03/S1). */
+export const CHAVES_DO_BLUEPRINT = [
+  "blueprint.titulo",
+  "blueprint.subtitulo",
+  "blueprint.publicadoEm",
+  "blueprint.estado.publicado",
+  "blueprint.estado.em_revisao",
+  "blueprint.estado.aprovado",
+  "blueprint.revisoes.restam",
+  "blueprint.revisoes.restaUma",
+  "blueprint.revisoes.esgotadas",
+  "blueprint.viewer.carregando",
+  "blueprint.viewer.carregandoProgresso",
+  "blueprint.viewer.erro",
+  "blueprint.viewer.tentarNovamente",
+  "blueprint.viewer.pagina",
+  "blueprint.viewer.anterior",
+  "blueprint.viewer.proxima",
+  "blueprint.viewer.canvasLabel",
+  "blueprint.viewer.semArquivo",
+  "briefing.etapas.nav",
+  "briefing.etapas.pedido",
+  "briefing.etapas.briefing",
+  "briefing.etapas.blueprint",
+  "briefing.etapas.producao",
+  "pedido.evento.blueprint_publicado",
+] as const satisfies readonly ChaveI18n[];
+
 /**
  * O nome de um serviço do catálogo, pela chave que a base guarda
  * (`nome_chave`). O catálogo cresce por migração; um serviço sem texto cai no

@@ -5,14 +5,23 @@ import { Suspense } from "react";
 
 import { BriefingDoAutor } from "@/components/briefing/briefing";
 import { EtapasDoPedido } from "@/components/briefing/etapas";
+import { EspacoDoBlueprint } from "@/components/blueprint/espaco-blueprint";
 import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
 import PainelDoPedidoLoader from "@/components/pedido/painel-loader";
+import { gerarUrlBlueprintAssinada } from "@/actions/blueprint";
+import { lerResumoDoBlueprint, type ResumoDoBlueprint } from "@/lib/blueprint/leitura";
 import { lerRespostasDoBriefing } from "@/lib/briefing/leitura";
 import type { RespostaDoBriefing } from "@/lib/dominio/briefing";
 import { montarOGravarPix } from "@/lib/pedido/pix";
 import { gerarQrDados, type QrDoPix } from "@/lib/pix/qr";
 import { guardaDeConta } from "@/lib/auth/guarda";
-import { CHAVES_DO_BRIEFING, CHAVES_DO_PEDIDO, chavesDoEcra, preencher } from "@/lib/i18n";
+import {
+  CHAVES_DO_BLUEPRINT,
+  CHAVES_DO_BRIEFING,
+  CHAVES_DO_PEDIDO,
+  chavesDoEcra,
+  preencher,
+} from "@/lib/i18n";
 import { credenciaisDoStorage, lerPedido, lerPixDaBase } from "@/lib/pedido/leitura";
 
 export const metadata: Metadata = {
@@ -52,6 +61,21 @@ export async function PedidoDoCliente({ params }: { params: Promise<{ id: string
     credenciaisDoStorage(),
   ]);
   if (!lida) notFound();
+
+  if (lida.inclui_criacao) {
+    const resumoBlueprint = await lerResumoDoBlueprint(id);
+    if (resumoBlueprint && (resumoBlueprint.blueprint_publicado_em || resumoBlueprint.arquivo)) {
+      const urlResultado = await gerarUrlBlueprintAssinada(id);
+      return (
+        <ColunaDoBlueprint
+          ficha={lida}
+          resumo={resumoBlueprint}
+          urlAssinada={urlResultado.ok ? urlResultado.url : null}
+          chaves={chavesDoEcra(conta.perfil.idioma, [...CHAVES_DO_PEDIDO, ...CHAVES_DO_BLUEPRINT])}
+        />
+      );
+    }
+  }
 
   const estadoBriefing =
     lida.inclui_criacao &&
@@ -213,6 +237,56 @@ function ColunaDoBriefing({
         respostasIniciais={respostas}
         respostasEnviadasEmInicial={ficha.respostas_enviadas_em ?? null}
         locale={chaves.locale}
+        textos={chaves.textos}
+      />
+
+      <hr className="my-8 border-0 border-t border-rule" />
+
+      <p className="m-label">{chaves.rodape}</p>
+    </main>
+  );
+}
+
+function ColunaDoBlueprint({
+  ficha,
+  resumo,
+  urlAssinada,
+  chaves,
+}: {
+  ficha: NonNullable<Awaited<ReturnType<typeof lerPedido>>>;
+  resumo: ResumoDoBlueprint;
+  urlAssinada: string | null;
+  chaves: ReturnType<typeof chavesDoEcra>;
+}) {
+  const t = (chave: string) => chaves.textos[chave] ?? chave;
+
+  return (
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-[960px] px-5 py-10 sm:py-14"
+      lang={chaves.locale}
+    >
+      <p className="m-label">{chaves.rotulo}</p>
+
+      <section className="mt-3 flex flex-col gap-3" aria-labelledby="pedido-titulo">
+        <h1
+          id="pedido-titulo"
+          className="font-voice text-[clamp(30px,5vw,44px)] leading-[1.04] font-medium tracking-[-0.03em]"
+        >
+          {preencher(t("pedido.titulo"), { numero: ficha.numero ?? "" })}
+        </h1>
+      </section>
+
+      <div className="mt-6">
+        <EtapasDoPedido atual="blueprint" textos={chaves.textos} />
+      </div>
+
+      <hr className="my-8 border-0 border-t border-rule" />
+
+      <EspacoDoBlueprint
+        resumo={resumo}
+        urlAssinada={urlAssinada}
         textos={chaves.textos}
       />
 
