@@ -20,25 +20,39 @@ export type EstadoAdmin = {
  *   (exceto quando já está nessa rota).
  */
 export async function estadoDoAdmin(userId?: string): Promise<EstadoAdmin> {
-  const { criarClienteServidor } = await import("@/lib/supabase/server");
-  const supabase = await criarClienteServidor();
-  const consulta = supabase
-    .from("admins" as never)
-    .select("ativo, senha_trocada_em");
-  const { data, error } = await (userId
-    ? consulta.eq("user_id", userId)
-    : consulta
-  ).maybeSingle();
-
-  if (error || !data) {
+  if (!userId) {
     return { eAdmin: false, ativo: false, senhaTrocadaEm: null };
   }
 
-  const linha = data as { ativo: boolean; senha_trocada_em: string | null };
+  const { criarClienteServidor } = await import("@/lib/supabase/server");
+  const supabase = await criarClienteServidor();
+  // O schema `app` não está exposto no PostgREST: a leitura da linha de admin
+  // passa pela RPC `public.admin_listar()`, que devolve a lista só a um admin
+  // ativo. Ler `admins` diretamente batia em `public.admins` (inexistente) e
+  // negava o painel a todos, incluindo o próprio admin.
+  const { data, error } = await supabase.rpc("admin_listar");
+  if (error || !data || typeof data !== "object") {
+    return { eAdmin: false, ativo: false, senhaTrocadaEm: null };
+  }
+
+  const resposta = data as { ok?: boolean; administradores?: unknown };
+  if (resposta.ok !== true || !Array.isArray(resposta.administradores)) {
+    return { eAdmin: false, ativo: false, senhaTrocadaEm: null };
+  }
+
+  const linha = resposta.administradores.find(
+    (a): a is Record<string, unknown> =>
+      Boolean(a) && typeof a === "object" && (a as Record<string, unknown>).user_id === userId,
+  );
+  if (!linha || linha.ativo !== true) {
+    return { eAdmin: false, ativo: false, senhaTrocadaEm: null };
+  }
+
   return {
-    eAdmin: Boolean(linha.ativo),
-    ativo: Boolean(linha.ativo),
-    senhaTrocadaEm: linha.senha_trocada_em ?? null,
+    eAdmin: true,
+    ativo: true,
+    senhaTrocadaEm:
+      typeof linha.senha_trocada_em === "string" ? linha.senha_trocada_em : null,
   };
 }
 
