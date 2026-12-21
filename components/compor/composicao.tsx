@@ -16,8 +16,9 @@ import type { FichaDoPedido, Simulacao } from "@/lib/dominio/pedido";
 import {
   chaveDoGrupo,
   chaveDoServico,
-  descricaoDoServico,
+  descricaoTraduzida,
   horaDaEditora,
+  nomeTraduzido,
   preencher,
   reais,
   type Locale,
@@ -425,7 +426,7 @@ export default function Composicao({
             <p className="m-label m-grupo__rotulo">{chaveDoGrupo(locale, grupo.grupo_chave)}</p>
             {grupo.servicos.map((servico) => {
               const marcado = escolhaAtual.servicos.includes(servico.id);
-              const descricao = descricaoDoServico(locale, servico.nome_chave);
+              const descricao = descricaoTraduzida(locale, servico);
               return (
                 <label key={servico.id} className="m-servico" data-servico={servico.nome_chave}>
                   <input
@@ -441,7 +442,7 @@ export default function Composicao({
                   />
                   <span className="m-servico__texto">
                     <span className="m-servico__nome">
-                      {chaveDoServico(locale, servico.nome_chave)}
+                      {nomeTraduzido(locale, servico)}
                       {grupo.grupo_chave === "pacotes" ? (
                         <span className="m-tag ml-2">{t("compor.etiqueta.pacote")}</span>
                       ) : null}

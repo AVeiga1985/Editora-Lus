@@ -83,7 +83,9 @@ const RPCS_PUBLICAS = [
   "perfil_completar",
   "perfil_atualizar",
   "servico_criar",
-  "servico_atualizar",
+  "servico_editar",
+  "servico_alternar",
+  "servico_apagar",
   "normalizar_telefone",
   // O pedido (S2): todas leem e escrevem por RPC (AD-2, AD-6).
   "pedido_simular",
@@ -105,6 +107,11 @@ const RPCS_PUBLICAS = [
   "listar_entregas_orfas",
   // O relatório do mês e reclamações (E05 S3).
   "reclamacao_anotar",
+  // As consultas e os administradores (E05 S4).
+  "consulta_atender",
+  "admin_registar",
+  "admin_desativar",
+  "admin_listar",
 ];
 
 /**
@@ -542,7 +549,19 @@ async function main() {
           and c.relname not in ('tap_funky', 'pg_all_foreign_keys')
         order by c.relname`,
     );
-    const vistasEsperadas = ["consulta_itens", "consultas", "fila_contagens", "pedido_itens", "pedidos", "pedidos_operacao", "profiles", "relatorio_mensal", "servicos"];
+    const vistasEsperadas = [
+      "consulta_itens",
+      "consultas",
+      "consultas_operacao",
+      "fila_contagens",
+      "pedido_itens",
+      "pedidos",
+      "pedidos_operacao",
+      "profiles",
+      "relatorio_mensal",
+      "servicos",
+      "servicos_painel",
+    ];
     ok(
       JSON.stringify(vistasPublicas.map((v) => v.nome)) === JSON.stringify(vistasEsperadas),
       `as ${vistasEsperadas.length} vistas de public estão todas presentes`,

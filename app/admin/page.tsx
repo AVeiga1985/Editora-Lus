@@ -7,6 +7,7 @@ import {
   formatarDataHora,
   formatarHoras,
   formatarReais,
+  lerContagemDeConsultasAbertas,
   lerContagensDaFila,
   lerFila,
 } from "@/lib/admin/leitura";
@@ -50,10 +51,12 @@ async function FilaDoPedido({ searchParams }: Props) {
     return texto;
   };
 
-  const [{ ok: okContagens, contagens }, { ok: okFila, linhas }] = await Promise.all([
-    lerContagensDaFila(),
-    lerFila(filtro),
-  ]);
+  const [{ ok: okContagens, contagens }, { ok: okFila, linhas }, consultasAbertas] =
+    await Promise.all([
+      lerContagensDaFila(),
+      lerFila(filtro),
+      lerContagemDeConsultasAbertas(),
+    ]);
 
   const locale = perfil.idioma === "en" ? "en-US" : perfil.idioma === "es" ? "es-ES" : "pt-BR";
 
@@ -64,7 +67,12 @@ async function FilaDoPedido({ searchParams }: Props) {
       className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-5 py-8 lg:flex-row lg:gap-8"
       lang={locale}
     >
-      <TrilhaDaFila filtroAtivo={filtro} contagens={contagens} textos={catalogo} />
+      <TrilhaDaFila
+        filtroAtivo={filtro}
+        contagens={contagens}
+        consultasAbertas={consultasAbertas}
+        textos={catalogo}
+      />
 
       <section className="min-w-0 flex-1" aria-labelledby="fila-titulo">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">

@@ -19,10 +19,21 @@ export default defineConfig({
     { name: "painel-1180", use: { ...devices["Desktop Chrome"], viewport: { width: 1180, height: 900 } } },
     { name: "telemovel-390", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
   ],
-  webServer: {
-    command: "npm run dev -- --port 3100",
-    url: "http://127.0.0.1:3100",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: "node e2e/libretranslate-stub.mjs",
+      url: "http://127.0.0.1:5055/health",
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      command: "npm run dev -- --port 3100",
+      url: "http://127.0.0.1:3100",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        LIBRETRANSLATE_URL: "http://127.0.0.1:5055/translate",
+      },
+    },
+  ],
 });

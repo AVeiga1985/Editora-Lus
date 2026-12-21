@@ -18,6 +18,7 @@ const schema = z.object({
   N8N_WEBHOOK_WHATSAPP_ENVIO_ACESSO: z.url().optional(),
   N8N_WEBHOOK_WHATSAPP_CLIENTE_CONFIRMA_PAGAMENTO: z.url().optional(),
   N8N_WEBHOOK_WHATSAPP_CLIENTE_CONSULTA_SERVICO: z.url().optional(),
+  LIBRETRANSLATE_URL: z.url().optional(),
   PRECO_CENTAVOS: z.coerce.number().int().positive().optional(),
   // O Pix do `.env.local`: a chave que recebe o dinheiro e o favorecido. Só o
   // `npm run seed` os lê, para semear `app.configuracao` uma vez — a partir daí

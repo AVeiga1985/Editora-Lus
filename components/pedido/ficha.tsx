@@ -2,7 +2,7 @@ import BotaoDeCopia from "@/components/pedido/botao-de-copia";
 import { QrDoPixSvg } from "@/components/pedido/qr-do-pix";
 import { podeAvisarPagamento, resumoDaComposicao, type FichaDoPedido } from "@/lib/dominio/pedido";
 import type { QrDoPix } from "@/lib/pix/qr";
-import { chaveDoServico, dataDaEditora, preencher, reais, type Locale } from "@/lib/i18n";
+import { dataDaEditora, nomeDoItem, preencher, reais, type Locale } from "@/lib/i18n";
 
 /**
  * A composição congelada e o bloco Pix (REQ-17, EXPERIENCE §`pedido-new`).
@@ -65,7 +65,7 @@ export function ComposicaoCongelada({
           <ul className="flex flex-col">
             {ficha.itens.map((item) => (
               <li key={item.servico_id} className="m-ficha__linha">
-                <span>{chaveDoServico(locale, item.nome_chave)}</span>
+                <span>{nomeDoItem(locale, item)}</span>
                 <span className="m-ficha__valor">{reais(item.valor_centavos)}</span>
               </li>
             ))}

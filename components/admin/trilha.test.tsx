@@ -24,9 +24,13 @@ describe("TrilhaDaFila", () => {
     );
 
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(12);
+    expect(links).toHaveLength(16);
     const ativo = links.find((el) => el.getAttribute("aria-current") === "page");
     expect(ativo?.getAttribute("href")).toBe("/admin?filtro=pagamento_realizado");
+    expect(links.some((el) => el.getAttribute("href") === "/admin/consultas")).toBe(true);
+    expect(links.some((el) => el.getAttribute("href") === "/admin/catalogo")).toBe(true);
     expect(links.some((el) => el.getAttribute("href") === "/admin/relatorio")).toBe(true);
+    expect(links.some((el) => el.getAttribute("href") === "/admin/administradores")).toBe(true);
+    expect(links.some((el) => el.getAttribute("href") === "/admin/perfil")).toBe(true);
   });
 });

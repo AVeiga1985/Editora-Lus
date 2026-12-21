@@ -1,6 +1,12 @@
 import "server-only";
 
-import { gruposDoCatalogo, type GrupoDeServicos, type SecaoServico, type Servico } from "@/lib/dominio/catalogo";
+import {
+  gruposDoCatalogo,
+  normalizarTraducoes,
+  type GrupoDeServicos,
+  type SecaoServico,
+  type Servico,
+} from "@/lib/dominio/catalogo";
 import type { FichaDoPedido, RespostaJson, Simulacao } from "@/lib/dominio/pedido";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -21,7 +27,9 @@ export async function lerCatalogo(): Promise<Servico[]> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase
     .from("servicos")
-    .select("id, secao, nome_chave, grupo_chave, descricao_chave, valor_centavos, prazo_horas, ordem")
+    .select(
+      "id, secao, nome_chave, grupo_chave, descricao_chave, valor_centavos, prazo_horas, ordem, traducoes",
+    )
     .eq("publicado", true)
     .order("ordem");
   if (error) throw new Error(`Ler public.servicos falhou: ${error.message}`);
@@ -35,6 +43,7 @@ export async function lerCatalogo(): Promise<Servico[]> {
     valor_centavos: (linha.valor_centavos as number | null) ?? null,
     prazo_horas: (linha.prazo_horas as number | null) ?? null,
     ordem: (linha.ordem as number) ?? 0,
+    traducoes: normalizarTraducoes((linha as { traducoes?: unknown }).traducoes),
   }));
 }
 

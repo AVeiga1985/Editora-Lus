@@ -21,6 +21,18 @@
 /** As duas secções do catálogo. Só `catalogo` entra no pedido (REQ-10/14). */
 export type SecaoServico = "catalogo" | "consulta";
 
+/** Tradução automática de um serviço para um idioma não-fonte (`en` ou `es`). */
+export type TraducaoDeServico = {
+  nome: string;
+  descricao: string | null;
+};
+
+/** Mapa de traduções dinâmicas guardadas em `app.servicos.traducoes`. */
+export type TraducoesDeServico = Partial<Record<"en" | "es", TraducaoDeServico>>;
+
+/** Snapshot do nome traduzido congelado em `pedido_itens`/`consulta_itens` (AD-19). */
+export type NomeTraduzido = Partial<Record<"en" | "es", string>>;
+
 /** Um serviço como a vista `public.servicos` o entrega. */
 export type Servico = {
   id: string;
@@ -31,7 +43,44 @@ export type Servico = {
   valor_centavos: number | null;
   prazo_horas: number | null;
   ordem: number;
+  traducoes?: TraducoesDeServico | null;
 };
+
+/** Normaliza `jsonb` de `app.servicos.traducoes` sem confiar na forma. */
+export function normalizarTraducoes(bruto: unknown): TraducoesDeServico {
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
+  const obj = bruto as Record<string, unknown>;
+  const resultado: TraducoesDeServico = {};
+
+  for (const idioma of ["en", "es"] as const) {
+    const entrada = obj[idioma];
+    if (!entrada || typeof entrada !== "object" || Array.isArray(entrada)) continue;
+    const reg = entrada as Record<string, unknown>;
+    const nome = typeof reg.nome === "string" ? reg.nome.trim() : "";
+    if (!nome) continue;
+    const descricaoBruta = typeof reg.descricao === "string" ? reg.descricao.trim() : "";
+    resultado[idioma] = {
+      nome,
+      descricao: descricaoBruta ? descricaoBruta : null,
+    };
+  }
+
+  return resultado;
+}
+
+/** Normaliza `jsonb` de `pedido_itens.nome_i18n` / `consulta_itens.nome_i18n`. */
+export function normalizarNomeTraduzido(bruto: unknown): NomeTraduzido {
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return {};
+  const obj = bruto as Record<string, unknown>;
+  const resultado: NomeTraduzido = {};
+
+  for (const idioma of ["en", "es"] as const) {
+    const valor = typeof obj[idioma] === "string" ? obj[idioma].trim() : "";
+    if (valor) resultado[idioma] = valor;
+  }
+
+  return resultado;
+}
 
 /** Um grupo de serviços na tela (`Capa`, `Registro`, `Publicação`, …). */
 export type GrupoDeServicos = {

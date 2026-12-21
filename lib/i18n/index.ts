@@ -477,6 +477,79 @@ export function descricaoDoServico(locale: Locale, nomeChave: string): string {
   return catalogo[descricao] ?? "";
 }
 
+/**
+ * Verdadeiro quando `servico.<nomeChave>` existe no catálogo estático em `pt`.
+ * Distingue serviços semeados (traduzidos por código) de serviços criados pelo
+ * admin (traduzidos em `app.servicos.traducoes`).
+ */
+export function temTextoDeCodigo(nomeChave: string): boolean {
+  const catalogo = textos("pt") as Record<string, string>;
+  return typeof catalogo[`servico.${nomeChave}`] === "string";
+}
+
+/**
+ * Resolve o nome de um serviço por prioridade:
+ * tradução guardada na base (para `en`/`es`) → chave de código → texto original.
+ */
+export function nomeTraduzido(
+  locale: Locale,
+  servico: {
+    nome_chave: string;
+    traducoes?: Partial<Record<"en" | "es", { nome: string; descricao: string | null }>> | null;
+  },
+): string {
+  if (locale === "en" || locale === "es") {
+    const dbNome = servico.traducoes?.[locale]?.nome?.trim();
+    if (dbNome) return dbNome;
+  }
+  const catalogo = textos(locale) as Record<string, string>;
+  const deCodigo = catalogo[`servico.${servico.nome_chave}`];
+  if (deCodigo) return deCodigo;
+  return servico.nome_chave;
+}
+
+/**
+ * Resolve a descrição de um serviço por prioridade:
+ * tradução guardada na base (para `en`/`es`) → chave de código → texto original.
+ */
+export function descricaoTraduzida(
+  locale: Locale,
+  servico: {
+    nome_chave: string;
+    descricao_chave?: string | null;
+    traducoes?: Partial<Record<"en" | "es", { nome: string; descricao: string | null }>> | null;
+  },
+): string {
+  if (locale === "en" || locale === "es") {
+    const dbDesc = servico.traducoes?.[locale]?.descricao?.trim();
+    if (dbDesc) return dbDesc;
+  }
+  const deCodigo = descricaoDoServico(locale, servico.nome_chave);
+  if (deCodigo) return deCodigo;
+  return servico.descricao_chave ?? "";
+}
+
+/**
+ * Resolve o nome congelado de um item de pedido/consulta (AD-19):
+ * `item.nome_i18n[locale]` → chave de código → texto original.
+ */
+export function nomeDoItem(
+  locale: Locale,
+  item: {
+    nome_chave: string;
+    nome_i18n?: Partial<Record<"en" | "es", string>> | null;
+  },
+): string {
+  if (locale === "en" || locale === "es") {
+    const congelado = item.nome_i18n?.[locale]?.trim();
+    if (congelado) return congelado;
+  }
+  const catalogo = textos(locale) as Record<string, string>;
+  const deCodigo = catalogo[`servico.${item.nome_chave}`];
+  if (deCodigo) return deCodigo;
+  return item.nome_chave;
+}
+
 /** `publicacao_outras_plataformas` → "Publicacao outras plataformas". */
 function legivel(chave: string): string {
   const texto = chave.replace(/_/g, " ").trim();

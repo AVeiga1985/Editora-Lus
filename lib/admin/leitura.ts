@@ -1,5 +1,12 @@
 import "server-only";
 
+import {
+  normalizarNomeTraduzido,
+  normalizarTraducoes,
+  type NomeTraduzido,
+  type SecaoServico,
+  type TraducoesDeServico,
+} from "@/lib/dominio/catalogo";
 import type { ContagemDaFila, FiltroFila, Situacao } from "@/lib/dominio/pedido";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -486,4 +493,190 @@ export function formatarHoras(horas: string | null): string {
   const dias = Math.floor(numHoras / 24);
   const restantesHoras = Math.floor(numHoras % 24);
   return `${dias}d ${restantesHoras}h`;
+}
+
+export type ItemDaConsultaOperacao = {
+  servico_id: string;
+  nome_chave: string;
+  nome_i18n: NomeTraduzido;
+  ordem: number;
+};
+
+export type LinhaDaConsulta = {
+  consulta_id: string;
+  cliente_user_id: string;
+  cliente_nome: string;
+  cliente_email: string | null;
+  cliente_telefone: string | null;
+  estado: "aberta" | "atendida";
+  criado_em: string;
+  atendida_em: string | null;
+  itens: ItemDaConsultaOperacao[];
+  notificacao_id: string | null;
+  notificacao_evento: string | null;
+  notificacao_estado: "pendente" | "enviada" | "falhou" | null;
+  notificacao_enviada_em: string | null;
+  notificacao_atualizada_em: string | null;
+  notificacao_erro: string | null;
+};
+
+export async function lerConsultasAbertas(): Promise<{
+  ok: boolean;
+  linhas: LinhaDaConsulta[];
+}> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("consultas_operacao" as never)
+    .select("*")
+    .eq("estado", "aberta")
+    .order("criado_em", { ascending: true });
+
+  if (error) {
+    return { ok: false, linhas: [] };
+  }
+
+  const linhas = ((data ?? []) as Array<Record<string, unknown>>).map<LinhaDaConsulta>((l) => ({
+    consulta_id: String(l.consulta_id ?? ""),
+    cliente_user_id: String(l.cliente_user_id ?? ""),
+    cliente_nome: String(l.cliente_nome ?? ""),
+    cliente_email: typeof l.cliente_email === "string" ? l.cliente_email : null,
+    cliente_telefone: typeof l.cliente_telefone === "string" ? l.cliente_telefone : null,
+    estado: l.estado === "atendida" ? "atendida" : "aberta",
+    criado_em: String(l.criado_em ?? ""),
+    atendida_em: typeof l.atendida_em === "string" ? l.atendida_em : null,
+    itens: Array.isArray(l.itens)
+      ? l.itens
+          .filter((i): i is Record<string, unknown> => Boolean(i) && typeof i === "object")
+          .map((i) => ({
+            servico_id: String(i.servico_id ?? ""),
+            nome_chave: String(i.nome_chave ?? ""),
+            nome_i18n: normalizarNomeTraduzido(i.nome_i18n),
+            ordem: Number(i.ordem ?? 0),
+          }))
+      : [],
+    notificacao_id: typeof l.notificacao_id === "string" ? l.notificacao_id : null,
+    notificacao_evento: typeof l.notificacao_evento === "string" ? l.notificacao_evento : null,
+    notificacao_estado:
+      l.notificacao_estado === "pendente" ||
+      l.notificacao_estado === "enviada" ||
+      l.notificacao_estado === "falhou"
+        ? l.notificacao_estado
+        : null,
+    notificacao_enviada_em:
+      typeof l.notificacao_enviada_em === "string" ? l.notificacao_enviada_em : null,
+    notificacao_atualizada_em:
+      typeof l.notificacao_atualizada_em === "string" ? l.notificacao_atualizada_em : null,
+    notificacao_erro: typeof l.notificacao_erro === "string" ? l.notificacao_erro : null,
+  }));
+
+  return { ok: true, linhas };
+}
+
+export async function lerContagemDeConsultasAbertas(): Promise<number> {
+  const supabase = await criarClienteServidor();
+  const { count, error } = await supabase
+    .from("consultas_operacao" as never)
+    .select("consulta_id", { count: "exact", head: true })
+    .eq("estado", "aberta");
+
+  if (error || typeof count !== "number") return 0;
+  return count;
+}
+
+export type LinhaDoCatalogoPainel = {
+  id: string;
+  secao: SecaoServico;
+  nome_chave: string;
+  grupo_chave: string | null;
+  descricao_chave: string | null;
+  valor_centavos: number | null;
+  prazo_horas: number | null;
+  ordem: number;
+  publicado: boolean;
+  traducoes: TraducoesDeServico;
+  criado_em: string | null;
+  atualizado_em: string | null;
+  atualizado_por: string | null;
+};
+
+export async function lerCatalogoDoPainel(): Promise<{
+  ok: boolean;
+  linhas: LinhaDoCatalogoPainel[];
+}> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("servicos_painel" as never)
+    .select(
+      "id, secao, nome_chave, grupo_chave, descricao_chave, valor_centavos, prazo_horas, ordem, publicado, traducoes, criado_em, atualizado_em, atualizado_por",
+    )
+    .order("secao", { ascending: true })
+    .order("ordem", { ascending: true });
+
+  if (error) {
+    return { ok: false, linhas: [] };
+  }
+
+  const linhas = ((data ?? []) as Array<Record<string, unknown>>).map<LinhaDoCatalogoPainel>(
+    (l) => ({
+      id: String(l.id ?? ""),
+      secao: l.secao === "consulta" ? "consulta" : "catalogo",
+      nome_chave: String(l.nome_chave ?? ""),
+      grupo_chave: typeof l.grupo_chave === "string" ? l.grupo_chave : null,
+      descricao_chave: typeof l.descricao_chave === "string" ? l.descricao_chave : null,
+      valor_centavos:
+        typeof l.valor_centavos === "number" ? l.valor_centavos : null,
+      prazo_horas: typeof l.prazo_horas === "number" ? l.prazo_horas : null,
+      ordem: Number(l.ordem ?? 0),
+      publicado: l.publicado === true,
+      traducoes: normalizarTraducoes(l.traducoes),
+      criado_em: typeof l.criado_em === "string" ? l.criado_em : null,
+      atualizado_em: typeof l.atualizado_em === "string" ? l.atualizado_em : null,
+      atualizado_por: typeof l.atualizado_por === "string" ? l.atualizado_por : null,
+    }),
+  );
+
+  return { ok: true, linhas };
+}
+
+export type LinhaAdministrador = {
+  user_id: string;
+  nome: string;
+  email: string;
+  ativo: boolean;
+  senha_trocada_em: string | null;
+  ultimo_acesso_em: string | null;
+  criado_em: string | null;
+  criado_por: string | null;
+};
+
+export async function lerAdministradores(): Promise<{
+  ok: boolean;
+  administradores: LinhaAdministrador[];
+}> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("admin_listar" as never);
+
+  if (error || !data || typeof data !== "object") {
+    return { ok: false, administradores: [] };
+  }
+
+  const resposta = data as { ok?: boolean; administradores?: unknown };
+  if (resposta.ok !== true || !Array.isArray(resposta.administradores)) {
+    return { ok: false, administradores: [] };
+  }
+
+  const administradores = resposta.administradores
+    .filter((a): a is Record<string, unknown> => Boolean(a) && typeof a === "object")
+    .map<LinhaAdministrador>((a) => ({
+      user_id: String(a.user_id ?? ""),
+      nome: String(a.nome ?? ""),
+      email: String(a.email ?? ""),
+      ativo: a.ativo === true,
+      senha_trocada_em: typeof a.senha_trocada_em === "string" ? a.senha_trocada_em : null,
+      ultimo_acesso_em: typeof a.ultimo_acesso_em === "string" ? a.ultimo_acesso_em : null,
+      criado_em: typeof a.criado_em === "string" ? a.criado_em : null,
+      criado_por: typeof a.criado_por === "string" ? a.criado_por : null,
+    }));
+
+  return { ok: true, administradores };
 }

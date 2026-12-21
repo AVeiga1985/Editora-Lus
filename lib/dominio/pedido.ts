@@ -95,10 +95,13 @@ export function eFiltroDeAtraso(filtro: FiltroFila): boolean {
   );
 }
 
+import type { NomeTraduzido } from "@/lib/dominio/catalogo";
+
 /** Uma linha escolhida na simulação ou gravada em `app.pedido_itens`. */
 export type ItemDoPedido = {
   servico_id: string;
   nome_chave: string;
+  nome_i18n?: NomeTraduzido | null;
   valor_centavos: number;
   prazo_horas: number | null;
   ordem: number;

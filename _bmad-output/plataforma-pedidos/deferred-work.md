@@ -30,3 +30,8 @@
 - **F54 A matriz do QR inteira vai no payload** — `modulos` (até 31 329 números) é serializada para o browser para desenhar um SVG de 172 px; devia ser gerada no cliente a partir da cadeia, ou o SVG servido como ficheiro.
 - **F55 `criarGlobal` descarta o `qrDados` quando os totais divergem** — o ramo `Divergente` não desenha `BlocoPix`; a resposta traz o código e o código deixa-o cair.
 - **F56 Alvos de 44 px nas bandeiras do chrome** — logo e bandeiras públicas medem 51×26 e 43×26 a 390 px; é do E07, que é dono do alvo, como na 1.1.
+
+
+## Deferred from: code review of story-o-relatorio-do-mes-e-o-aviso-de-atraso-plan (2026-12-20)
+
+- **F18 `bp_first` usa `min(arquivos.criado_em)` em OKR-1** — `supabase/migrations/20261224000000_relatorio_e_reclamacoes.sql:58-65`: verificar se `arquivos.criado_em` para `tipo='blueprint'` coincide sempre com o momento da primeira publicação do blueprint.

@@ -7,14 +7,41 @@ import {
   type FiltroFila,
 } from "@/lib/dominio/pedido";
 
+type RotaForaDoPedido =
+  | "/admin/consultas"
+  | "/admin/catalogo"
+  | "/admin/relatorio"
+  | "/admin/administradores"
+  | "/admin/perfil";
+
 type Props = {
   filtroAtivo: FiltroFila;
   contagens: ContagemDaFila;
   textos: Record<string, string>;
+  consultasAbertas?: number;
+  rotaAtiva?: RotaForaDoPedido | null;
 };
 
-export function TrilhaDaFila({ filtroAtivo, contagens, textos }: Props) {
+export function TrilhaDaFila({
+  filtroAtivo,
+  contagens,
+  textos,
+  consultasAbertas = 0,
+  rotaAtiva = null,
+}: Props) {
   const t = (chave: string) => textos[chave] ?? chave;
+
+  const linksFora: Array<{
+    href: RotaForaDoPedido;
+    label: string;
+    count?: number;
+  }> = [
+    { href: "/admin/consultas", label: t("admin.trilha.consultas"), count: consultasAbertas },
+    { href: "/admin/catalogo", label: t("admin.trilha.catalogo") },
+    { href: "/admin/relatorio", label: t("admin.trilha.relatorio") },
+    { href: "/admin/administradores", label: t("admin.trilha.administradores") },
+    { href: "/admin/perfil", label: t("admin.trilha.perfil") },
+  ];
 
   return (
     <nav
@@ -26,7 +53,7 @@ export function TrilhaDaFila({ filtroAtivo, contagens, textos }: Props) {
           <p className="m-label px-2 py-1 text-ink-3">{t(grupo.chaveTitulo)}</p>
           <ul className="flex flex-row gap-1 lg:flex-col">
             {grupo.filtros.map((filtro) => {
-              const ativo = filtro === filtroAtivo;
+              const ativo = !rotaAtiva && filtro === filtroAtivo;
               const atraso = eFiltroDeAtraso(filtro);
               const contagem = contagens[filtro] ?? 0;
 
@@ -60,14 +87,32 @@ export function TrilhaDaFila({ filtroAtivo, contagens, textos }: Props) {
       <div className="flex shrink-0 flex-col gap-1 border-t border-rule-2 pt-3 lg:shrink">
         <p className="m-label px-2 py-1 text-ink-3">{t("admin.trilha.fora_do_pedido")}</p>
         <ul className="flex flex-row gap-1 lg:flex-col">
-          <li>
-            <Link
-              href="/admin/relatorio"
-              className="flex min-h-10 items-center justify-between gap-3 rounded-[2px] border border-transparent bg-transparent px-2.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-2 transition-colors hover:bg-paper-3"
-            >
-              <span className="truncate">{t("admin.trilha.relatorio")}</span>
-            </Link>
-          </li>
+          {linksFora.map((item) => {
+            const ativo = rotaAtiva === item.href;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={ativo ? "page" : undefined}
+                  className={`flex min-h-10 items-center justify-between gap-3 rounded-[2px] border px-2.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] transition-colors ${
+                    ativo
+                      ? "border-rule bg-paper text-ink"
+                      : "border-transparent bg-transparent text-ink-2 hover:bg-paper-3"
+                  }`}
+                >
+                  <span className="truncate">{item.label}</span>
+                  {item.count !== undefined ? (
+                    <span
+                      role="status"
+                      className="rounded-full border border-rule-2 px-1.5 font-mono text-[9px] tabular-nums text-ink-2"
+                    >
+                      {item.count}
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </nav>

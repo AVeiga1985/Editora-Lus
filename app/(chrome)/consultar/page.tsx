@@ -15,9 +15,9 @@ import {
   chavesDaTela,
   chavesDoCromo,
   chavesDoCromoEm,
-  descricaoDoServico,
-  textosDoConsultavel,
-  type ChavesDoCromo,
+  descricaoTraduzida,
+  nomeDoItem,
+  nomeTraduzido,
 } from "@/lib/i18n";
 import { lerConsultaveis, lerRecebida, lerUltimaConsulta } from "@/lib/consulta/leitura";
 
@@ -114,8 +114,8 @@ export async function ConsultaDoCliente({ searchParams }: { searchParams: Promis
   const recebida = lida?.estado === "lida" ? lida.recibo : null;
 
   const grupos = gruposDaConsulta(servicos, {
-    nome: (nomeChave) => nomeDoServico(cromo, nomeChave),
-    descricao: (nomeChave) => descricaoDoServico(cromo.locale, nomeChave),
+    nome: (servico) => nomeTraduzido(cromo.locale, servico),
+    descricao: (servico) => descricaoTraduzida(cromo.locale, servico),
   });
 
   const recibo: ConsultaRecebida | null = recebida
@@ -125,9 +125,9 @@ export async function ConsultaDoCliente({ searchParams }: { searchParams: Promis
         servicos: recebida.servicos.map<ItemDaConsulta>((item) => ({
           servico_id: item.servico_id,
           nome_chave: item.nome_chave,
-          // O nome vem da chave, não da base: a linha do recibo é a mesma da
-          // lista, na língua da visita.
-          nome: nomeDoServico(cromo, item.nome_chave),
+          nome_i18n: item.nome_i18n,
+          // Respeita o nome traduzido congelado em consulta_itens.nome_i18n (AD-19).
+          nome: nomeDoItem(cromo.locale, item),
           grupo_chave: item.grupo_chave,
           ordem: item.ordem,
         })),
@@ -149,11 +149,6 @@ export async function ConsultaDoCliente({ searchParams }: { searchParams: Promis
       textos={chavesDaTela(cromo.locale, CHAVES_DA_CONSULTA)}
     />
   );
-}
-
-/** O nome de um serviço na língua da visita, pela mesma função da lista. */
-function nomeDoServico(cromo: ChavesDoCromo, nomeChave: string): string {
-  return textosDoConsultavel(cromo.locale)(nomeChave).nome;
 }
 
 /** O primeiro valor de um parâmetro que o Next pode entregar em lista. */

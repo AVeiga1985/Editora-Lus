@@ -55,8 +55,8 @@ const SERVICOS: Servico[] = [
 /** Os textos em português, do catálogo a sério: o teste não inventa frases. */
 const pt = textos("pt") as Record<string, string>;
 const leitor = {
-  nome: (nomeChave: string) => pt[`servico.${nomeChave}`] ?? nomeChave,
-  descricao: (nomeChave: string) => pt[`servico.${nomeChave}.desc`] ?? "",
+  nome: (servico: Servico) => pt[`servico.${servico.nome_chave}`] ?? servico.nome_chave,
+  descricao: (servico: Servico) => pt[`servico.${servico.nome_chave}.desc`] ?? "",
 };
 
 describe("lib/dominio/consulta", () => {

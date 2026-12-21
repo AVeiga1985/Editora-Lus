@@ -178,6 +178,7 @@ describe("lib/consulta/leitura", () => {
             {
               servico_id: UUID_SERVICO,
               nome_chave: "sinopse",
+              nome_i18n: {},
               nome: "",
               grupo_chave: null,
               ordem: 1,

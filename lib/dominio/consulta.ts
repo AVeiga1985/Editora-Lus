@@ -1,4 +1,4 @@
-import type { Servico } from "@/lib/dominio/catalogo";
+import { normalizarNomeTraduzido, type NomeTraduzido, type Servico } from "@/lib/dominio/catalogo";
 
 /**
  * A consulta de serviços (E01-REQ-36..40): o outro lado do catálogo.
@@ -43,6 +43,7 @@ export type GrupoDaConsulta = {
 export type ItemDaConsulta = {
   servico_id: string;
   nome_chave: string;
+  nome_i18n?: NomeTraduzido | null;
   nome: string;
   grupo_chave: string | null;
   ordem: number;
@@ -77,13 +78,13 @@ export function consultaveis(servicos: readonly Servico[]): Servico[] {
  */
 export function gruposDaConsulta(
   servicos: readonly Servico[],
-  textos: { nome: (nomeChave: string) => string; descricao: (nomeChave: string) => string },
+  textos: { nome: (servico: Servico) => string; descricao: (servico: Servico) => string },
 ): GrupoDaConsulta[] {
   const linhas = consultaveis(servicos).map<Consultavel>((servico) => ({
     id: servico.id,
     nome_chave: servico.nome_chave,
-    nome: textos.nome(servico.nome_chave),
-    descricao: textos.descricao(servico.nome_chave),
+    nome: textos.nome(servico),
+    descricao: textos.descricao(servico),
     grupo_chave: servico.grupo_chave,
     ordem: servico.ordem,
   }));
@@ -132,6 +133,7 @@ function itensDe(bruto: unknown): ItemDaConsulta[] {
     .map((item) => ({
       servico_id: String(item.servico_id ?? ""),
       nome_chave: String(item.nome_chave ?? ""),
+      nome_i18n: normalizarNomeTraduzido(item.nome_i18n),
       nome: String(item.nome ?? item.nome_chave ?? ""),
       grupo_chave: typeof item.grupo_chave === "string" ? item.grupo_chave : null,
       ordem: Number(item.ordem ?? 0),

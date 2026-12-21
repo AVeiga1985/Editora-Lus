@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Servico } from "@/lib/dominio/catalogo";
+import { normalizarNomeTraduzido, type Servico } from "@/lib/dominio/catalogo";
 import type { ConsultaAberta, ConsultaRecebida, ItemDaConsulta } from "@/lib/dominio/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -120,7 +120,7 @@ export async function lerRecebida(
 
     const { data: itens, error: erroDosItens } = await supabase
       .from("consulta_itens")
-      .select("servico_id, nome_chave, ordem")
+      .select("servico_id, nome_chave, nome_i18n, ordem")
       .eq("consulta_id", id)
       .order("ordem");
     if (erroDosItens) {
@@ -130,6 +130,7 @@ export async function lerRecebida(
     const linhas = (itens ?? []).map<ItemDaConsulta>((item) => ({
       servico_id: item.servico_id as string,
       nome_chave: item.nome_chave as string,
+      nome_i18n: normalizarNomeTraduzido((item as { nome_i18n?: unknown }).nome_i18n),
       // Vazio: quem pinta o recibo troca-o pelo texto da chave.
       nome: "",
       grupo_chave: null,

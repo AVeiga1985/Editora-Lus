@@ -26,7 +26,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(180);
+select plan(185);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -1661,32 +1661,58 @@ do $$ begin perform set_config(
   true
 ); end $$;
 select is(
-  (select (app.servico_criar('catalogo', 'novo_consultavel', 'capa', 'novo_consultavel.desc', 9500, null, 900)) ->> 'codigo'),
+  (select (app.servico_criar('catalogo', 'novo_consultavel', 'capa', 'novo_consultavel.desc', 9500, null, 900, '{"en":{"nome":"New service","descricao":"Desc"},"es":{"nome":"Nuevo servicio","descricao":"Desc"}}'::jsonb)) ->> 'codigo'),
   'servico_criado',
-  'o admin cria um serviço de catálogo'
+  'o admin cria um serviço de catálogo com traduções'
 );
--- A RPC devolve o `id` do serviço criado; o preço lê-se por ele.
 select is(
   (select valor_centavos from app.servicos
-    where id = (select (app.servico_criar('consulta', 'consulta_sem_preco', 'capa', 'consulta_sem_preco.desc', null, null, 901)) ->> 'id')::uuid),
+    where id = (select (app.servico_criar('consulta', 'consulta_sem_preco', 'capa', 'consulta_sem_preco.desc', null, null, 901, '{}'::jsonb)) ->> 'servico_id')::uuid),
   null,
   'a consulta é criada sem preço (o check e a RPC concordam)'
 );
 select is(
-  (select (app.servico_criar('consulta', 'consulta_com_preco', 'capa', 'consulta_com_preco.desc', 9700, null, 902)) ->> 'codigo'),
-  'valor_invalido',
+  (select (app.servico_criar('consulta', 'consulta_com_preco', 'capa', 'consulta_com_preco.desc', 9700, null, 902, '{}'::jsonb)) ->> 'codigo'),
+  'secao_preco',
   'um serviço de consulta não se cria com preço'
 );
 select is(
-  (select (app.servico_atualizar(id, null, null, null, true)) ->> 'codigo'
+  (select (app.servico_criar('catalogo', 'novo_consultavel', 'capa', 'dup', 5000, null, 903, '{}'::jsonb)) ->> 'codigo'),
+  'nome_repetido',
+  'nome repetido na mesma secção é recusado'
+);
+select is(
+  (select (app.servico_editar(id, 'catalogo', 'novo_consultavel', 'capa', 'novo_consultavel.desc', 10500, 24, 900, '{"en":{"nome":"Updated service","descricao":"Desc"}}'::jsonb)) ->> 'codigo'
      from app.servicos where nome_chave = 'novo_consultavel'),
-  'servico_atualizado',
-  'o admin atualiza o serviço sem tocar no preço'
+  'servico_editado',
+  'o admin edita o serviço com servico_editar'
 );
 select is(
   (select valor_centavos from app.servicos where nome_chave = 'novo_consultavel'),
-  9500,
-  'o preço ficou onde estava'
+  10500,
+  'o preço atualizado ficou gravado'
+);
+select is(
+  (select (app.servico_alternar(id)) ->> 'estado'
+     from app.servicos where nome_chave = 'novo_consultavel'),
+  'desativado',
+  'servico_alternar desativa o serviço'
+);
+select is(
+  (select (app.servico_apagar(id)) ->> 'codigo'
+     from app.servicos where nome_chave = 'consulta_sem_preco'),
+  'servico_apagado',
+  'servico_apagar exclui serviço sem histórico'
+);
+select is(
+  (select (app.admin_desativar('00000000-0000-4000-8000-0000000000f1'::uuid)) ->> 'codigo'),
+  'auto_desativacao',
+  'admin não pode desativar a própria conta'
+);
+select is(
+  (select (app.admin_listar()) ->> 'ok'),
+  'true',
+  'admin_listar devolve ok=true para admin ativo'
 );
 
 -- E05 S2: upload das entregas e entrega dos serviços
