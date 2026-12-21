@@ -1873,6 +1873,90 @@ select is(
 
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- E02/S1: RPCs do briefing (public.briefing_respostas_ler / gravar)
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email)
+values
+  ('00000000-0000-4000-8000-00000000e201', 'briefing-dono@example.com'),
+  ('00000000-0000-4000-8000-00000000e202', 'briefing-outro@example.com')
+on conflict (id) do nothing;
+
+insert into app.pedidos (id, cliente_id, estado, inclui_criacao, valor_total_centavos)
+values
+  ('00000000-0000-4000-8000-00000000e211', '00000000-0000-4000-8000-00000000e201', 'confirmado', true, 10000),
+  ('00000000-0000-4000-8000-00000000e212', '00000000-0000-4000-8000-00000000e201', 'confirmado', false, 10000),
+  ('00000000-0000-4000-8000-00000000e213', '00000000-0000-4000-8000-00000000e201', 'aguardando_blueprint', true, 10000),
+  ('00000000-0000-4000-8000-00000000e214', '00000000-0000-4000-8000-00000000e201', 'pendente', true, 10000)
+on conflict (id) do nothing;
+
+set local role authenticated;
+
+-- Cliente dono grava 1ª resposta -> upsert + transição confirmado -> respondendo
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-00000000e201","role":"authenticated"}',
+  true
+); end $$;
+
+select is(
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1, 'Português')->>'ok')::boolean,
+  true,
+  'E02-REQ-24: dono grava resposta 1 em pedido confirmado'
+);
+select is(
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1, 'Português')->>'estado'),
+  'respondendo',
+  'E02-REQ-25: 1ª resposta transiciona pedido de confirmado para respondendo'
+);
+select is(
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1, 'Português-BR')->>'texto'),
+  'Português-BR',
+  'E02-REQ-36: regravar pergunta 1 faz upsert sem duplicar'
+);
+select is(
+  (select count(*)::int from public.briefing_respostas_ler('00000000-0000-4000-8000-00000000e211')),
+  1,
+  'INV-1: dono lê exatamente 1 resposta após upsert'
+);
+
+-- Trava de estado e inclui_criacao = false
+select is(
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e212', 1, 'Texto')->>'codigo'),
+  'nao_encontrado',
+  'E02-REQ-03: pedido sem criação recusa gravação'
+);
+select is(
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e213', 1, 'Texto')->>'codigo'),
+  'ja_enviado',
+  'E02-REQ-06: pedido em aguardando_blueprint devolve ja_enviado'
+);
+select is(
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e214', 1, 'Texto')->>'codigo'),
+  'estado_invalido',
+  'E02-REQ-02: pedido pendente devolve estado_invalido'
+);
+
+-- Outro cliente não lê nem grava (INV-1, INV-2)
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-00000000e202","role":"authenticated"}',
+  true
+); end $$;
+
+select is(
+  (select count(*)::int from public.briefing_respostas_ler('00000000-0000-4000-8000-00000000e211')),
+  0,
+  'INV-1: não-dono recebe 0 respostas em briefing_respostas_ler'
+);
+select is(
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 2, 'Invasão')->>'codigo'),
+  'nao_encontrado',
+  'INV-2: não-dono é recusado em briefing_resposta_gravar'
+);
+
+reset role;
+
 select * from finish();
 
 rollback;

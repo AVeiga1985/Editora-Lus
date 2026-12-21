@@ -3,12 +3,15 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { BriefingDoAutor } from "@/components/briefing/briefing";
 import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
 import PainelDoPedidoLoader from "@/components/pedido/painel-loader";
+import { lerRespostasDoBriefing } from "@/lib/briefing/leitura";
+import type { RespostaDoBriefing } from "@/lib/dominio/briefing";
 import { montarOGravarPix } from "@/lib/pedido/pix";
 import { gerarQrDados, type QrDoPix } from "@/lib/pix/qr";
 import { guardaDeConta } from "@/lib/auth/guarda";
-import { CHAVES_DO_PEDIDO, chavesDoEcra, preencher } from "@/lib/i18n";
+import { CHAVES_DO_BRIEFING, CHAVES_DO_PEDIDO, chavesDoEcra, preencher } from "@/lib/i18n";
 import { credenciaisDoStorage, lerPedido, lerPixDaBase } from "@/lib/pedido/leitura";
 
 export const metadata: Metadata = {
@@ -35,7 +38,7 @@ export default function PaginaDoPedido({ params }: PageProps<"/pedido/[id]">) {
   );
 }
 
-async function PedidoDoCliente({ params }: { params: Promise<{ id: string }> }) {
+export async function PedidoDoCliente({ params }: { params: Promise<{ id: string }> }) {
   await io();
   const { id } = await params;
   // A guarda primeiro (REQ-05..09): sem sessão, `/entrar` com o destino
@@ -48,6 +51,26 @@ async function PedidoDoCliente({ params }: { params: Promise<{ id: string }> }) 
     credenciaisDoStorage(),
   ]);
   if (!lida) notFound();
+
+  const estadoBriefing =
+    lida.inclui_criacao &&
+    (lida.estado === "confirmado" ||
+      lida.estado === "respondendo" ||
+      lida.estado === "aguardando_blueprint")
+      ? lida.estado
+      : null;
+
+  if (estadoBriefing) {
+    const respostas = await lerRespostasDoBriefing(id);
+    return (
+      <ColunaDoBriefing
+        ficha={lida}
+        estadoBriefing={estadoBriefing}
+        respostas={respostas}
+        chaves={chavesDoEcra(conta.perfil.idioma, [...CHAVES_DO_PEDIDO, ...CHAVES_DO_BRIEFING])}
+      />
+    );
+  }
 
   // Se a criação não chegou a gravar o BR Code, a leitura monta-o: a porta
   // `pedido_pix_gravar` é idempotente (`ja_gravado`) e a página nunca desenha
@@ -135,6 +158,56 @@ function ColunaDoPedido({
       <div className="mt-6">
         <PainelDoPedidoLoader ficha={ficha} textos={chaves.textos} locale={chaves.locale} credenciais={credenciais} />
       </div>
+
+      <hr className="my-8 border-0 border-t border-rule" />
+
+      <p className="m-label">{chaves.rodape}</p>
+    </main>
+  );
+}
+
+function ColunaDoBriefing({
+  ficha,
+  estadoBriefing,
+  respostas,
+  chaves,
+}: {
+  ficha: NonNullable<Awaited<ReturnType<typeof lerPedido>>>;
+  estadoBriefing: "confirmado" | "respondendo" | "aguardando_blueprint";
+  respostas: RespostaDoBriefing[];
+  chaves: ReturnType<typeof chavesDoEcra>;
+}) {
+  const t = (chave: string) => chaves.textos[chave] ?? chave;
+
+  return (
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-[960px] px-5 py-10 sm:py-14"
+      lang={chaves.locale}
+    >
+      <p className="m-label">{chaves.rotulo}</p>
+
+      <section className="mt-3 flex flex-col gap-3" aria-labelledby="pedido-titulo">
+        <h1
+          id="pedido-titulo"
+          className="font-voice text-[clamp(30px,5vw,44px)] leading-[1.04] font-medium tracking-[-0.03em]"
+        >
+          {preencher(t("pedido.titulo"), { numero: ficha.numero ?? "" })}
+        </h1>
+        <p className="font-mono text-[12px] uppercase tracking-[0.1em] text-ink-3">
+          {t(`pedido.estado.${estadoBriefing}`)}
+        </p>
+      </section>
+
+      <hr className="my-8 border-0 border-t border-rule" />
+
+      <BriefingDoAutor
+        pedidoId={ficha.id}
+        estadoInicial={estadoBriefing}
+        respostasIniciais={respostas}
+        textos={chaves.textos}
+      />
 
       <hr className="my-8 border-0 border-t border-rule" />
 
