@@ -26,7 +26,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(158);
+select plan(180);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -1454,7 +1454,12 @@ select is(
 
 reset role;
 select is(
-  (select count(*)::int from app.notificacoes where consulta_id is not null),
+  (
+    select count(*)::int from app.notificacoes
+     where consulta_id in (
+       select id from app.consultas where cliente_id = '00000000-0000-4000-8000-0000000000a1'
+     )
+  ),
   1,
   'a recusa não gravou linha na outbox (REQ-37)'
 );
@@ -1686,7 +1691,8 @@ select is(
 
 -- E05 S2: upload das entregas e entrega dos serviços
 reset role;
-insert into app.pedidos (id, user_id, numero, estado, inclui_criacao, valor_total_centavos, valor_base_centavos)
+insert into app.pedidos (id, cliente_id, numero, estado, inclui_criacao, valor_total_centavos, valor_base_centavos)
+overriding system value
 values
   ('00000000-0000-4000-8000-00000000e521', '00000000-0000-4000-8000-0000000000a1', 5201, 'aguardando_blueprint', true, 10000, 10000),
   ('00000000-0000-4000-8000-00000000e522', '00000000-0000-4000-8000-0000000000a1', 5202, 'aprovado', true, 10000, 10000)
@@ -1705,7 +1711,7 @@ values
   ('entregas', '00000000-0000-4000-8000-00000000e522/livro/livro.pdf', '{"size": 2000}'::jsonb),
   ('entregas', '00000000-0000-4000-8000-00000000e522/livro/livro.epub', '{"size": 2100}'::jsonb),
   ('entregas', '00000000-0000-4000-8000-00000000e522/livro/livro.docx', '{"size": 2200}'::jsonb)
-on conflict (bucket_id, name) do nothing;
+on conflict do nothing;
 
 -- Cliente não-admin bloqueado em item_entregar e arquivo_registar
 set local role authenticated;
@@ -1818,7 +1824,7 @@ select ok(
 );
 insert into storage.objects (bucket_id, name, owner, metadata, created_at)
 values ('entregas', '00000000-0000-4000-8000-00000000e522/blueprint/orfao.pdf', '00000000-0000-4000-8000-0000000000f1', '{"size": 500}'::jsonb, now() - interval '25 hours')
-on conflict (bucket_id, name) do nothing;
+on conflict do nothing;
 select ok(
   exists (select 1 from app.listar_entregas_orfas() where caminho = '00000000-0000-4000-8000-00000000e522/blueprint/orfao.pdf'),
   'admin vê objeto órfão > 24h em app.listar_entregas_orfas()'

@@ -70,6 +70,7 @@ const TABELAS = [
   "pedido_itens",
   "pedidos",
   "profiles",
+  "reclamacoes_pedido",
   "respostas",
   "revisoes",
   "revisoes_blueprint",
@@ -102,6 +103,8 @@ const RPCS_PUBLICAS = [
   "arquivo_registar",
   "item_entregar",
   "listar_entregas_orfas",
+  // O relatório do mês e reclamações (E05 S3).
+  "reclamacao_anotar",
 ];
 
 /**
@@ -539,7 +542,7 @@ async function main() {
           and c.relname not in ('tap_funky', 'pg_all_foreign_keys')
         order by c.relname`,
     );
-    const vistasEsperadas = ["consulta_itens", "consultas", "pedido_itens", "pedidos", "profiles", "servicos"];
+    const vistasEsperadas = ["consulta_itens", "consultas", "fila_contagens", "pedido_itens", "pedidos", "pedidos_operacao", "profiles", "relatorio_mensal", "servicos"];
     ok(
       JSON.stringify(vistasPublicas.map((v) => v.nome)) === JSON.stringify(vistasEsperadas),
       `as ${vistasEsperadas.length} vistas de public estão todas presentes`,
@@ -619,12 +622,12 @@ async function main() {
 
     // Só as contas de teste desta corrida: a base gerida pode ter outras, e a
     // verificação não pode depender de estar vazia.
-    const { rows: restantes } = await client.query(
+    const { rows: restantesAposExpurgo } = await client.query(
       `select email from auth.users
         where email like '%@teste.local' or email like '%@verificar.local'
         order by email`,
     );
-    const emails = restantes.map((r) => r.email);
+    const emails = restantesAposExpurgo.map((r) => r.email);
     ok(!emails.includes("antigo-sem-pagamento@teste.local"), "o perfil de 91 dias sem pagamento desapareceu");
     ok(
       emails.includes("cliente-a@teste.local"),

@@ -229,6 +229,234 @@ export function notificacaoPendenteHaMaisDe10Min(iso: string | null): boolean {
   return Date.now() - d.getTime() > 10 * 60 * 1000;
 }
 
+export type LinhaRelatorioMensal = {
+  mes: string;
+  okr1_dentro: number;
+  okr1_total: number;
+  okr2_dentro: number;
+  okr2_total: number;
+  okr3_dentro: number;
+  okr3_total: number;
+  okr5_sem_reclamacao: number;
+  okr5_total: number;
+  okr5_manual_sim: number;
+  okr5_manual_nao: number;
+  okr5_plataforma: number;
+  avisos_blueprint: number;
+  avisos_livro: number;
+  avisos_servico: number;
+  avisos_total: number;
+};
+
+export type LinhaAtrasoRelatorio = {
+  pedido_id: string;
+  numero: number | string;
+  situacao: string;
+  blueprint_atraso_ha: string | null;
+  livro_atraso_ha: string | null;
+  servico_atraso_ha: string | null;
+  houve_reclamacao: boolean | null;
+  anotado_em: string | null;
+  anotado_por: string | null;
+  anotado_por_nome: string | null;
+};
+
+export function mesAtualSP(): string {
+  const agora = new Date();
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(agora);
+  const fallback = agora.toISOString().slice(0, 7).split("-");
+  const ano = partes.find((p) => p.type === "year")?.value ?? fallback[0];
+  const mes = partes.find((p) => p.type === "month")?.value ?? fallback[1];
+  return `${ano}-${mes}`;
+}
+
+export async function registarAvisosDeAtrasoDoPapel(pedido: {
+  pedido_id: string;
+  blueprint_atraso_ha: string | null;
+  livro_atraso_ha: string | null;
+  servico_atraso_ha: string | null;
+}): Promise<void> {
+  const tipos: Array<"blueprint" | "livro" | "servico"> = [];
+  if (pedido.blueprint_atraso_ha) tipos.push("blueprint");
+  if (pedido.livro_atraso_ha) tipos.push("livro");
+  if (pedido.servico_atraso_ha) tipos.push("servico");
+  if (tipos.length === 0) return;
+
+  try {
+    const supabase = await criarClienteServidor();
+    const resultados = await Promise.all(
+      tipos.map((tipo) =>
+        supabase.rpc(
+          "aviso_atraso_registar",
+          { p_pedido_id: pedido.pedido_id, p_tipo: tipo } as never,
+        ),
+      ),
+    );
+    for (const r of resultados) {
+      if (r.error) {
+        console.error("[aviso_atraso_registar]", r.error);
+      }
+    }
+  } catch {
+    // Operação idempotente e não bloqueante no carregamento do papel (E05-REQ-57).
+  }
+}
+
+export async function lerRelatorioMensal(mesParam?: string): Promise<{
+  ok: boolean;
+  mes: string;
+  mesesDisponiveis: string[];
+  relatorio: LinhaRelatorioMensal;
+  atrasos: LinhaAtrasoRelatorio[];
+}> {
+  const mesValido =
+    mesParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(mesParam) ? mesParam : mesAtualSP();
+  const mesDate = `${mesValido}-01`;
+
+  const relatorioVazio: LinhaRelatorioMensal = {
+    mes: mesDate,
+    okr1_dentro: 0,
+    okr1_total: 0,
+    okr2_dentro: 0,
+    okr2_total: 0,
+    okr3_dentro: 0,
+    okr3_total: 0,
+    okr5_sem_reclamacao: 0,
+    okr5_total: 0,
+    okr5_manual_sim: 0,
+    okr5_manual_nao: 0,
+    okr5_plataforma: 0,
+    avisos_blueprint: 0,
+    avisos_livro: 0,
+    avisos_servico: 0,
+    avisos_total: 0,
+  };
+
+  const supabase = await criarClienteServidor();
+  const [
+    { data: linhasData, error: linhasErro },
+    { data: atrasosData, error: atrasosErro },
+    { data: reclData, error: reclErro },
+  ] = await Promise.all([
+      supabase
+        .from("relatorio_mensal" as never)
+        .select("*")
+        .order("mes", { ascending: false }),
+      supabase
+        .from("pedidos_operacao" as never)
+        .select(
+          "pedido_id, numero, situacao, blueprint_atraso_ha, livro_atraso_ha, servico_atraso_ha, ultimo_evento_em",
+        )
+        .or(
+          "blueprint_atraso_ha.not.is.null,livro_atraso_ha.not.is.null,servico_atraso_ha.not.is.null",
+        )
+        .order("ultimo_evento_em", { ascending: true }),
+      supabase
+        .from("reclamacoes_pedido" as never)
+        .select("pedido_id, mes, houve_reclamacao, anotado_em, anotado_por")
+        .eq("mes", mesDate),
+    ]);
+
+  if (linhasErro || atrasosErro || reclErro) {
+    return {
+      ok: false,
+      mes: mesValido,
+      mesesDisponiveis: [mesValido],
+      relatorio: relatorioVazio,
+      atrasos: [],
+    };
+  }
+
+  const linhas = (linhasData ?? []) as LinhaRelatorioMensal[];
+  const mesesSet = new Set<string>([mesValido]);
+  for (const l of linhas) {
+    if (l.mes) mesesSet.add(l.mes.slice(0, 7));
+  }
+  const mesesDisponiveis = Array.from(mesesSet).sort((a, b) => b.localeCompare(a));
+
+  const relatorio =
+    linhas.find((l) => l.mes && l.mes.slice(0, 7) === mesValido) ?? relatorioVazio;
+
+  const reclMap = new Map<
+    string,
+    { houve_reclamacao: boolean; anotado_em: string; anotado_por: string }
+  >();
+  for (const r of (reclData ?? []) as Array<{
+    pedido_id: string;
+    houve_reclamacao: boolean;
+    anotado_em: string;
+    anotado_por: string;
+  }>) {
+    reclMap.set(r.pedido_id, r);
+  }
+
+  const autorIds = Array.from(
+    new Set(
+      ((reclData ?? []) as Array<{ anotado_por: string | null }>)
+        .map((r) => r.anotado_por)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const autoresMap = new Map<string, string>();
+  if (autorIds.length > 0) {
+    const { data: perfisData } = await supabase
+      .from("perfis" as never)
+      .select("id, nome")
+      .in("id", autorIds);
+    for (const p of (perfisData ?? []) as Array<{ id: string; nome: string | null }>) {
+      if (p.nome) autoresMap.set(p.id, p.nome);
+    }
+  }
+
+  const atrasos: LinhaAtrasoRelatorio[] = ((atrasosData ?? []) as Array<{
+    pedido_id: string;
+    numero: number | string;
+    situacao: string;
+    blueprint_atraso_ha: string | null;
+    livro_atraso_ha: string | null;
+    servico_atraso_ha: string | null;
+    ultimo_evento_em?: string | null;
+  }>)
+    .filter((a) => {
+      if (!a.ultimo_evento_em) return mesValido === mesAtualSP();
+      const mesEvento = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Sao_Paulo",
+        year: "numeric",
+        month: "2-digit",
+      }).format(new Date(a.ultimo_evento_em));
+      return mesEvento === mesValido;
+    })
+    .map((a) => {
+      const recl = reclMap.get(a.pedido_id);
+      return {
+        pedido_id: a.pedido_id,
+        numero: a.numero,
+        situacao: a.situacao,
+        blueprint_atraso_ha: a.blueprint_atraso_ha,
+        livro_atraso_ha: a.livro_atraso_ha,
+        servico_atraso_ha: a.servico_atraso_ha,
+        houve_reclamacao: recl ? recl.houve_reclamacao : null,
+        anotado_em: recl ? recl.anotado_em : null,
+        anotado_por: recl ? recl.anotado_por : null,
+        anotado_por_nome: recl?.anotado_por
+          ? (autoresMap.get(recl.anotado_por) ?? null)
+          : null,
+      };
+    });
+
+  return {
+    ok: true,
+    mes: mesValido,
+    mesesDisponiveis,
+    relatorio,
+    atrasos,
+  };
+}
+
 /**
  * Formata o tempo decorrido em horas para exibição (E05-REQ-24).
  * Ex: "2h", "5h", "12h", "2d 3h"

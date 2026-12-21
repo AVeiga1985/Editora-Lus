@@ -1,8 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
+const rpcMock = vi.fn();
+const fromMock = vi.fn();
 
-import { formatarHoras, notificacaoPendenteHaMaisDe10Min } from "./leitura";
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({
+  criarClienteServidor: async () => ({
+    rpc: (...args: unknown[]) => rpcMock(...args),
+    from: (...args: unknown[]) => fromMock(...args),
+  }),
+}));
+
+import {
+  formatarHoras,
+  lerRelatorioMensal,
+  notificacaoPendenteHaMaisDe10Min,
+  registarAvisosDeAtrasoDoPapel,
+} from "./leitura";
 
 describe("formatarHoras", () => {
   it("formata strings numéricas simples", () => {
@@ -27,5 +41,46 @@ describe("notificacaoPendenteHaMaisDe10Min", () => {
     expect(notificacaoPendenteHaMaisDe10Min(ha11Min)).toBe(true);
     expect(notificacaoPendenteHaMaisDe10Min(ha5Min)).toBe(false);
     expect(notificacaoPendenteHaMaisDe10Min(null)).toBe(false);
+  });
+});
+
+describe("registarAvisosDeAtrasoDoPapel", () => {
+  it("chama aviso_atraso_registar apenas para tipos em atraso", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: null });
+
+    await registarAvisosDeAtrasoDoPapel({
+      pedido_id: "p-1",
+      blueprint_atraso_ha: "2h",
+      livro_atraso_ha: null,
+      servico_atraso_ha: "1h",
+    });
+
+    expect(rpcMock).toHaveBeenCalledTimes(2);
+    expect(rpcMock).toHaveBeenCalledWith("aviso_atraso_registar", {
+      p_pedido_id: "p-1",
+      p_tipo: "blueprint",
+    });
+    expect(rpcMock).toHaveBeenCalledWith("aviso_atraso_registar", {
+      p_pedido_id: "p-1",
+      p_tipo: "servico",
+    });
+  });
+});
+
+describe("lerRelatorioMensal", () => {
+  it("devolve ok:false quando alguma consulta falha", async () => {
+    fromMock.mockImplementation(() => ({
+      select: () => ({
+        order: () => Promise.resolve({ data: null, error: { message: "boom" } }),
+        or: () => ({
+          order: () => Promise.resolve({ data: [], error: null }),
+        }),
+        eq: () => Promise.resolve({ data: [], error: null }),
+      }),
+    }));
+
+    const res = await lerRelatorioMensal("2026-13");
+    expect(res.ok).toBe(false);
+    expect(res.mes).toMatch(/^\d{4}-\d{2}$/);
   });
 });

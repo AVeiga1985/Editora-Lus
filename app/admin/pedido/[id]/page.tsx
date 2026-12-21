@@ -9,6 +9,7 @@ import {
   formatarReais,
   lerPapelDoPedido,
   notificacaoPendenteHaMaisDe10Min,
+  registarAvisosDeAtrasoDoPapel,
 } from "@/lib/admin/leitura";
 import { guardaDoPainel } from "@/lib/auth/painel";
 import { textos } from "@/lib/i18n";
@@ -56,6 +57,9 @@ async function PapelConteudo({ params }: Props) {
       </main>
     );
   }
+
+  // E05-REQ-57: primeiro aviso de atraso idempotente e não bloqueante
+  await registarAvisosDeAtrasoDoPapel(pedido);
 
   const estadoAviso: "enviada" | "pendente" | "na_fila" | "falhou" | null = !pedido.notificacao_id
     ? null

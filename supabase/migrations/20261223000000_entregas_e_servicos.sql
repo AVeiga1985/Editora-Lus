@@ -51,7 +51,7 @@ begin
             from app.arquivos a
             join app.pedidos p on p.id = a.pedido_id
            where a.caminho_storage = storage.objects.name
-             and p.user_id = (select auth.uid())
+             and p.cliente_id = (select auth.uid())
              and (
                a.tipo = 'blueprint'
                or (a.tipo = 'livro' and p.livro_publicado_em is not null)

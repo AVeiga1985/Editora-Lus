@@ -19,6 +19,10 @@ export const MAPA_DE_ERROS: Record<string, string> = {
   item_entregue: "erros.item_entregue",
   entrega_ausente: "erros.entrega_ausente",
   entrega_falhou: "erros.entrega_falhou",
+  escolha_obrigatoria: "erros.escolha_obrigatoria",
+  dia_futuro: "erros.dia_futuro",
+  pedido_fora_do_mes: "erros.pedido_fora_do_mes",
+  pedido_inexistente: "erros.pedido_inexistente",
   erro_desconhecido: "erros.erro_desconhecido",
 };
 

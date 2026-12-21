@@ -20,6 +20,9 @@ vi.mock("@/lib/supabase/server", () => ({
   criarClienteServidor: async () => ({
     from: () => ({
       select: () => ({
+        eq: () => ({
+          maybeSingle: () => maybeSingleMock(),
+        }),
         maybeSingle: () => maybeSingleMock(),
       }),
     }),
@@ -81,7 +84,7 @@ describe("guardaDoPainel", () => {
   it("devolve sessão, perfil e estadoAdmin quando utilizador é admin", async () => {
     const conta = { sessao: { userId: "a-1", email: "admin@exemplo.com" }, perfil: { id: "a-1" } };
     contaDoPedidoMock.mockResolvedValueOnce(conta);
-    eAdminMock.mockResolvedValueOnce(true);
+    maybeSingleMock.mockResolvedValueOnce({ data: { ativo: true, senha_trocada_em: "ok" } });
 
     const res = await guardaDoPainel("/admin");
     expect(res).toEqual({

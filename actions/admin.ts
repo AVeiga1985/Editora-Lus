@@ -450,3 +450,72 @@ export async function entregarServico(
     estado: resposta.estado_pedido,
   };
 }
+
+export async function anotarReclamacao(entrada: {
+  pedidoId: string;
+  mes: string;
+  houveReclamacao: boolean | null;
+}): Promise<ResultadoAcao> {
+  if (entrada.houveReclamacao === null || entrada.houveReclamacao === undefined) {
+    return {
+      ok: false,
+      codigo: "escolha_obrigatoria",
+      chave: chaveDeErro("escolha_obrigatoria"),
+    };
+  }
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      entrada.pedidoId,
+    )
+  ) {
+    return {
+      ok: false,
+      codigo: "pedido_inexistente",
+      chave: chaveDeErro("pedido_inexistente"),
+    };
+  }
+
+  if (!/^\d{4}-(0[1-9]|1[0-2])(-01)?$/.test(entrada.mes)) {
+    return {
+      ok: false,
+      codigo: "pedido_fora_do_mes",
+      chave: chaveDeErro("pedido_fora_do_mes"),
+    };
+  }
+
+  const mesDate = /^\d{4}-\d{2}$/.test(entrada.mes)
+    ? `${entrada.mes}-01`
+    : entrada.mes;
+
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc(
+    "reclamacao_anotar",
+    {
+      p_pedido_id: entrada.pedidoId,
+      p_mes: mesDate,
+      p_houve_reclamacao: entrada.houveReclamacao,
+    } as never,
+  );
+
+  if (error || !data) {
+    return {
+      ok: false,
+      codigo: "erro_desconhecido",
+      chave: chaveDeErro("erro_desconhecido"),
+    };
+  }
+
+  const resposta = data as { ok?: boolean; codigo?: string };
+  if (!resposta.ok) {
+    const codigo = resposta.codigo ?? "erro_desconhecido";
+    return { ok: false, codigo, chave: chaveDeErro(codigo) };
+  }
+
+  revalidatePath("/admin/relatorio");
+  return {
+    ok: true,
+    codigo: resposta.codigo ?? "reclamacao_anotada",
+    chave: "admin.relatorio.reclamacao.sucesso",
+  };
+}

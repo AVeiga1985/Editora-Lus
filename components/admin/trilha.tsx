@@ -56,6 +56,20 @@ export function TrilhaDaFila({ filtroAtivo, contagens, textos }: Props) {
           </ul>
         </div>
       ))}
+
+      <div className="flex shrink-0 flex-col gap-1 border-t border-rule-2 pt-3 lg:shrink">
+        <p className="m-label px-2 py-1 text-ink-3">{t("admin.trilha.fora_do_pedido")}</p>
+        <ul className="flex flex-row gap-1 lg:flex-col">
+          <li>
+            <Link
+              href="/admin/relatorio"
+              className="flex min-h-10 items-center justify-between gap-3 rounded-[2px] border border-transparent bg-transparent px-2.5 py-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-2 transition-colors hover:bg-paper-3"
+            >
+              <span className="truncate">{t("admin.trilha.relatorio")}</span>
+            </Link>
+          </li>
+        </ul>
+      </div>
     </nav>
   );
 }
