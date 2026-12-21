@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { BriefingDoAutor } from "@/components/briefing/briefing";
+import { EtapasDoPedido } from "@/components/briefing/etapas";
 import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
 import PainelDoPedidoLoader from "@/components/pedido/painel-loader";
 import { lerRespostasDoBriefing } from "@/lib/briefing/leitura";
@@ -200,12 +201,18 @@ function ColunaDoBriefing({
         </p>
       </section>
 
+      <div className="mt-6">
+        <EtapasDoPedido atual="briefing" textos={chaves.textos} />
+      </div>
+
       <hr className="my-8 border-0 border-t border-rule" />
 
       <BriefingDoAutor
         pedidoId={ficha.id}
         estadoInicial={estadoBriefing}
         respostasIniciais={respostas}
+        respostasEnviadasEmInicial={ficha.respostas_enviadas_em ?? null}
+        locale={chaves.locale}
         textos={chaves.textos}
       />
 

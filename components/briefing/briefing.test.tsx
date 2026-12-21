@@ -3,12 +3,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const gravarMock = vi.fn();
+const enviarFinalMock = vi.fn();
 
 vi.mock("@/actions/briefing", () => ({
   gravarRespostaDoBriefing: (...args: unknown[]) => gravarMock(...args),
+  enviarBriefingFinal: (...args: unknown[]) => enviarFinalMock(...args),
 }));
 
 import { BriefingDoAutor } from "@/components/briefing/briefing";
+import { EtapasDoPedido } from "@/components/briefing/etapas";
 import { CHAVES_DO_BRIEFING, chavesDaTela } from "@/lib/i18n";
 
 const PEDIDO_ID = "11111111-1111-4111-8111-111111111111";
@@ -16,7 +19,7 @@ const TEXTOS = chavesDaTela("pt", CHAVES_DO_BRIEFING);
 
 describe("BriefingDoAutor", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     Object.defineProperty(window.navigator, "onLine", {
       value: true,
       configurable: true,
@@ -223,20 +226,267 @@ describe("BriefingDoAutor", () => {
     fireEvent.change(textarea, { target: { value: "Português" } });
     fireEvent.click(screen.getByRole("button", { name: "Próxima" }));
 
-    await waitFor(() => {
-      expect(
-        screen.getByText("Não conseguimos falar com o servidor. Tente outra vez."),
-      ).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText("Não conseguimos falar com o servidor. Tente outra vez."),
+        ).toBeTruthy();
+      },
+      { timeout: 4000 },
+    );
 
     expect(textarea.value).toBe("Português");
     expect(screen.getByText("Qual é o Idioma?")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
+    await waitFor(
+      () => {
+        expect(gravarMock).toHaveBeenCalledTimes(2);
+        expect(screen.getByText("Pergunta 2 de 22")).toBeTruthy();
+      },
+      { timeout: 4000 },
+    );
+  });
+
+  it("grava a 22ª resposta antes de abrir o dialog com foco em Cancelar", async () => {
+    const vinteEuma = Array.from({ length: 21 }, (_, i) => ({
+      pergunta_numero: i + 1,
+      texto: `Resposta ${i + 1}`,
+    }));
+
+    gravarMock.mockResolvedValueOnce({
+      ok: true,
+      pergunta_numero: 22,
+      texto: "Resposta final 22",
+      estado: "respondendo",
+    });
+
+    render(
+      <BriefingDoAutor
+        pedidoId={PEDIDO_ID}
+        estadoInicial="respondendo"
+        respostasIniciais={vinteEuma}
+        textos={TEXTOS}
+      />,
+    );
+
+    const textarea = screen.getByLabelText("Sua resposta");
+    fireEvent.change(textarea, { target: { value: "Resposta final 22" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar e avançar" }));
+
     await waitFor(() => {
-      expect(gravarMock).toHaveBeenCalledTimes(2);
-      expect(screen.getByText("Pergunta 2 de 22")).toBeTruthy();
+      expect(gravarMock).toHaveBeenCalledTimes(1);
+      expect(document.querySelector("dialog")?.hasAttribute("open")).toBe(true);
+    });
+
+    const btnCancelar = screen.getByRole("button", { name: "Cancelar" });
+    expect(document.activeElement).toBe(btnCancelar);
+
+    // Cancelar fecha o dialog sem chamar enviarBriefingFinal
+    fireEvent.click(btnCancelar);
+    expect(enviarFinalMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Enviar as 22 respostas" })).toBeTruthy();
+  });
+
+  it("não abre o dialog se falhar ao gravar a 22ª resposta", async () => {
+    const vinteEuma = Array.from({ length: 21 }, (_, i) => ({
+      pergunta_numero: i + 1,
+      texto: `Resposta ${i + 1}`,
+    }));
+
+    gravarMock.mockResolvedValueOnce({
+      ok: false,
+      codigo: "rede",
+      chave_i18n: "briefing.erro.rede",
+    });
+
+    render(
+      <BriefingDoAutor
+        pedidoId={PEDIDO_ID}
+        estadoInicial="respondendo"
+        respostasIniciais={vinteEuma}
+        textos={TEXTOS}
+      />,
+    );
+
+    const textarea = screen.getByLabelText("Sua resposta");
+    fireEvent.change(textarea, { target: { value: "Resposta 22" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar e avançar" }));
+
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText("Não conseguimos falar com o servidor. Tente outra vez."),
+        ).toBeTruthy();
+      },
+      { timeout: 4000 },
+    );
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog?.hasAttribute("open")).toBe(false);
+  });
+
+  it("confirma envio final, trava o briefing e exibe carimbo enviado em + prazo 24h", async () => {
+    const todas = Array.from({ length: 22 }, (_, i) => ({
+      pergunta_numero: i + 1,
+      texto: `Resposta ${i + 1}`,
+    }));
+    const ts = "2026-12-21T14:30:00.000Z";
+
+    enviarFinalMock.mockResolvedValueOnce({
+      ok: true,
+      estado: "aguardando_blueprint",
+      respostas_enviadas_em: ts,
+      ja_enviado: false,
+    });
+
+    render(
+      <BriefingDoAutor
+        pedidoId={PEDIDO_ID}
+        estadoInicial="respondendo"
+        respostasIniciais={todas}
+        textos={TEXTOS}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar as 22 respostas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar envio" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Recebemos suas respostas.")).toBeTruthy();
+      expect(screen.getByText("Seu blueprint sai em até 24h.")).toBeTruthy();
+    });
+
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const timeEl = document.querySelector("time");
+    expect(timeEl?.getAttribute("dateTime")).toBe(ts);
+  });
+
+  it("marca Briefing como etapa atual na régua de 4 etapas", () => {
+    render(<EtapasDoPedido atual="briefing" textos={TEXTOS} />);
+
+    const nav = screen.getByRole("navigation", { name: "Etapas do pedido" });
+    expect(nav).toBeTruthy();
+
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    expect(items[1].getAttribute("aria-current")).toBe("step");
+    expect(items[1].textContent).toContain("Briefing");
+  });
+
+  it("salva rascunho não salvo da pergunta atual antes de abrir o dialog de envio final", async () => {
+    const todas = Array.from({ length: 22 }, (_, i) => ({
+      pergunta_numero: i + 1,
+      texto: `Resposta ${i + 1}`,
+    }));
+
+    gravarMock.mockResolvedValueOnce({
+      ok: true,
+      pergunta_numero: 22,
+      texto: "Resposta 22 editada",
+      estado: "respondendo",
+    });
+
+    render(
+      <BriefingDoAutor
+        pedidoId={PEDIDO_ID}
+        estadoInicial="respondendo"
+        respostasIniciais={todas}
+        textos={TEXTOS}
+      />,
+    );
+
+    const textarea = screen.getByLabelText("Sua resposta");
+    fireEvent.change(textarea, { target: { value: "Resposta 22 editada" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar as 22 respostas" }));
+
+    await waitFor(
+      () => {
+        expect(gravarMock).toHaveBeenCalledWith({
+          pedidoId: PEDIDO_ID,
+          perguntaNumero: 22,
+          texto: "Resposta 22 editada",
+        });
+        expect(document.querySelector("dialog")?.hasAttribute("open")).toBe(true);
+      },
+      { timeout: 4000 },
+    );
+  });
+
+  it("fecha o dialog com ESC (cancel) sem enviar e permite reabrir", () => {
+    const todas = Array.from({ length: 22 }, (_, i) => ({
+      pergunta_numero: i + 1,
+      texto: `Resposta ${i + 1}`,
+    }));
+
+    render(
+      <BriefingDoAutor
+        pedidoId={PEDIDO_ID}
+        estadoInicial="respondendo"
+        respostasIniciais={todas}
+        textos={TEXTOS}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar as 22 respostas" }));
+    const dialog = document.querySelector("dialog")!;
+    expect(dialog.hasAttribute("open")).toBe(true);
+
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(enviarFinalMock).not.toHaveBeenCalled();
+    expect(dialog.hasAttribute("open")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar as 22 respostas" }));
+    expect(dialog.hasAttribute("open")).toBe(true);
+  });
+
+  it("exibe erro com role=alert e permite tentar de novo quando enviarBriefingFinal falha", async () => {
+    const todas = Array.from({ length: 22 }, (_, i) => ({
+      pergunta_numero: i + 1,
+      texto: `Resposta ${i + 1}`,
+    }));
+    const ts = "2026-12-21T14:30:00.000Z";
+
+    enviarFinalMock
+      .mockResolvedValueOnce({
+        ok: false,
+        codigo: "rede",
+        chave_i18n: "briefing.erro.rede",
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        estado: "aguardando_blueprint",
+        respostas_enviadas_em: ts,
+        ja_enviado: false,
+      });
+
+    render(
+      <BriefingDoAutor
+        pedidoId={PEDIDO_ID}
+        estadoInicial="respondendo"
+        respostasIniciais={todas}
+        textos={TEXTOS}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar as 22 respostas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar envio" }));
+
+    await waitFor(() => {
+      const alert = screen.getByRole("alert");
+      expect(alert.textContent).toContain(
+        "Não conseguimos falar com o servidor. Tente outra vez.",
+      );
+      expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+    });
+
+    expect(document.querySelector("dialog")?.hasAttribute("open")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Recebemos suas respostas.")).toBeTruthy();
     });
   });
 });

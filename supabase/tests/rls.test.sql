@@ -1955,6 +1955,114 @@ select is(
   'INV-2: não-dono é recusado em briefing_resposta_gravar'
 );
 
+-- =============================================================================
+-- E02/S2 — briefing_enviar (travamento atômico, idempotência e INV-1 / INV-2)
+-- =============================================================================
+
+-- Não-dono é recusado sem alterar estado nem eventos (INV-2)
+select is(
+  (public.briefing_enviar('00000000-0000-4000-8000-00000000e211')->>'codigo'),
+  'pedido_nao_encontrado',
+  'INV-2: não-dono é recusado em briefing_enviar'
+);
+
+-- Dono tenta enviar com menos de 22 respostas -> incompleto (E02-REQ-46)
+do $$ begin perform set_config(
+  'request.jwt.claims',
+  '{"sub":"00000000-0000-4000-8000-00000000e201","role":"authenticated"}',
+  true
+); end $$;
+
+select is(
+  (public.briefing_enviar('00000000-0000-4000-8000-00000000e211')->>'codigo'),
+  'incompleto',
+  'E02-REQ-46: briefing_enviar recusa envio com menos de 22 respostas'
+);
+
+-- Preenche as perguntas 2..22 para o dono
+insert into app.respostas (pedido_id, pergunta_numero, texto, corpo, autor_id)
+select
+  '00000000-0000-4000-8000-00000000e211'::uuid,
+  g::smallint,
+  'Resposta ' || g,
+  '',
+  '00000000-0000-4000-8000-00000000e201'::uuid
+from generate_series(2, 22) as g
+on conflict (pedido_id, pergunta_numero)
+  where pedido_id is not null and pergunta_numero is not null
+do update set texto = excluded.texto;
+
+-- Envio final válido -> aguardando_blueprint + respostas_enviadas_em UTC (E02-REQ-47..50)
+select is(
+  (public.briefing_enviar('00000000-0000-4000-8000-00000000e211')->>'ok')::boolean,
+  true,
+  'E02-REQ-47: dono envia as 22 respostas com sucesso'
+);
+select is(
+  (select estado::text from app.pedidos where id = '00000000-0000-4000-8000-00000000e211'),
+  'aguardando_blueprint',
+  'E02-REQ-48: pedido transiciona para aguardando_blueprint'
+);
+select ok(
+  (select respostas_enviadas_em is not null from app.pedidos where id = '00000000-0000-4000-8000-00000000e211'),
+  'E02-REQ-49: respostas_enviadas_em gravado em UTC'
+);
+select is(
+  (select count(*)::int from app.pedido_eventos
+    where pedido_id = '00000000-0000-4000-8000-00000000e211'
+      and chave_i18n = 'pedido.evento.briefing_enviado'),
+  1,
+  'E02-REQ-50: evento pedido.evento.briefing_enviado gravado sem texto'
+);
+select ok(
+  (public.pedido_resumo('00000000-0000-4000-8000-00000000e211')->>'respostas_enviadas_em') is not null,
+  'E02-REQ-52: pedido_resumo devolve respostas_enviadas_em após envio'
+);
+
+-- Envio duplicado idempotente preserva respostas_enviadas_em original e não duplica evento (E02-REQ-53)
+select is(
+  (public.briefing_enviar('00000000-0000-4000-8000-00000000e211')->>'ja_enviado')::boolean,
+  true,
+  'E02-REQ-53: segundo briefing_enviar é idempotente'
+);
+select is(
+  (public.briefing_enviar('00000000-0000-4000-8000-00000000e211')->>'respostas_enviadas_em')::timestamptz,
+  (select respostas_enviadas_em from app.pedidos where id = '00000000-0000-4000-8000-00000000e211'),
+  'E02-REQ-53: segundo briefing_enviar preserva respostas_enviadas_em original'
+);
+select is(
+  (select count(*)::int from app.pedido_eventos
+    where pedido_id = '00000000-0000-4000-8000-00000000e211'
+      and chave_i18n = 'pedido.evento.briefing_enviado'),
+  1,
+  'E02-REQ-53: segundo envio não duplica pedido.evento.briefing_enviado'
+);
+
+-- Estado inválido (pendente) é recusado com estado_invalido
+insert into app.pedidos (id, cliente_id, numero, estado, inclui_criacao, valor_total_centavos)
+values (
+  '00000000-0000-4000-8000-00000000e212',
+  '00000000-0000-4000-8000-00000000e201',
+  9992,
+  'pendente',
+  true,
+  10000
+)
+on conflict (id) do nothing;
+
+select is(
+  (public.briefing_enviar('00000000-0000-4000-8000-00000000e212')->>'codigo'),
+  'estado_invalido',
+  'briefing_enviar recusa pedido em estado pendente com estado_invalido'
+);
+
+-- Escrita pós-envio recusada com ja_enviado (E02-REQ-51)
+select is(
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1, 'Alteração proibida')->>'codigo'),
+  'ja_enviado',
+  'E02-REQ-51: gravação após envio final é recusada com ja_enviado'
+);
+
 reset role;
 
 select * from finish();

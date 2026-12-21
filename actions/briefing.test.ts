@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
 }));
 
-import { gravarRespostaDoBriefing } from "@/actions/briefing";
+import { enviarBriefingFinal, gravarRespostaDoBriefing } from "@/actions/briefing";
 
 const PEDIDO_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -133,6 +133,101 @@ describe("gravarRespostaDoBriefing", () => {
       perguntaNumero: 1,
       texto: "Português-BR",
     });
+
+    expect(res).toEqual({
+      ok: false,
+      codigo: "rede",
+      chave_i18n: "briefing.erro.rede",
+    });
+  });
+});
+
+describe("enviarBriefingFinal", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("rejeita pedidoId inválido sem chamar a RPC", async () => {
+    const res = await enviarBriefingFinal({ pedidoId: "nao-e-uuid" });
+    expect(res).toEqual({
+      ok: false,
+      codigo: "pedido_nao_encontrado",
+      chave_i18n: "briefing.erro.naoEncontrado",
+    });
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("envia as 22 respostas, revalida a rota e devolve carimbo UTC", async () => {
+    const ts = "2026-12-21T14:30:00.000Z";
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        ok: true,
+        estado: "aguardando_blueprint",
+        respostas_enviadas_em: ts,
+        ja_enviado: false,
+      },
+      error: null,
+    });
+
+    const res = await enviarBriefingFinal({ pedidoId: PEDIDO_ID });
+
+    expect(res).toEqual({
+      ok: true,
+      estado: "aguardando_blueprint",
+      respostas_enviadas_em: ts,
+      ja_enviado: false,
+    });
+    expect(rpcMock).toHaveBeenCalledWith("briefing_enviar", {
+      p_pedido_id: PEDIDO_ID,
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith(`/pedido/${PEDIDO_ID}`);
+  });
+
+  it("propaga erro incompleto quando há menos de 22 respostas", async () => {
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        ok: false,
+        codigo: "incompleto",
+        chave_i18n: "briefing.erro.incompleto",
+      },
+      error: null,
+    });
+
+    const res = await enviarBriefingFinal({ pedidoId: PEDIDO_ID });
+
+    expect(res).toEqual({
+      ok: false,
+      codigo: "incompleto",
+      chave_i18n: "briefing.erro.incompleto",
+    });
+  });
+
+  it("trata envio duplicado idempotente (ja_enviado = true)", async () => {
+    const ts = "2026-12-21T12:00:00.000Z";
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        ok: true,
+        estado: "aguardando_blueprint",
+        respostas_enviadas_em: ts,
+        ja_enviado: true,
+      },
+      error: null,
+    });
+
+    const res = await enviarBriefingFinal({ pedidoId: PEDIDO_ID });
+
+    expect(res).toEqual({
+      ok: true,
+      estado: "aguardando_blueprint",
+      respostas_enviadas_em: ts,
+      ja_enviado: true,
+    });
+  });
+
+  it("mapeia erro de rede para codigo 'rede'", async () => {
+    rpcMock.mockRejectedValueOnce(new Error("offline"));
+
+    const res = await enviarBriefingFinal({ pedidoId: PEDIDO_ID });
 
     expect(res).toEqual({
       ok: false,

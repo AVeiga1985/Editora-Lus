@@ -41,8 +41,18 @@ vi.mock("@/lib/briefing/leitura", () => ({
 }));
 
 vi.mock("@/components/briefing/briefing", () => ({
-  BriefingDoAutor: ({ estadoInicial }: { estadoInicial: string }) => (
-    <div data-testid="briefing-do-autor" data-estado={estadoInicial} />
+  BriefingDoAutor: ({
+    estadoInicial,
+    respostasEnviadasEmInicial,
+  }: {
+    estadoInicial: string;
+    respostasEnviadasEmInicial?: string | null;
+  }) => (
+    <div
+      data-testid="briefing-do-autor"
+      data-estado={estadoInicial}
+      data-enviado-em={respostasEnviadasEmInicial ?? ""}
+    />
   ),
 }));
 
@@ -81,12 +91,21 @@ describe("/pedido/[id] roteamento E02 vs E01", () => {
         itens: [],
         eventos: [],
         comprovante: null,
+        respostas_enviadas_em:
+          estadoPedido === "aguardando_blueprint" ? "2026-12-21T12:00:00Z" : null,
       };
 
       const ui = await PedidoDoCliente({ params: Promise.resolve({ id: PEDIDO_ID }) });
       render(ui);
 
-      expect(screen.getByTestId("briefing-do-autor")).toBeTruthy();
+      const briefing = screen.getByTestId("briefing-do-autor");
+      expect(briefing).toBeTruthy();
+      expect(briefing.getAttribute("data-enviado-em")).toBe(
+        estadoPedido === "aguardando_blueprint" ? "2026-12-21T12:00:00Z" : "",
+      );
+      const nav = screen.getByRole("navigation", { name: /etapas/i });
+      const etapaBriefing = nav.querySelector('[aria-current="step"]');
+      expect(etapaBriefing?.textContent).toMatch(/briefing/i);
       expect(screen.queryByTestId("painel-do-pedido")).toBeNull();
     },
   );

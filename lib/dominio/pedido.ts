@@ -122,6 +122,7 @@ export type FichaDoPedido = {
   pagamento_solicitado_em: string | null;
   pagamento_confirmado_em: string | null;
   cancelado_em: string | null;
+  respostas_enviadas_em?: string | null;
   itens: ItemDoPedido[];
 };
 

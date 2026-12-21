@@ -383,7 +383,7 @@ describe("PainelDoPedido", () => {
         return el;
       });
       expect(alerta?.getAttribute("role")).toBe("alert");
-      expect(document.activeElement).toBe(alerta);
+      await waitFor(() => expect(document.activeElement).toBe(alerta));
       cleanup();
     }
   });

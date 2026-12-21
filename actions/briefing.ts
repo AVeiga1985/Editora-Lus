@@ -159,3 +159,103 @@ export async function gravarRespostaDoBriefing(entrada: {
     };
   }
 }
+
+export type ResultadoEnviarBriefing =
+  | {
+      ok: true;
+      estado: "aguardando_blueprint";
+      respostas_enviadas_em: string | null;
+      ja_enviado: boolean;
+    }
+  | {
+      ok: false;
+      codigo:
+        | "sessao_invalida"
+        | "pedido_nao_encontrado"
+        | "estado_invalido"
+        | "incompleto"
+        | "rede";
+      chave_i18n: string;
+    };
+
+/**
+ * Envia as 22 respostas do briefing e trava o pedido em `aguardando_blueprint`
+ * com `respostas_enviadas_em` em UTC (E02/S2). Sem chamadas a n8n.
+ */
+export async function enviarBriefingFinal(entrada: {
+  pedidoId: string;
+}): Promise<ResultadoEnviarBriefing> {
+  const { pedidoId } = entrada;
+
+  if (!UUID_RE.test(pedidoId)) {
+    return {
+      ok: false,
+      codigo: "pedido_nao_encontrado",
+      chave_i18n: "briefing.erro.naoEncontrado",
+    };
+  }
+
+  try {
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase.rpc("briefing_enviar", {
+      p_pedido_id: pedidoId,
+    } as never);
+
+    if (error || !data || typeof data !== "object") {
+      return {
+        ok: false,
+        codigo: "rede",
+        chave_i18n: "briefing.erro.rede",
+      };
+    }
+
+    const resposta = data as {
+      ok?: unknown;
+      codigo?: unknown;
+      chave_i18n?: unknown;
+      respostas_enviadas_em?: unknown;
+      ja_enviado?: unknown;
+    };
+
+    if (resposta.ok !== true) {
+      const codigo = typeof resposta.codigo === "string" ? resposta.codigo : "rede";
+      const chave =
+        typeof resposta.chave_i18n === "string"
+          ? resposta.chave_i18n
+          : "briefing.erro.rede";
+
+      return {
+        ok: false,
+        codigo: (
+          [
+            "sessao_invalida",
+            "pedido_nao_encontrado",
+            "estado_invalido",
+            "incompleto",
+          ].includes(codigo)
+            ? codigo
+            : "rede"
+        ) as Exclude<ResultadoEnviarBriefing, { ok: true }>["codigo"],
+        chave_i18n: chave,
+      };
+    }
+
+    revalidatePath(`/pedido/${pedidoId}`);
+
+    return {
+      ok: true,
+      estado: "aguardando_blueprint",
+      respostas_enviadas_em:
+        typeof resposta.respostas_enviadas_em === "string"
+          ? resposta.respostas_enviadas_em
+          : null,
+      ja_enviado: resposta.ja_enviado === true,
+    };
+  } catch {
+    return {
+      ok: false,
+      codigo: "rede",
+      chave_i18n: "briefing.erro.rede",
+    };
+  }
+}

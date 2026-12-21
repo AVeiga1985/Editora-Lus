@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 
-import { gravarRespostaDoBriefing } from "@/actions/briefing";
+import { enviarBriefingFinal, gravarRespostaDoBriefing } from "@/actions/briefing";
+import { DialogEnvioBriefing } from "@/components/briefing/dialog-envio";
 import { ReguaDoBriefing } from "@/components/briefing/regua";
 import {
   CATALOGO_PERGUNTAS_BRIEFING,
   LIMIAR_ALERTA_CARACTERES,
   LIMITE_CARACTERES_RESPOSTA,
+  TOTAL_PERGUNTAS_BRIEFING,
   normalizarQuebrasDeLinha,
   primeiraPerguntaSemResposta,
   type RespostaDoBriefing,
@@ -18,6 +20,8 @@ export type PropsDoBriefing = {
   pedidoId: string;
   estadoInicial: "confirmado" | "respondendo" | "aguardando_blueprint";
   respostasIniciais: RespostaDoBriefing[];
+  respostasEnviadasEmInicial?: string | null;
+  locale?: string;
   textos: ChavesDaTela;
 };
 
@@ -34,6 +38,8 @@ export function BriefingDoAutor({
   pedidoId,
   estadoInicial,
   respostasIniciais,
+  respostasEnviadasEmInicial = null,
+  locale,
   textos,
 }: PropsDoBriefing) {
   const t = (chave: string) => textos[chave] ?? chave;
@@ -54,6 +60,23 @@ export function BriefingDoAutor({
     ...mapaInicial,
   }));
   const [estadoPedido, setEstadoPedido] = useState(estadoInicial);
+  const [respostasEnviadasEm, setRespostasEnviadasEm] = useState<string | null>(
+    respostasEnviadasEmInicial,
+  );
+  const montado = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const dataLocalEnvio = useMemo(() => {
+    if (!montado || !respostasEnviadasEm) return null;
+    const data = new Date(respostasEnviadasEm);
+    if (Number.isNaN(data.getTime())) return null;
+    return new Intl.DateTimeFormat(locale || undefined, {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(data);
+  }, [locale, montado, respostasEnviadasEm]);
   const [perguntaAtual, setPerguntaAtual] = useState<number>(() =>
     primeiraPerguntaSemResposta(mapaInicial),
   );
@@ -62,7 +85,10 @@ export function BriefingDoAutor({
   const [avisoRetorno, setAvisoRetorno] = useState<string | null>(null);
   const [avisoLimiteColagem, setAvisoLimiteColagem] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [dialogAberto, setDialogAberto] = useState(false);
+  const [erroEnvioFinal, setErroEnvioFinal] = useState<string | null>(null);
   const [pendente, iniciarTransicao] = useTransition();
+  const [enviandoFinal, iniciarEnvioFinal] = useTransition();
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -89,6 +115,8 @@ export function BriefingDoAutor({
     return conjunto;
   }, [salvas]);
 
+  const todasRespondidas = respondidas.size >= TOTAL_PERGUNTAS_BRIEFING;
+
   if (estadoPedido === "aguardando_blueprint") {
     return (
       <section aria-labelledby="briefing-titulo" className="w-full">
@@ -97,8 +125,14 @@ export function BriefingDoAutor({
             {t("briefing.leitura.titulo")}
           </p>
           <p className="mt-1 text-[14px] text-ink-2">
-            {t("briefing.leitura.subtitulo")}
+            {t("briefing.leitura.prazo24h")}
           </p>
+          {respostasEnviadasEm && dataLocalEnvio ? (
+            <p className="mt-2 font-mono text-[12px] text-ink-3 tabular-nums">
+              {preencher(t("briefing.leitura.enviadoEm"), { data: "" }).trim()}{" "}
+              <time dateTime={respostasEnviadasEm}>{dataLocalEnvio}</time>
+            </p>
+          ) : null}
         </div>
 
         <ol className="flex flex-col gap-4">
@@ -243,9 +277,16 @@ export function BriefingDoAutor({
       setEstadoPedido(resultado.estado);
       setAvisoLimiteColagem(false);
 
+      const totalSalvas = Object.values(novasSalvas).filter(
+        (v) => v.trim().length > 0,
+      ).length;
       const proximaSemResposta = primeiraPerguntaSemResposta(novasSalvas);
 
-      if (estavaEditandoFeita && proximaSemResposta !== perguntaAtual) {
+      if (perguntaAtual === TOTAL_PERGUNTAS_BRIEFING && totalSalvas >= TOTAL_PERGUNTAS_BRIEFING) {
+        setAvisoRetorno(null);
+        setErroEnvioFinal(null);
+        setDialogAberto(true);
+      } else if (estavaEditandoFeita && proximaSemResposta !== perguntaAtual) {
         setAvisoRetorno(
           preencher(t("briefing.retorno"), {
             x: perguntaAtual,
@@ -253,12 +294,105 @@ export function BriefingDoAutor({
           }),
         );
         setPerguntaAtual(proximaSemResposta);
-      } else if (perguntaAtual < 22) {
+      } else if (perguntaAtual < TOTAL_PERGUNTAS_BRIEFING) {
         setAvisoRetorno(null);
         setPerguntaAtual(proximaSemResposta);
       } else {
         setAvisoRetorno(null);
       }
+    });
+  };
+
+  const abrirDialogEnvio = () => {
+    setErroEnvioFinal(null);
+    const textoAtualTrim = textoAtual.trim();
+    const textoSalvoTrim = (salvas[perguntaAtual] ?? "").trim();
+
+    if (textoAtualTrim !== textoSalvoTrim) {
+      const textoNormalizado = normalizarQuebrasDeLinha(textoAtual);
+      if (textoNormalizado.trim().length === 0) {
+        setErro(t("briefing.erro.obrigatoria"));
+        textareaRef.current?.focus();
+        return;
+      }
+      if (textoNormalizado.length > LIMITE_CARACTERES_RESPOSTA) {
+        setErro(t("briefing.erro.limite"));
+        textareaRef.current?.focus();
+        return;
+      }
+
+      setErro(null);
+      setPodeTentarNovamente(false);
+
+      iniciarTransicao(async () => {
+        let resultado: Awaited<ReturnType<typeof gravarRespostaDoBriefing>>;
+        try {
+          resultado = await gravarRespostaDoBriefing({
+            pedidoId,
+            perguntaNumero: perguntaAtual,
+            texto: textoNormalizado,
+          });
+        } catch {
+          setErro(t("briefing.erro.rede"));
+          setPodeTentarNovamente(true);
+          return;
+        }
+
+        if (!resultado.ok) {
+          setErro(t(resultado.chave_i18n));
+          setPodeTentarNovamente(resultado.codigo === "rede");
+          if (resultado.codigo === "ja_enviado") {
+            setEstadoPedido("aguardando_blueprint");
+          }
+          return;
+        }
+
+        const novasSalvas = {
+          ...salvas,
+          [perguntaAtual]: resultado.texto,
+        };
+        setSalvas(novasSalvas);
+        setRascunhos((anterior) => ({
+          ...anterior,
+          [perguntaAtual]: resultado.texto,
+        }));
+        setEstadoPedido(resultado.estado);
+        setAvisoLimiteColagem(false);
+        setAvisoRetorno(null);
+        setDialogAberto(true);
+      });
+      return;
+    }
+
+    setDialogAberto(true);
+  };
+
+  const fecharDialogEnvio = () => {
+    if (enviandoFinal) return;
+    setDialogAberto(false);
+    setErroEnvioFinal(null);
+  };
+
+  const confirmarEnvioFinal = () => {
+    if (enviandoFinal) return;
+    setErroEnvioFinal(null);
+    iniciarEnvioFinal(async () => {
+      let resultado: Awaited<ReturnType<typeof enviarBriefingFinal>>;
+      try {
+        resultado = await enviarBriefingFinal({ pedidoId });
+      } catch {
+        setErroEnvioFinal(t("briefing.erro.rede"));
+        return;
+      }
+
+      if (!resultado.ok) {
+        setErroEnvioFinal(t(resultado.chave_i18n));
+        return;
+      }
+
+      setDialogAberto(false);
+      setRespostasEnviadasEm(resultado.respostas_enviadas_em);
+      setEstadoPedido("aguardando_blueprint");
     });
   };
 
@@ -419,7 +553,7 @@ export function BriefingDoAutor({
               <button
                 type="button"
                 onClick={() => abrirPergunta(perguntaAnteriorRespondida)}
-                disabled={pendente}
+                disabled={pendente || enviandoFinal}
                 className="min-h-[44px] rounded-[2px] border border-rule-2 bg-paper px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-55"
               >
                 {t("briefing.btn.anterior")}
@@ -428,20 +562,42 @@ export function BriefingDoAutor({
               <span className="hidden sm:block" aria-hidden="true" />
             )}
 
-            <button
-              type="submit"
-              disabled={pendente}
-              className="min-h-[44px] rounded-[2px] bg-accent-fill px-5 font-mono text-[11px] uppercase tracking-[0.12em] text-accent-ink transition-transform hover:-translate-x-[1px] hover:-translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-55"
-            >
-              {pendente
-                ? t("briefing.btn.salvando")
-                : perguntaAtual < 22
-                  ? t("briefing.btn.proxima")
-                  : t("briefing.btn.salvar")}
-            </button>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+              {todasRespondidas && estadoPedido === "respondendo" ? (
+                <button
+                  type="button"
+                  onClick={abrirDialogEnvio}
+                  disabled={pendente || enviandoFinal}
+                  className="min-h-[44px] rounded-[2px] border border-ink bg-paper px-5 font-mono text-[11px] uppercase tracking-[0.12em] text-ink hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-55"
+                >
+                  {t("briefing.btn.enviarFinal")}
+                </button>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={pendente || enviandoFinal}
+                className="min-h-[44px] rounded-[2px] bg-accent-fill px-5 font-mono text-[11px] uppercase tracking-[0.12em] text-accent-ink transition-transform hover:-translate-x-[1px] hover:-translate-y-[1px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-55"
+              >
+                {pendente
+                  ? t("briefing.btn.salvando")
+                  : perguntaAtual < TOTAL_PERGUNTAS_BRIEFING
+                    ? t("briefing.btn.proxima")
+                    : t("briefing.btn.salvar")}
+              </button>
+            </div>
           </div>
         </form>
       </div>
+
+      <DialogEnvioBriefing
+        aberto={dialogAberto}
+        enviando={enviandoFinal}
+        erro={erroEnvioFinal}
+        aoCancelar={fecharDialogEnvio}
+        aoConfirmar={confirmarEnvioFinal}
+        textos={textos}
+      />
     </section>
   );
 }
