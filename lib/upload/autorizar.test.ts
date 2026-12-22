@@ -156,4 +156,38 @@ describe("lib/upload/autorizar", () => {
     });
     expect(resLivro).toEqual({ ok: false, codigo: "estado_invalido" });
   });
+
+  it("aceita pdf, epub e docx para livro em pedido aprovado com inclui_criacao (E04-REQ-01, INV-17)", async () => {
+    maybeSingleMock.mockResolvedValue({
+      data: { pedido_id: "ped-1", estado: "aprovado", inclui_criacao: true },
+      error: null,
+    });
+    for (const formato of ["pdf", "epub", "docx"] as const) {
+      const res = await autorizarUpload({
+        pedidoId: "ped-1",
+        tipo: "livro",
+        formato,
+        tamanhoBytes: 2048,
+        nomeOriginal: `livro.${formato}`,
+      });
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.formato).toBe(formato);
+        expect(res.caminho).toMatch(new RegExp(`^ped-1/livro/.*\\.${formato}$`));
+      }
+    }
+  });
+
+  it("recusa extensões inválidas (.txt, .zip) para livro com extensao (E04-REQ-09, INV-17)", async () => {
+    for (const formato of ["txt", "zip"]) {
+      const res = await autorizarUpload({
+        pedidoId: "ped-1",
+        tipo: "livro",
+        formato,
+        tamanhoBytes: 1000,
+        nomeOriginal: `livro.${formato}`,
+      });
+      expect(res).toEqual({ ok: false, codigo: "extensao" });
+    }
+  });
 });

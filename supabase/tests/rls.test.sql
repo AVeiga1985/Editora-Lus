@@ -26,7 +26,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(185);
+select plan(192);
 
 -- -----------------------------------------------------------------------------
 -- Preparação (rolada para trás no fim)
@@ -1826,27 +1826,42 @@ select is(
 );
 select is(
   (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'pdf', '00000000-0000-4000-8000-00000000e522/livro/livro.pdf', 'livro.pdf', 2000) ->> 'publicado'),
-  'false',
-  'apenas 1 formato do livro não publica'
+  'true',
+  'E04-REQ-01: 1º formato válido do livro publica imediatamente'
+);
+select ok(
+  (select link_token ~ '^[0-9a-f]{64}$' and livro_publicado_em is not null from app.pedidos where id = '00000000-0000-4000-8000-00000000e522'),
+  'E04-REQ-01: 1º formato grava livro_publicado_em e link_token hex de 64 caracteres'
 );
 select is(
-  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'pdf', '00000000-0000-4000-8000-00000000e522/livro/livro.pdf', 'livro.pdf', 2000) ->> 'publicado'),
-  'false',
-  'retry do 1º formato do livro mantém publicado = false'
+  (select count(*)::int from app.pedido_eventos where pedido_id = '00000000-0000-4000-8000-00000000e522' and chave_i18n = 'pedido.evento.livro_publicado'),
+  1,
+  'E04-REQ-01: evento pedido.evento.livro_publicado é registado na 1ª publicação'
 );
 select is(
-  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'epub', '00000000-0000-4000-8000-00000000e522/livro/livro.epub', 'livro.epub', 2100) ->> 'publicado'),
-  'false',
-  'apenas 2 formatos do livro não publica'
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'pdf', '00000000-0000-4000-8000-00000000e522/livro/livro.pdf', 'livro.pdf', 2000) ->> 'link_token'),
+  (select link_token from app.pedidos where id = '00000000-0000-4000-8000-00000000e522'),
+  'retry idempotente do 1º formato devolve o mesmo link_token'
+);
+select is(
+  (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'epub', '00000000-0000-4000-8000-00000000e522/livro/livro.epub', 'livro.epub', 2100) ->> 'link_token'),
+  (select link_token from app.pedidos where id = '00000000-0000-4000-8000-00000000e522'),
+  'E04-REQ-10: 2º formato do livro preserva o link_token original'
 );
 select is(
   (select app.arquivo_registar('00000000-0000-4000-8000-00000000e522', 'livro', 'docx', '00000000-0000-4000-8000-00000000e522/livro/livro.docx', 'livro.docx', 2200) ->> 'estado_pedido'),
-  'concluido',
-  '3º formato do livro publica e fecha o pedido quando serviços já estão entregues'
+  'aprovado',
+  '3º formato do livro mantém estado aprovado até abertura pelo autor (AD-50)'
 );
-select ok(
-  (select livro_publicado_em is not null from app.pedidos where id = '00000000-0000-4000-8000-00000000e522'),
-  'E05-REQ-29: livro_publicado_em é gravado ao completar os 3 formatos'
+select is(
+  (select count(*)::int from app.arquivos where pedido_id = '00000000-0000-4000-8000-00000000e522' and tipo = 'livro'),
+  3,
+  'AD-51: re-uploads de livro preservam histórico append-only em app.arquivos'
+);
+select is(
+  (select count(*)::int from app.pedido_eventos where pedido_id = '00000000-0000-4000-8000-00000000e522' and chave_i18n = 'pedido.evento.livro_publicado'),
+  1,
+  'E04-REQ-10: re-uploads não duplicam evento pedido.evento.livro_publicado'
 );
 insert into storage.objects (bucket_id, name, owner, metadata, created_at)
 values ('entregas', '00000000-0000-4000-8000-00000000e522/blueprint/orfao.pdf', '00000000-0000-4000-8000-0000000000f1', '{"size": 500}'::jsonb, now() - interval '25 hours')

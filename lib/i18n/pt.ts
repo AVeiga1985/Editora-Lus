@@ -547,6 +547,7 @@ export const pt = {
   "admin.upload.sucesso_blueprint": "Blueprint publicado.",
   "admin.upload.sucesso_livro_formato": "Formato registado.",
   "admin.upload.sucesso_livro_publicado": "Livro publicado com os três formatos.",
+  "admin.upload.sucesso_livro_nova_versao": "Nova versão adicionada — link permanente mantido.",
   "admin.upload.erro_tamanho": "Ficheiro com {peso} excede o limite de 50 MB (50 000 000 bytes).",
   "admin.upload.erro_extensao": "Extensão não aceite. Aceites: {aceites}.",
   "admin.upload.erro_put": "Falha ao enviar o ficheiro para o armazenamento.",

@@ -323,7 +323,7 @@ export async function registarEntrega(entrada: {
   caminho: string;
   nomeOriginal: string;
   tamanhoBytes: number;
-}): Promise<ResultadoAcao & { publicado?: boolean }> {
+}): Promise<ResultadoAcao & { publicado?: boolean; linkToken?: string | null }> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc(
     "arquivo_registar",
@@ -349,6 +349,7 @@ export async function registarEntrega(entrada: {
     ok?: boolean;
     codigo?: string;
     publicado?: boolean;
+    link_token?: string | null;
     estado_pedido?: string;
   };
 
@@ -371,6 +372,7 @@ export async function registarEntrega(entrada: {
           : "admin.upload.sucesso_livro_formato",
     estado: resposta.estado_pedido,
     publicado: Boolean(resposta.publicado),
+    linkToken: resposta.link_token ?? null,
   };
 }
 

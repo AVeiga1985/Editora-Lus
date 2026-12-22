@@ -541,6 +541,7 @@ export const es: Textos = {
   "admin.upload.sucesso_blueprint": "Blueprint publicado.",
   "admin.upload.sucesso_livro_formato": "Formato registrado.",
   "admin.upload.sucesso_livro_publicado": "Libro publicado con los tres formatos.",
+  "admin.upload.sucesso_livro_nova_versao": "Nueva versión añadida — enlace permanente mantenido.",
   "admin.upload.erro_tamanho": "El archivo de {peso} supera el límite de 50 MB (50 000 000 bytes).",
   "admin.upload.erro_extensao": "Extensión no aceptada. Aceptadas: {aceites}.",
   "admin.upload.erro_put": "Error al subir el archivo al almacenamiento.",

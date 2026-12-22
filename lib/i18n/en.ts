@@ -537,6 +537,7 @@ export const en: Textos = {
   "admin.upload.sucesso_blueprint": "Blueprint published.",
   "admin.upload.sucesso_livro_formato": "Format registered.",
   "admin.upload.sucesso_livro_publicado": "Book published with all three formats.",
+  "admin.upload.sucesso_livro_nova_versao": "New version added — permanent link preserved.",
   "admin.upload.erro_tamanho": "File of {peso} exceeds the 50 MB limit (50,000,000 bytes).",
   "admin.upload.erro_extensao": "Extension not accepted. Accepted: {aceites}.",
   "admin.upload.erro_put": "Failed to upload file to storage.",

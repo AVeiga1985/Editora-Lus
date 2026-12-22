@@ -126,4 +126,141 @@ describe("UploadEntrega", () => {
 
     vi.unstubAllGlobals();
   });
+
+  it("mostra publicação no primeiro formato e mensagem de nova versão em re-upload sem link /l/", async () => {
+    solicitarUploadEntregaMock.mockResolvedValue({
+      ok: true,
+      caminho: "p-1/livro/123-abc.pdf",
+      token: "tok",
+      signedUrl: "https://storage.local/upload",
+      formato: "pdf",
+    });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    registarEntregaMock.mockResolvedValue({
+      ok: true,
+      codigo: "arquivo_registado",
+      chave: "admin.upload.sucesso_livro_publicado",
+      publicado: true,
+      linkToken: "tok-permanente-123",
+    });
+
+    const { container, rerender } = render(
+      <UploadEntrega
+        pedidoId="p-1"
+        estadoPedido="aprovado"
+        incluiCriacao={true}
+        livroPublicadoEm={null}
+        arquivos={[]}
+        textos={t}
+      />,
+    );
+
+    const inputPdf = container.querySelector('input[accept=".pdf"]') as HTMLInputElement;
+    const pdf = new File(["%PDF"], "livro.pdf", { type: "application/pdf" });
+    fireEvent.change(inputPdf, { target: { files: [pdf] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain(t["admin.upload.sucesso_livro_publicado"]);
+    });
+    expect(container.querySelector('a[href^="/l/"]')).toBeNull();
+
+    rerender(
+      <UploadEntrega
+        pedidoId="p-1"
+        estadoPedido="aprovado"
+        incluiCriacao={true}
+        livroPublicadoEm="2026-12-22T12:00:00Z"
+        arquivos={[]}
+        textos={t}
+      />,
+    );
+
+    const inputPdf2 = container.querySelector('input[accept=".pdf"]') as HTMLInputElement;
+    fireEvent.change(inputPdf2, { target: { files: [pdf] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain(
+        t["admin.upload.sucesso_livro_nova_versao"],
+      );
+    });
+    expect(container.querySelector('a[href^="/l/"]')).toBeNull();
+
+    vi.unstubAllGlobals();
+  });
+
+  it("usa mensagem de nova versão em uploads consecutivos antes do refresh e preserva sucesso_blueprint", async () => {
+    solicitarUploadEntregaMock.mockResolvedValue({
+      ok: true,
+      caminho: "p-1/livro/123-abc.pdf",
+      token: "tok",
+      signedUrl: "https://storage.local/upload",
+      formato: "pdf",
+    });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+    registarEntregaMock.mockResolvedValue({
+      ok: true,
+      codigo: "arquivo_registado",
+      chave: "admin.upload.sucesso_livro_publicado",
+      publicado: true,
+      linkToken: "tok-permanente-123",
+    });
+
+    const { container, rerender } = render(
+      <UploadEntrega
+        pedidoId="p-1"
+        estadoPedido="aprovado"
+        incluiCriacao={true}
+        livroPublicadoEm={null}
+        arquivos={[]}
+        textos={t}
+      />,
+    );
+
+    const inputPdf = container.querySelector('input[accept=".pdf"]') as HTMLInputElement;
+    const pdf = new File(["%PDF"], "livro.pdf", { type: "application/pdf" });
+    fireEvent.change(inputPdf, { target: { files: [pdf] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain(t["admin.upload.sucesso_livro_publicado"]);
+    });
+
+    const inputEpub = container.querySelector('input[accept=".epub"]') as HTMLInputElement;
+    const epub = new File(["EPUB"], "livro.epub", { type: "application/epub+zip" });
+    fireEvent.change(inputEpub, { target: { files: [epub] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain(
+        t["admin.upload.sucesso_livro_nova_versao"],
+      );
+    });
+
+    registarEntregaMock.mockResolvedValueOnce({
+      ok: true,
+      codigo: "arquivo_registado",
+      chave: "admin.upload.sucesso_blueprint",
+      publicado: true,
+      linkToken: null,
+    });
+    rerender(
+      <UploadEntrega
+        pedidoId="p-1"
+        estadoPedido="blueprint_pendente"
+        incluiCriacao={true}
+        livroPublicadoEm="2026-12-22T12:00:00Z"
+        arquivos={[]}
+        textos={t}
+      />,
+    );
+
+    const inputBp = container.querySelector('input[accept=".pdf,application/pdf"]') as HTMLInputElement;
+    fireEvent.change(inputBp, { target: { files: [pdf] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain(t["admin.upload.sucesso_blueprint"]);
+    });
+
+    vi.unstubAllGlobals();
+  });
 });

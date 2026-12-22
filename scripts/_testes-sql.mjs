@@ -78,6 +78,12 @@ export async function correrBloco({ ficheiro, parte = "fim" }) {
     await client.query("create extension if not exists pgtap");
     await client.query("begin");
     try {
+      // Remove a sobrecarga de 8 args (criada em 20261225) dentro da transação
+      // para que 20261215_fundacao.sql possa reaplicar sem ambiguidade.
+      await client.query(
+        "drop function if exists public.servico_criar(text, text, text, text, integer, integer, integer, jsonb); " +
+          "drop function if exists app.servico_criar(text, text, text, text, integer, integer, integer, jsonb);",
+      );
       // `begin` é no-op dentro de uma transação: as migrações correm na mesma.
       for (const nome of migracoes.slice(0, indice)) {
         await client.query(readFileSync(path.join(MIGRACOES, nome), "utf8"));

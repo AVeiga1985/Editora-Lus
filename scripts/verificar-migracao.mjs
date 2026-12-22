@@ -189,6 +189,12 @@ async function main() {
     await client.query("begin");
     let ficheiro = "";
     try {
+      // Remove a sobrecarga de 8 args (criada em 20261225) dentro da transação
+      // para que 20261215_fundacao.sql possa reaplicar sem ambiguidade.
+      await client.query(
+        "drop function if exists public.servico_criar(text, text, text, text, integer, integer, integer, jsonb); " +
+          "drop function if exists app.servico_criar(text, text, text, text, integer, integer, integer, jsonb);",
+      );
       for (ficheiro of restantes) {
         const sql = readFileSync(path.join(MIGRACOES, ficheiro), "utf8");
         process.stdout.write(`  · ${ficheiro} … `);

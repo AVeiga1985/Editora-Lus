@@ -35,3 +35,11 @@
 ## Deferred from: code review of story-o-relatorio-do-mes-e-o-aviso-de-atraso-plan (2026-12-20)
 
 - **F18 `bp_first` usa `min(arquivos.criado_em)` em OKR-1** — `supabase/migrations/20261224000000_relatorio_e_reclamacoes.sql:58-65`: verificar se `arquivos.criado_em` para `tipo='blueprint'` coincide sempre com o momento da primeira publicação do blueprint.
+
+
+## Deferred from: code review of story-publicar-o-livro-e-gerar-link-permanente-plan (2026-12-22)
+
+- Missing validation for `p_nome_original` in `app.arquivo_registar` (`supabase/migrations/20261230000000_e04_publicar_livro.sql:146`) — pre-existing pattern from E05 `app.arquivo_registar`.
+- Fragile `LIKE` path validation in `app.arquivo_registar` (`supabase/migrations/20261230000000_e04_publicar_livro.sql:71`) — pre-existing path validation pattern from E05 `app.arquivo_registar`.
+- Unrelated agent memory file modified in working tree (`_bmad-output/party-mode/memories/installed/memory.md`) — non-production memory file; exclude from story commit.
+- Duplicated `servico_criar` drop workaround in SQL verification scripts (`scripts/_testes-sql.mjs`, `scripts/verificar-migracao.mjs`) — pre-existing migration-replay workaround across SQL runners.

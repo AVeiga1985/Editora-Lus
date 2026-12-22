@@ -64,6 +64,7 @@ export function UploadEntrega({
   const [nomeAtivo, setNomeAtivo] = useState<string>("");
   const [feedback, setFeedback] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [registroPendente, setRegistroPendente] = useState<RegistroPendente | null>(null);
+  const [publicadoLocal, setPublicadoLocal] = useState<boolean>(Boolean(livroPublicadoEm));
   const inputBlueprintRef = useRef<HTMLInputElement>(null);
 
   const t = (chave: string) => textos[chave] ?? chave;
@@ -78,6 +79,7 @@ export function UploadEntrega({
   async function executarRegistro(dados: RegistroPendente) {
     setFase("registando");
     setFeedback(null);
+    const jaPublicado = Boolean(livroPublicadoEm) || publicadoLocal;
     try {
       const reg = await registarEntrega(dados);
       if (!reg.ok) {
@@ -86,7 +88,16 @@ export function UploadEntrega({
         return;
       }
       setRegistroPendente(null);
-      setFeedback({ tipo: "ok", texto: t(reg.chave) });
+      if (dados.tipo === "livro" && reg.publicado) {
+        setPublicadoLocal(true);
+      }
+      const mensagem =
+        dados.tipo === "livro" && reg.publicado
+          ? jaPublicado
+            ? t("admin.upload.sucesso_livro_nova_versao")
+            : t(reg.chave)
+          : t(reg.chave);
+      setFeedback({ tipo: "ok", texto: mensagem });
       router.refresh();
     } catch {
       setRegistroPendente(dados);

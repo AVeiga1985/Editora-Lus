@@ -189,4 +189,65 @@ describe("actions/admin", () => {
       estado: "concluido",
     });
   });
+
+  it("registarEntrega expõe linkToken retornado pelo RPC na publicação do livro (E04-REQ-01, E04-REQ-10)", async () => {
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        ok: true,
+        arquivo_id: "arq-livro-1",
+        publicado: true,
+        link_token: "tok-permanente-123",
+        estado_pedido: "aprovado",
+      },
+      error: null,
+    });
+
+    const res = await registarEntrega({
+      pedidoId: "p-1",
+      tipo: "livro",
+      formato: "pdf",
+      caminho: "p-1/livro/v1.pdf",
+      nomeOriginal: "livro.pdf",
+      tamanhoBytes: 4096,
+    });
+
+    expect(res).toEqual({
+      ok: true,
+      codigo: "arquivo_registado",
+      chave: "admin.upload.sucesso_livro_publicado",
+      estado: "aprovado",
+      publicado: true,
+      linkToken: "tok-permanente-123",
+    });
+  });
+
+  it("registarEntrega devolve linkToken null quando RPC omite link_token", async () => {
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        ok: true,
+        arquivo_id: "arq-bp-1",
+        publicado: true,
+        estado_pedido: "aguardando_aprovacao",
+      },
+      error: null,
+    });
+
+    const res = await registarEntrega({
+      pedidoId: "p-1",
+      tipo: "blueprint",
+      formato: "pdf",
+      caminho: "p-1/blueprint/v1.pdf",
+      nomeOriginal: "blueprint.pdf",
+      tamanhoBytes: 2048,
+    });
+
+    expect(res).toEqual({
+      ok: true,
+      codigo: "arquivo_registado",
+      chave: "admin.upload.sucesso_blueprint",
+      estado: "aguardando_aprovacao",
+      publicado: true,
+      linkToken: null,
+    });
+  });
 });
