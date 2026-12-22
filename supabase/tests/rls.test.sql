@@ -2078,6 +2078,123 @@ select is(
   'E02-REQ-51: gravação após envio final é recusada com ja_enviado'
 );
 
+-- -----------------------------------------------------------------------------
+-- E04 S2 — public.livro_marcar_aberto, app.pedido_fechar e app.pedido_resumo
+-- -----------------------------------------------------------------------------
+reset role;
+
+insert into app.pedidos (
+  id, cliente_id, numero, estado, inclui_criacao, valor_total_centavos,
+  livro_publicado_em, livro_aberto_em, link_token
+)
+values
+  (
+    '00000000-0000-4000-8000-00000000e401',
+    '00000000-0000-4000-8000-00000000e201',
+    9993,
+    'aprovado',
+    true,
+    10000,
+    now(),
+    null,
+    'tok-e04-s2-1'
+  ),
+  (
+    '00000000-0000-4000-8000-00000000e402',
+    '00000000-0000-4000-8000-00000000e201',
+    9994,
+    'aprovado',
+    true,
+    12000,
+    now(),
+    null,
+    'tok-e04-s2-2'
+  ),
+  (
+    '00000000-0000-4000-8000-00000000e403',
+    '00000000-0000-4000-8000-00000000e201',
+    9995,
+    'cancelado',
+    true,
+    10000,
+    now(),
+    null,
+    'tok-e04-s2-3'
+  )
+on conflict (id) do nothing;
+
+insert into app.pedido_itens (pedido_id, servico_id, nome_chave, valor_centavos, prazo_horas, ordem, entregue_em)
+values (
+  '00000000-0000-4000-8000-00000000e402',
+  (select id from app.servicos where nome_chave = 'isbn' limit 1),
+  'isbn',
+  2000,
+  24,
+  1,
+  null
+);
+
+-- app.pedido_fechar_interno não fecha pedido com inclui_criacao = true enquanto livro_aberto_em é null
+select is(
+  (app.pedido_fechar_interno('00000000-0000-4000-8000-00000000e401')->>'concluido')::boolean,
+  false,
+  'E04-S2: app.pedido_fechar_interno não conclui pedido antes da primeira abertura'
+);
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-00000000e201","role":"authenticated"}';
+
+-- pedido_resumo expõe campos de entrega
+select ok(
+  (public.pedido_resumo('00000000-0000-4000-8000-00000000e401')->>'livro_publicado_em') is not null
+  and (public.pedido_resumo('00000000-0000-4000-8000-00000000e401')->>'link_token') = 'tok-e04-s2-1',
+  'E04-S2: pedido_resumo expõe livro_publicado_em e link_token'
+);
+
+-- Primeira abertura sem itens pendentes conclui pedido e regista evento
+select is(
+  (public.livro_marcar_aberto('00000000-0000-4000-8000-00000000e401')->>'concluido')::boolean,
+  true,
+  'E04-REQ-04: primeira abertura sem pendências conclui o pedido'
+);
+
+select is(
+  (select count(*)::int from app.pedido_eventos
+    where pedido_id = '00000000-0000-4000-8000-00000000e401'
+      and chave_i18n = 'pedido.evento.livro_aberto'),
+  1,
+  'E04-REQ-04: primeira abertura regista pedido.evento.livro_aberto'
+);
+
+-- Segunda abertura é idempotente
+select is(
+  (public.livro_marcar_aberto('00000000-0000-4000-8000-00000000e401')->>'primeira_abertura')::boolean,
+  false,
+  'E04-REQ-04: segunda abertura é idempotente (primeira_abertura = false)'
+);
+
+-- Primeira abertura com item pendente grava livro_aberto_em mas não conclui
+select is(
+  (public.livro_marcar_aberto('00000000-0000-4000-8000-00000000e402')->>'concluido')::boolean,
+  false,
+  'E04-REQ-04 / AD-21: primeira abertura com item pendente não conclui pedido'
+);
+
+-- Pedido cancelado é recusado
+select is(
+  (public.livro_marcar_aberto('00000000-0000-4000-8000-00000000e403')->>'codigo'),
+  'estado_invalido',
+  'E04-S2: livro_marcar_aberto recusa pedido cancelado'
+);
+
+-- Outro utilizador é recusado
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a2","role":"authenticated"}';
+select is(
+  (public.livro_marcar_aberto('00000000-0000-4000-8000-00000000e401')->>'codigo'),
+  'pedido_nao_encontrado',
+  'E04-S2: livro_marcar_aberto recusa não-dono'
+);
+
 reset role;
 
 select * from finish();

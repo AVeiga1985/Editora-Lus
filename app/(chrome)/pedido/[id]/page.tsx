@@ -6,17 +6,20 @@ import { Suspense } from "react";
 import { BriefingDoAutor } from "@/components/briefing/briefing";
 import { EtapasDoPedido } from "@/components/briefing/etapas";
 import { EspacoDoBlueprint } from "@/components/blueprint/espaco-blueprint";
+import { EspacoDoLivro, type FormatoDisponivel } from "@/components/livro/espaco-livro";
 import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
 import PainelDoPedidoLoader from "@/components/pedido/painel-loader";
 import { lerResumoDoBlueprint, type ResumoDoBlueprint } from "@/lib/blueprint/leitura";
 import { lerRespostasDoBriefing } from "@/lib/briefing/leitura";
 import type { RespostaDoBriefing } from "@/lib/dominio/briefing";
+import { lerFormatosDoLivro } from "@/lib/livro/leitura";
 import { montarOGravarPix } from "@/lib/pedido/pix";
 import { gerarQrDados, type QrDoPix } from "@/lib/pix/qr";
 import { guardaDeConta } from "@/lib/auth/guarda";
 import {
   CHAVES_DO_BLUEPRINT,
   CHAVES_DO_BRIEFING,
+  CHAVES_DO_LIVRO,
   CHAVES_DO_PEDIDO,
   chavesDoEcra,
   preencher,
@@ -60,6 +63,20 @@ export async function PedidoDoCliente({ params }: { params: Promise<{ id: string
     credenciaisDoStorage(),
   ]);
   if (!lida) notFound();
+
+  if (lida.inclui_criacao && lida.livro_publicado_em) {
+    const formatosMap = await lerFormatosDoLivro(id);
+    const formatosDisponiveis = Object.keys(formatosMap) as FormatoDisponivel[];
+    const urlPublica = lida.link_token ? `/l/${lida.link_token}` : null;
+    return (
+      <ColunaDoLivro
+        ficha={lida}
+        formatosDisponiveis={formatosDisponiveis}
+        urlPublica={urlPublica}
+        chaves={chavesDoEcra(conta.perfil.idioma, [...CHAVES_DO_PEDIDO, ...CHAVES_DO_LIVRO])}
+      />
+    );
+  }
 
   if (lida.inclui_criacao) {
     const resumoBlueprint = await lerResumoDoBlueprint(id);
@@ -290,6 +307,58 @@ function ColunaDoBlueprint({
       <EspacoDoBlueprint
         resumo={resumo}
         urlAssinada={urlAssinada}
+        textos={chaves.textos}
+      />
+
+      <hr className="my-8 border-0 border-t border-rule" />
+
+      <p className="m-label">{chaves.rodape}</p>
+    </main>
+  );
+}
+
+function ColunaDoLivro({
+  ficha,
+  formatosDisponiveis,
+  urlPublica,
+  chaves,
+}: {
+  ficha: NonNullable<Awaited<ReturnType<typeof lerPedido>>>;
+  formatosDisponiveis: FormatoDisponivel[];
+  urlPublica: string | null;
+  chaves: ReturnType<typeof chavesDoEcra>;
+}) {
+  const t = (chave: string) => chaves.textos[chave] ?? chave;
+
+  return (
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-[1140px] px-5 py-10 sm:py-14"
+      lang={chaves.locale}
+    >
+      <p className="m-label">{chaves.rotulo}</p>
+
+      <section className="mt-3 flex flex-col gap-3" aria-labelledby="pedido-titulo">
+        <h1
+          id="pedido-titulo"
+          className="font-voice text-[clamp(30px,5vw,44px)] leading-[1.04] font-medium tracking-[-0.03em]"
+        >
+          {preencher(t("pedido.titulo"), { numero: ficha.numero ?? "" })}
+        </h1>
+      </section>
+
+      <div className="mt-6">
+        <EtapasDoPedido atual="producao" textos={chaves.textos} />
+      </div>
+
+      <hr className="my-8 border-0 border-t border-rule" />
+
+      <EspacoDoLivro
+        ficha={ficha}
+        formatosDisponiveis={formatosDisponiveis}
+        urlPublica={urlPublica}
+        locale={chaves.locale}
         textos={chaves.textos}
       />
 

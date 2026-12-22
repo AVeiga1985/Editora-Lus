@@ -123,6 +123,9 @@ export type FichaDoPedido = {
   pagamento_confirmado_em: string | null;
   cancelado_em: string | null;
   respostas_enviadas_em?: string | null;
+  livro_publicado_em?: string | null;
+  livro_aberto_em?: string | null;
+  link_token?: string | null;
   itens: ItemDoPedido[];
 };
 
