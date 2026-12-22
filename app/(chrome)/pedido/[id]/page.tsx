@@ -8,7 +8,6 @@ import { EtapasDoPedido } from "@/components/briefing/etapas";
 import { EspacoDoBlueprint } from "@/components/blueprint/espaco-blueprint";
 import { BlocoPix, ComposicaoCongelada } from "@/components/pedido/ficha";
 import PainelDoPedidoLoader from "@/components/pedido/painel-loader";
-import { gerarUrlBlueprintAssinada } from "@/actions/blueprint";
 import { lerResumoDoBlueprint, type ResumoDoBlueprint } from "@/lib/blueprint/leitura";
 import { lerRespostasDoBriefing } from "@/lib/briefing/leitura";
 import type { RespostaDoBriefing } from "@/lib/dominio/briefing";
@@ -64,13 +63,17 @@ export async function PedidoDoCliente({ params }: { params: Promise<{ id: string
 
   if (lida.inclui_criacao) {
     const resumoBlueprint = await lerResumoDoBlueprint(id);
-    if (resumoBlueprint && (resumoBlueprint.blueprint_publicado_em || resumoBlueprint.arquivo)) {
-      const urlResultado = await gerarUrlBlueprintAssinada(id);
+    if (
+      resumoBlueprint &&
+      (resumoBlueprint.blueprint_publicado_em ||
+        resumoBlueprint.versao_atual ||
+        resumoBlueprint.arquivo)
+    ) {
       return (
         <ColunaDoBlueprint
           ficha={lida}
           resumo={resumoBlueprint}
-          urlAssinada={urlResultado.ok ? urlResultado.url : null}
+          urlAssinada={null}
           chaves={chavesDoEcra(conta.perfil.idioma, [...CHAVES_DO_PEDIDO, ...CHAVES_DO_BLUEPRINT])}
         />
       );

@@ -9,13 +9,19 @@ import {
   entregarServico,
   reenviarAviso,
 } from "@/actions/admin";
+import { publicarBlueprintMarkdown } from "@/actions/blueprint";
 import { UploadEntrega } from "@/components/admin/upload-entrega";
+import {
+  MarkdownBlueprintViewer,
+  type MarcacaoLocal,
+} from "@/components/blueprint/markdown-viewer";
 import type {
   ArquivoEntrega,
   ItemOperacao,
   LinhaOperacao,
   RespostaDoBriefing,
 } from "@/lib/admin/leitura";
+import type { ResumoDoBlueprint } from "@/lib/blueprint/leitura";
 import { dataDaEditora, preencher } from "@/lib/i18n";
 
 type Props = {
@@ -23,6 +29,7 @@ type Props = {
   itens: ItemOperacao[];
   respostas: RespostaDoBriefing[];
   arquivos?: ArquivoEntrega[];
+  resumoBlueprint?: ResumoDoBlueprint | null;
   textos: Record<string, string>;
   valorFormatado: string;
   notificacaoHora: string | null;
@@ -36,6 +43,7 @@ export function PapelDoPedido({
   itens,
   respostas,
   arquivos = [],
+  resumoBlueprint = null,
   textos,
   valorFormatado,
   notificacaoHora,
@@ -50,7 +58,9 @@ export function PapelDoPedido({
   const [pendenteReenviar, iniciarReenviar] = useTransition();
   const [pendenteComprovante, iniciarComprovante] = useTransition();
   const [pendenteEntregar, iniciarEntregar] = useTransition();
+  const [pendenteBlueprint, iniciarBlueprint] = useTransition();
   const [itemEntregando, setItemEntregando] = useState<string | null>(null);
+  const [markdownRascunho, setMarkdownRascunho] = useState("");
   const [feedback, setFeedback] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
 
   const t = (chave: string) => textos[chave] ?? chave;
@@ -147,6 +157,63 @@ export function PapelDoPedido({
 
   const cancelado = pedido.estado === "cancelado";
   const podeConfirmar = pedido.estado === "em_analise";
+  const blueprintAprovado = Boolean(
+    resumoBlueprint?.aprovado_em || pedido.aprovado_em || pedido.estado === "aprovado",
+  );
+  const versaoAtualId = resumoBlueprint?.versao_atual?.id ?? null;
+  const marcacoesBlueprint: MarcacaoLocal[] = (resumoBlueprint?.revisoes ?? []).flatMap((rev) =>
+    (rev.anotacoes ?? [])
+      .filter((a) => !versaoAtualId || !a.versao_id || a.versao_id === versaoAtualId)
+      .map((a) => ({
+        ...a,
+        chaveLocal: a.id ?? `rev-${rev.rodada}-${a.bloco_indice}-${a.offset_inicio}`,
+        rascunho: false,
+        rodada: rev.rodada,
+      })),
+  );
+
+  function aoCarregarArquivoMd(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 512 * 1024) {
+      setFeedback({ tipo: "erro", texto: t("erros.comentario_invalido") });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setMarkdownRascunho(reader.result);
+      }
+    };
+    reader.onerror = () => {
+      setFeedback({ tipo: "erro", texto: t("erros.erro_desconhecido") });
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function aoPublicarMarkdown() {
+    setFeedback(null);
+    const limpo = markdownRascunho.trim();
+    if (!limpo) {
+      setFeedback({ tipo: "erro", texto: t("erros.comentario_invalido") });
+      return;
+    }
+    iniciarBlueprint(async () => {
+      try {
+        const res = await publicarBlueprintMarkdown(pedido.pedido_id, limpo);
+        if (!res.ok) {
+          setFeedback({ tipo: "erro", texto: t(res.chave) });
+          return;
+        }
+        setMarkdownRascunho("");
+        setFeedback({ tipo: "ok", texto: t("pedido.evento.blueprint_publicado") });
+        router.refresh();
+      } catch {
+        setFeedback({ tipo: "erro", texto: t("erros.erro_desconhecido") });
+      }
+    });
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -282,6 +349,97 @@ export function PapelDoPedido({
         arquivos={arquivos}
         textos={textos}
       />
+
+      {pedido.inclui_criacao ? (
+        <section className="flex flex-col gap-4 rounded-[2px] border border-rule bg-paper-2 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="m-label text-ink-3">{t("blueprint.titulo")}</h2>
+            {resumoBlueprint?.versao_atual ? (
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-3 tabular-nums">
+                v{resumoBlueprint.versao_atual.versao}
+              </span>
+            ) : null}
+          </div>
+
+          {!blueprintAprovado && !cancelado ? (
+            <div className="flex flex-col gap-3 rounded-[2px] border border-rule bg-paper p-4">
+              <label className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-2">
+                {t("blueprint.admin.publicarMd")}
+                <input
+                  type="file"
+                  accept=".md,text/markdown,text/plain"
+                  onChange={aoCarregarArquivoMd}
+                  className="mt-2 block w-full text-xs text-ink-2 file:me-3 file:rounded-[2px] file:border file:border-rule-2 file:bg-paper-2 file:px-3 file:py-1.5 file:font-mono file:text-[10px] file:uppercase"
+                />
+              </label>
+              <textarea
+                value={markdownRascunho}
+                onChange={(e) => setMarkdownRascunho(e.target.value)}
+                rows={6}
+                placeholder={t("blueprint.admin.colarMd")}
+                aria-label={t("blueprint.admin.colarMd")}
+                className="w-full rounded-[2px] border border-rule-2 bg-paper p-2.5 font-mono text-[12px] text-ink focus:border-ink focus:outline-none"
+              />
+              <button
+                type="button"
+                disabled={pendenteBlueprint || !markdownRascunho.trim()}
+                onClick={aoPublicarMarkdown}
+                className="min-h-10 self-start rounded-[2px] bg-accent-fill px-4 py-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-accent-ink disabled:opacity-50"
+              >
+                {pendenteBlueprint
+                  ? t("blueprint.admin.publicando")
+                  : t("blueprint.admin.publicarBotao")}
+              </button>
+            </div>
+          ) : null}
+
+          {resumoBlueprint?.versao_atual?.conteudo_md ? (
+            <MarkdownBlueprintViewer
+              conteudoMd={resumoBlueprint.versao_atual.conteudo_md}
+              modo="leitura"
+              marcacoes={marcacoesBlueprint}
+              textos={textos}
+            />
+          ) : null}
+
+          {(resumoBlueprint?.revisoes ?? []).length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <h3 className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-3">
+                {t("blueprint.admin.revisoes")}
+              </h3>
+              {(resumoBlueprint?.revisoes ?? []).map((rev) => (
+                <div
+                  key={rev.id}
+                  className="rounded-[2px] border border-rule bg-paper p-3 text-sm text-ink"
+                >
+                  <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-3">
+                    {preencher(t("blueprint.admin.rodada"), { n: rev.rodada })} ·{" "}
+                    {rev.atendida_em ? t("blueprint.admin.atendida") : t("blueprint.admin.aberta")}
+                  </p>
+                  {rev.comentario_geral ? (
+                    <p className="mt-1 font-voice text-[14px] text-ink">{rev.comentario_geral}</p>
+                  ) : null}
+                  {(rev.anotacoes ?? []).length > 0 ? (
+                    <ul className="mt-2 flex flex-col gap-1.5 border-t border-rule pt-2">
+                      {(rev.anotacoes ?? []).map((a) => (
+                        <li
+                          key={a.id ?? `${rev.rodada}-${a.bloco_indice}-${a.offset_inicio}`}
+                          className="text-[13px] text-ink-2"
+                        >
+                          <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-3">
+                            &ldquo;{a.trecho}&rdquo;
+                          </span>{" "}
+                          — {a.comentario}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="rounded-[2px] border border-rule bg-paper-2 p-5">
         <h2 className="m-label mb-3 text-ink-3">{t("admin.papel.secao.servicos")}</h2>

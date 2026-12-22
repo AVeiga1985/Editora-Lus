@@ -11,6 +11,7 @@ import {
   notificacaoPendenteHaMaisDe10Min,
   registarAvisosDeAtrasoDoPapel,
 } from "@/lib/admin/leitura";
+import { lerResumoDoBlueprint } from "@/lib/blueprint/leitura";
 import { guardaDoPainel } from "@/lib/auth/painel";
 import { textos } from "@/lib/i18n";
 
@@ -40,7 +41,10 @@ async function PapelConteudo({ params }: Props) {
   const t = (chave: string) => (catalogo as Record<string, string>)[chave] ?? chave;
   const locale = perfil.idioma === "en" ? "en-US" : perfil.idioma === "es" ? "es-ES" : "pt-BR";
 
-  const { ok, pedido, itens, respostas, arquivos } = await lerPapelDoPedido(id);
+  const [{ ok, pedido, itens, respostas, arquivos }, resumoBlueprint] = await Promise.all([
+    lerPapelDoPedido(id),
+    lerResumoDoBlueprint(id),
+  ]);
 
   if (!ok || !pedido) {
     return (
@@ -95,6 +99,7 @@ async function PapelConteudo({ params }: Props) {
         itens={itens}
         respostas={respostas}
         arquivos={arquivos}
+        resumoBlueprint={resumoBlueprint}
         textos={catalogo}
         valorFormatado={formatarReais(pedido.valor_total_centavos, locale)}
         notificacaoHora={

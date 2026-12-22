@@ -12,6 +12,34 @@ export type ArquivoDoBlueprint = {
   criado_em: string;
 };
 
+export type VersaoDoBlueprint = {
+  id: string;
+  versao: number;
+  conteudo_md: string;
+  publicado_em: string;
+};
+
+export type AnotacaoDoBlueprint = {
+  id?: string;
+  versao_id?: string;
+  bloco_indice: number;
+  trecho: string;
+  offset_inicio: number;
+  offset_fim: number;
+  comentario: string;
+  criado_em?: string;
+};
+
+export type RevisaoDoBlueprint = {
+  id: string;
+  rodada: number;
+  versao_id: string | null;
+  comentario_geral: string | null;
+  criado_em: string;
+  atendida_em: string | null;
+  anotacoes: AnotacaoDoBlueprint[];
+};
+
 export type ResumoDoBlueprint = {
   pedido_id: string;
   estado: string;
@@ -21,6 +49,8 @@ export type ResumoDoBlueprint = {
   revisoes_restantes: number;
   revisao_aberta: boolean;
   arquivo: ArquivoDoBlueprint | null;
+  versao_atual?: VersaoDoBlueprint | null;
+  revisoes?: RevisaoDoBlueprint[];
 };
 
 /**
