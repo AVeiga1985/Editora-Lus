@@ -1051,4 +1051,13 @@ export const en: Textos = {
   "livro.erro.formato_ausente": "This format is not yet available for this book.",
   "livro.erro.tentar_de_novo": "Try again",
   "erros.storage_indisponivel": "We could not load the file right now. Please try again — your book is still available.",
+
+  "livro.publico.kicker": "Published edition · Editora LUS",
+  "livro.publico.titulo": "Published book",
+  "livro.publico.subtitulo": "Read directly on this page or download the PDF or EPUB edition.",
+  "livro.publico.leitor.titulo": "Reading",
+  "livro.publico.downloads.titulo": "Download",
+  "livro.publico.downloads.nota": "Available in reading formats only.",
+  "livro.publico.publicado_em": "Published on {data}",
+  "livro.publico.sem_formatos": "No reading formats available right now.",
 };

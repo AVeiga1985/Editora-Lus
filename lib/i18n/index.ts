@@ -645,6 +645,32 @@ export const CHAVES_DO_LIVRO = [
   "briefing.etapas.producao",
 ] as const satisfies readonly ChaveI18n[];
 
+/** Chaves da página pública permanente do livro (`/l/[token]`, E04/S3). */
+export const CHAVES_DO_LIVRO_PUBLICO = [
+  "livro.publico.kicker",
+  "livro.publico.titulo",
+  "livro.publico.subtitulo",
+  "livro.publico.leitor.titulo",
+  "livro.publico.downloads.titulo",
+  "livro.publico.downloads.nota",
+  "livro.publico.publicado_em",
+  "livro.publico.sem_formatos",
+  "livro.leitor.carregando",
+  "livro.leitor.tela_cheia",
+  "livro.leitor.fechar_tela_cheia",
+  "livro.leitor.formato_nav",
+  "livro.leitor.anterior",
+  "livro.leitor.proxima",
+  "livro.leitor.pdf_titulo",
+  "livro.leitor.pdf_fallback",
+  "livro.leitor.epub_vazio",
+  "livro.downloads.pdf",
+  "livro.downloads.epub",
+  "livro.erro.tentar_de_novo",
+  "erros.storage_indisponivel",
+  "site.nome",
+] as const satisfies readonly ChaveI18n[];
+
 /**
  * O nome de um serviço do catálogo, pela chave que a base guarda
  * (`nome_chave`). O catálogo cresce por migração; um serviço sem texto cai no

@@ -1071,6 +1071,15 @@ export const pt = {
   "livro.erro.formato_ausente": "Este formato ainda não está disponível para este livro.",
   "livro.erro.tentar_de_novo": "Tentar de novo",
   "erros.storage_indisponivel": "Não conseguimos carregar o ficheiro agora. Tente outra vez — o seu livro continua disponível.",
+
+  "livro.publico.kicker": "Edição publicada · Editora LUS",
+  "livro.publico.titulo": "Obra publicada",
+  "livro.publico.subtitulo": "Leia diretamente nesta página ou descarregue a versão em PDF ou EPUB.",
+  "livro.publico.leitor.titulo": "Leitura",
+  "livro.publico.downloads.titulo": "Descarregar",
+  "livro.publico.downloads.nota": "Disponível apenas nos formatos de leitura.",
+  "livro.publico.publicado_em": "Publicado em {data}",
+  "livro.publico.sem_formatos": "Nenhum formato de leitura disponível neste momento.",
 } as const;
 
 export type ChaveI18n = keyof typeof pt;

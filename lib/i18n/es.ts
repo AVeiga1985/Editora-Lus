@@ -1055,4 +1055,13 @@ export const es: Textos = {
   "livro.erro.formato_ausente": "Este formato aún no está disponible para este libro.",
   "livro.erro.tentar_de_novo": "Intentar de nuevo",
   "erros.storage_indisponivel": "No pudimos cargar el archivo ahora. Inténtalo de nuevo — tu libro sigue disponible.",
+
+  "livro.publico.kicker": "Edición publicada · Editora LUS",
+  "livro.publico.titulo": "Obra publicada",
+  "livro.publico.subtitulo": "Lee directamente en esta página o descarga la edición en PDF o EPUB.",
+  "livro.publico.leitor.titulo": "Lectura",
+  "livro.publico.downloads.titulo": "Descargar",
+  "livro.publico.downloads.nota": "Disponible solo en formatos de lectura.",
+  "livro.publico.publicado_em": "Publicado el {data}",
+  "livro.publico.sem_formatos": "Ningún formato de lectura disponible en este momento.",
 };
