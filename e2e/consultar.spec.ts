@@ -40,24 +40,21 @@ test("a lista abre com os dois grupos e nenhum preço (REQ-38)", async ({ page }
   await expect(page.locator("[data-pix], [data-total]")).toHaveCount(0);
 });
 
-test("a barra conta, não soma: zero escolhido desabilita o botão (REQ-38)", async ({ page }) => {
+test("sem sessão, a barra mostra o link de entrada e nenhum botão de envio (E07-REQ-08)", async ({ page }) => {
   await page.goto("/consultar");
 
-  const botao = page.locator(".m-consulta__botao");
-  await expect(page.locator("[data-contagem]")).toContainText("0 serviços escolhidos");
-  await expect(botao).toBeDisabled();
-  // O motivo do bloqueio, ligado por `aria-describedby`.
-  await expect(botao).toHaveAttribute("aria-describedby", "consulta-motivo");
+  const barra = page.locator(".m-consulta__barra");
+  await expect(barra.locator('button[type="submit"]')).toHaveCount(0);
 
-  // Marcar conta: o botão acorda com a contagem no rótulo.
+  const linkEntrar = page.locator("[data-consulta-entrar]");
+  await expect(linkEntrar).toBeVisible();
+  await expect(linkEntrar).toHaveText("Entrar e pedir o orçamento");
+  await expect(page.locator("[data-contagem]")).toContainText("0 serviços escolhidos");
+
   const caixa = page.locator('input[name="servicos"]').first();
-  const id = await caixa.getAttribute("value");
-  expect(id).toBeTruthy();
   await caixa.check();
   await expect(page.locator("[data-contagem]")).toContainText("1 serviço escolhido");
-  await expect(botao).toBeEnabled();
-  await expect(botao).not.toHaveAttribute("aria-describedby");
-  await expect(botao).toHaveText("Fazer consulta · 1");
+  await expect(linkEntrar).toHaveText("Entrar e pedir o orçamento");
 });
 
 test("a escolha vive na URL e sobrevive à recarga (REQ-39)", async ({ page }) => {
@@ -80,29 +77,38 @@ test("a escolha vive na URL e sobrevive à recarga (REQ-39)", async ({ page }) =
   await expect(page).not.toHaveURL(/servicos=/);
 });
 
-test("sem sessão, o envio leva a `/entrar` com os ids no destino (REQ-39)", async ({ page }) => {
+test("sem sessão, com dois serviços marcados, o link leva a `/entrar` com os ids no destino (E07-REQ-09, E07-REQ-10)", async ({ page }) => {
   await page.goto("/consultar");
 
   // Sem sessão a tela diz o que vai acontecer, antes de o dizer o clique.
   await expect(page.locator("[data-sem-sessao]")).toContainText(/Entre para pedir o orçamento/i);
 
-  const caixa = page.locator('input[name="servicos"]').first();
-  const id = await caixa.getAttribute("value");
-  expect(id).toBeTruthy();
+  const caixas = page.locator('input[name="servicos"]');
+  const id1 = await caixas.nth(0).getAttribute("value");
+  const id2 = await caixas.nth(1).getAttribute("value");
+  expect(id1).toBeTruthy();
+  expect(id2).toBeTruthy();
 
-  await caixa.check();
-  await page.locator(".m-consulta__botao").click();
+  await caixas.nth(0).check();
+  await caixas.nth(1).check();
+  await expect(page.locator("[data-contagem]")).toContainText("2 serviços escolhidos");
 
-  // A navegação é inteira: a escolha vai no `destino`, não no corpo. O
-  // parâmetro chega codificado (`?` vira `%3F`), e por isso compara-se o que
-  // ele contém depois de descodificado — não o texto codificado consigo mesmo
-  // (R3: a asserção anterior nunca podia passar).
+  await page.locator("[data-consulta-entrar]").click();
+
+  // A navegação é inteira: a escolha vai no `destino`, não no corpo.
   await page.waitForURL(/\/entrar\?destino=/);
   const destino = new URL(page.url()).searchParams.get("destino") ?? "";
-  expect(destino).toBe(`/consultar?servicos=${id}`);
-  expect(new URL(destino, "http://local").searchParams.get("servicos")).toBe(id);
+  expect(destino).toBe(`/consultar?servicos=${id1},${id2}`);
+  expect(new URL(destino, "http://local").searchParams.get("servicos")).toBe(`${id1},${id2}`);
+  await expect(page.locator('input[name="destino"]')).toHaveValue(destino);
   // E não gravou nada: sem recibo, sem estado de envio.
   await expect(page.locator("[data-consulta-recebida]")).toHaveCount(0);
+
+  // Regresso a `/consultar` com o destino preservado devolve os dois serviços marcados e a contagem (E07-REQ-10).
+  await page.goto(destino);
+  await expect(page.locator(`input[name="servicos"][value="${id1}"]`)).toBeChecked();
+  await expect(page.locator(`input[name="servicos"][value="${id2}"]`)).toBeChecked();
+  await expect(page.locator("[data-contagem]")).toContainText("2 serviços escolhidos");
 });
 
 test("a ponte da composição leva a `/consultar` (REQ-10, S2)", async ({ page }) => {

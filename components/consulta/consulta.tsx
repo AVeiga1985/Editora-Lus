@@ -33,7 +33,7 @@ type Props = {
   indisponiveis: number;
   /** Outros parâmetros da URL a preservar. */
   outros: Record<string, string | undefined>;
-  /** Há sessão? Sem ela, o envio leva a entrar em vez de gravar. */
+  /** Há sessão? Sem ela, a barra mostra o link para entrar com a escolha na URL. */
   comSessao: boolean;
   /** A consulta mais recente ainda aberta: a nota informativa, se houver. */
   aberta: { consulta_id: string; criado_em: string } | null;
@@ -248,6 +248,12 @@ export default function Consulta({
       : n === 1
         ? t("consulta.contagem.um")
         : preencher(t("consulta.contagem.varios"), { n });
+  // AIDEV-NOTE: incluiCriacao: true é intencional aqui (sem livro em /consultar) para omitir ?livro=0.
+  const busca = escreverEscolha(
+    { incluiCriacao: true, servicos: [...selecao] },
+    outrosDaEscolha,
+  ).replaceAll("%2C", ",");
+  const hrefEntrada = `/entrar?destino=${encodeURIComponent(`/consultar${busca}`)}`;
 
   return (
     <main id="conteudo" tabIndex={-1} className="flex-1">
@@ -311,17 +317,7 @@ export default function Consulta({
           evento.preventDefault();
           if (vazio || enviando) return;
           if (!comSessao) {
-            // Sem sessão, a escolha vai na URL do destino e volta marcada
-            // depois do login (REQ-39). A escolha é a de agora, não a da
-            // carga da página: quem marcou depois do carregamento não perde
-            // as caixas ao entrar — e a escrita é a mesma função da URL.
-            const busca = escreverEscolha(
-              { incluiCriacao: true, servicos: [...selecao] },
-              outrosDaEscolha,
-            ).replaceAll("%2C", ",");
-            // A navegação é do router: o destino é interno, e o Next faz a
-            // transição suave para `/entrar` com a escolha no parâmetro.
-            router.push(`/entrar?destino=${encodeURIComponent(`/consultar${busca}`)}`);
+            router.push(hrefEntrada);
             return;
           }
           void pedir();
@@ -379,8 +375,9 @@ export default function Consulta({
 
         {/*
           A barra conta, não soma (EXPERIENCE §`consulta-bar`): a contagem à
-          esquerda e a ação à direita, com o motivo do bloqueio ligado por
-          `aria-describedby`. Sem valor, sem total, sem "a partir de".
+          esquerda e a ação à direita (botão com `aria-describedby` quando há
+          sessão, ou link `[data-consulta-entrar]` sem sessão). Sem valor, sem
+          total, sem "a partir de".
         */}
         <div className="m-consulta__barra" data-bar>
           {/*
@@ -399,15 +396,25 @@ export default function Consulta({
             <br />
             {vazio ? t("consulta.contagem.nota") : t("consulta.contagem.nota.escolhido")}
           </p>
-          <button
-            type="submit"
-            className="m-button m-button--primary m-consulta__botao"
-            disabled={vazio || enviando}
-            aria-busy={enviando || undefined}
-            aria-describedby={vazio ? "consulta-motivo" : undefined}
-          >
-            {rotuloDoBotao}
-          </button>
+          {comSessao ? (
+            <button
+              type="submit"
+              className="m-button m-button--primary m-consulta__botao"
+              disabled={vazio || enviando}
+              aria-busy={enviando || undefined}
+              aria-describedby={vazio ? "consulta-motivo" : undefined}
+            >
+              {rotuloDoBotao}
+            </button>
+          ) : (
+            <a
+              href={hrefEntrada}
+              className="m-button m-button--primary m-consulta__botao"
+              data-consulta-entrar
+            >
+              {t("consulta.entrar")}
+            </a>
+          )}
         </div>
       </form>
       </div>

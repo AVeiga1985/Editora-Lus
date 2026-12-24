@@ -58,3 +58,23 @@ test("sem sessão, o motivo #compor-catalogo-nota segue o idioma em pt, en e es 
     await expect(nota).toContainText(caso.texto);
   }
 });
+
+test("sem sessão em /consultar, [data-consulta-entrar] acompanha o idioma em pt, en e es (INV-6, INV-7)", async ({
+  page,
+  baseURL,
+}) => {
+  const casos = [
+    { lang: "pt", texto: "Entrar e pedir o orçamento" },
+    { lang: "en", texto: "Sign in and ask for the quote" },
+    { lang: "es", texto: "Entrar y pedir el presupuesto" },
+  ] as const;
+
+  for (const caso of casos) {
+    await page.context().addCookies([{ name: "lang", value: caso.lang, url: baseURL ?? "http://127.0.0.1:3100" }]);
+    await page.goto("/consultar");
+    const link = page.locator("[data-consulta-entrar]");
+    await expect(link).toBeVisible();
+    await expect(link).toHaveText(caso.texto);
+    await expect(link).toHaveAttribute("href", "/entrar?destino=%2Fconsultar");
+  }
+});

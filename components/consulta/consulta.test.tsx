@@ -384,19 +384,46 @@ describe("Consulta", () => {
 });
 
 describe("Consulta — sem sessão", () => {
-  it("o envio leva a `/entrar` com a escolha, em vez de gravar (REQ-39)", () => {
-    routerMock.push.mockClear();
-    const enviar = vi.fn(async (): Promise<RespostaDaConsulta> => {
-      throw new Error("sem sessão não se grava");
-    });
-    montar({ comSessao: false, escolhidos: [A], enviar });
-    expect(caixa(ROTULO_A).checked).toBe(true);
+  it("com 0 serviços, mostra o link de entrada e nenhum botão de envio (E07-REQ-08)", () => {
+    montar({ comSessao: false, escolhidos: [] });
     expect(document.querySelector("[data-sem-sessao]")?.textContent).toBe(TEXTO["consulta.sem_sessao"]);
+    expect(document.querySelector('.m-consulta__barra button[type="submit"]')).toBeNull();
+    const link = document.querySelector("[data-consulta-entrar]") as HTMLAnchorElement | null;
+    expect(link).toBeTruthy();
+    expect(link?.textContent).toBe(TEXTO["consulta.entrar"]);
+    expect(link?.getAttribute("href")).toBe(
+      `/entrar?destino=${encodeURIComponent("/consultar")}`,
+    );
+  });
 
-    fireEvent.click(botao() as HTMLButtonElement);
-    expect(enviar).not.toHaveBeenCalled();
-    expect(routerMock.push).toHaveBeenCalledWith(
-      `/entrar?destino=${encodeURIComponent(`/consultar?servicos=${A}`)}`,
+  it("com 2 serviços marcados, o link leva a `/entrar` com os dois ids no destino (E07-REQ-08, E07-REQ-09)", () => {
+    montar({ comSessao: false, escolhidos: [A, B] });
+    expect(caixa(ROTULO_A).checked).toBe(true);
+    expect(caixa(ROTULO_B).checked).toBe(true);
+    expect(document.querySelector('.m-consulta__barra button[type="submit"]')).toBeNull();
+    const link = document.querySelector("[data-consulta-entrar]") as HTMLAnchorElement | null;
+    expect(link).toBeTruthy();
+    expect(link?.textContent).toBe(TEXTO["consulta.entrar"]);
+    expect(link?.getAttribute("href")).toBe(
+      `/entrar?destino=${encodeURIComponent(`/consultar?servicos=${A},${B}`)}`,
+    );
+  });
+
+  it("atualiza o `href` do link quando o visitante marca mais serviços (E07-REQ-09)", () => {
+    montar({ comSessao: false, escolhidos: [A] });
+    fireEvent.click(caixa(ROTULO_C));
+    const link = document.querySelector("[data-consulta-entrar]") as HTMLAnchorElement | null;
+    expect(link?.getAttribute("href")).toBe(
+      `/entrar?destino=${encodeURIComponent(`/consultar?servicos=${A},${C}`)}`,
+    );
+  });
+
+  it("limpa `servicos` do `href` quando o visitante desmarca o último serviço", () => {
+    montar({ comSessao: false, escolhidos: [A] });
+    fireEvent.click(caixa(ROTULO_A));
+    const link = document.querySelector("[data-consulta-entrar]") as HTMLAnchorElement | null;
+    expect(link?.getAttribute("href")).toBe(
+      `/entrar?destino=${encodeURIComponent("/consultar")}`,
     );
   });
 });
