@@ -45,6 +45,10 @@ export const MAPA_DE_ERROS: Record<string, string> = {
   email_invalido: "erros.email_invalido",
   email_em_uso: "erros.email_em_uso",
   nome_obrigatorio: "erros.nome_obrigatorio",
+  assunto_obrigatorio: "erros.assunto_obrigatorio",
+  texto_obrigatorio: "erros.texto_obrigatorio",
+  pedido_alheio: "erros.pedido_alheio",
+  acesso_negado: "erros.acesso_negado",
   erro_desconhecido: "erros.erro_desconhecido",
 };
 

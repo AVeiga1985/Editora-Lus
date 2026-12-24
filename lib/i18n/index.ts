@@ -645,6 +645,59 @@ export const CHAVES_DO_LIVRO = [
   "briefing.etapas.producao",
 ] as const satisfies readonly ChaveI18n[];
 
+/** Chaves do suporte em plataforma no Espaço do Autor (`/suporte`, `/suporte/[id]`, E06/S1). */
+export const CHAVES_DO_SUPORTE = [
+  "suporte.tab",
+  "suporte.titulo",
+  "suporte.meta_lista_zero",
+  "suporte.meta_lista_um",
+  "suporte.meta_lista",
+  "suporte.nova",
+  "suporte.nova_titulo",
+  "suporte.cancelar",
+  "suporte.voltar",
+  "suporte.vazio",
+  "suporte.assunto",
+  "suporte.assunto_placeholder",
+  "suporte.assunto_erro",
+  "suporte.tipo",
+  "suporte.tipo_ajuda",
+  "suporte.tipo_duvida",
+  "suporte.tipo_reclamacao",
+  "suporte.tipo_erro",
+  "suporte.pedido_referencia",
+  "suporte.pedido_nenhum",
+  "suporte.pedido_sem",
+  "suporte.pedido_prefixo",
+  "suporte.mensagem_primeira",
+  "suporte.mensagem_placeholder",
+  "suporte.mensagem_erro",
+  "suporte.mensagem_resposta",
+  "suporte.mensagem_resposta_erro",
+  "suporte.carateres_restantes",
+  "suporte.enviar",
+  "suporte.enviando",
+  "suporte.responder",
+  "suporte.selo_nova",
+  "suporte.estado_aberta",
+  "suporte.ultimo_de",
+  "suporte.lado_cliente",
+  "suporte.lado_equipe",
+  "suporte.erro_leitura",
+  "suporte.erro_abrir",
+  "suporte.erro_envio",
+  "suporte.erro_resposta",
+  "suporte.tentar_novamente",
+  "suporte.nao_encontrada_titulo",
+  "suporte.nao_encontrada_corpo",
+  "erros.campos_obrigatorios",
+  "erros.assunto_obrigatorio",
+  "erros.texto_obrigatorio",
+  "erros.pedido_alheio",
+  "erros.acesso_negado",
+  "erros.erro_desconhecido",
+] as const satisfies readonly ChaveI18n[];
+
 /** Chaves da página pública permanente do livro (`/l/[token]`, E04/S3). */
 export const CHAVES_DO_LIVRO_PUBLICO = [
   "livro.publico.kicker",
@@ -824,6 +877,8 @@ export function chavesDoCromoEm(locale: Locale): ChavesDoCromo {
     rodape: t("site.rodape"),
     espaco: t("chrome.espaco"),
     perfil: t("chrome.perfil"),
+    abaPedidos: t("chrome.abaPedidos"),
+    abaSuporte: t("chrome.abaSuporte"),
     tema: t("chrome.tema.rotulo"),
     sair: t("chrome.sair"),
     sairFalhou: t("chrome.sair.falhou"),
@@ -839,10 +894,10 @@ export function chavesDoCromoEm(locale: Locale): ChavesDoCromo {
 export type ChavesDoChrome = Omit<ChavesDoCromo, "formulario">;
 
 export function chavesDoChrome(cromo: ChavesDoCromo): ChavesDoChrome {
-  const { locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, tema, sair, sairFalhou, pular, pularNavegacao, idioma, seguir } =
+  const { locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, abaPedidos, abaSuporte, tema, sair, sairFalhou, pular, pularNavegacao, idioma, seguir } =
     cromo;
   return {
-    locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, tema,
+    locale, id, titulo, rotulo, apoio, rodape, espaco, perfil, abaPedidos, abaSuporte, tema,
     sair, sairFalhou, pular, pularNavegacao, idioma, seguir,
   };
 }
@@ -888,6 +943,8 @@ export type ChavesDoCromo = {
   rodape: string;
   espaco: string;
   perfil: string;
+  abaPedidos: string;
+  abaSuporte: string;
   tema: string;
   sair: string;
   /** A frase do «Sair» quando o signOut falha (F40). */

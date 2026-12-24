@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Perfil } from "@/lib/auth/sessao";
 import type { ChavesDoCromo } from "@/lib/i18n";
 
+import AbasCliente from "./abas-cliente";
 import AlternadorDeTema from "./alternador-de-tema";
 import SeletorDeIdioma from "./seletor-de-idioma";
 import SairDoChrome from "./sair";
@@ -95,6 +96,9 @@ export default function Chrome({
           <AlternadorDeTema titulo={cromo.tema} />
         </div>
       </div>
+      {visivel ? (
+        <AbasCliente abaPedidos={cromo.abaPedidos} abaSuporte={cromo.abaSuporte} />
+      ) : null}
     </header>
   );
 }
