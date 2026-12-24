@@ -112,7 +112,11 @@ test.describe("com sessão — a confirmação do aviso", () => {
 
   test.fixme("escolher ficheiro não avisa; o diálogo repete o nome escolhido", async ({ page }) => {
     await page.goto("/pedido/<id-do-pendente>");
-    await page.locator('label[for="comprovante"]').setInputFiles({
+    const escolher = page.locator('[data-comprovante="escolher"]');
+    await expect(escolher).toHaveClass(/m-button--quiet/);
+    const caixa = await escolher.boundingBox();
+    expect(caixa?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await escolher.setInputFiles({
       name: "recibo.pdf",
       mimeType: "application/pdf",
       buffer: Buffer.from("%PDF-1.4"),

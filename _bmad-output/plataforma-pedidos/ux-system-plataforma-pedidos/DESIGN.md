@@ -75,7 +75,7 @@ components:
   table: { label-font: '{typography.mono-small}', cell-font: '{typography.mono-data}', hover: '{colors.paper-2}' }
   tag: { font: '{typography.mono-small}', border: '1px solid {colors.ink-3}', radius: '1px', hot: '{colors.signal-text}' }
   field: { background: '{colors.paper}', border: '1px solid {colors.ink}', focus: '2px solid {colors.signal}', font: '{typography.body}' }
-  lang-pick: { font: '{typography.mono-label}', height: '26px', flag: 'SVG decorativo (alt vazio)', active-background: '{colors.ink}', active-color: '{colors.paper}' }
+  lang-pick: { font: '{typography.mono-label}', min-width: '44px', min-height: '44px', flag: 'SVG decorativo (16×11 px, alt vazio)', active-background: '{colors.ink}', active-color: '{colors.paper}' }
 sources:
   - ../../prd-plataforma-pedidos-blueprint/prd-plataforma-pedidos-blueprint.md
   - ../../../doc/mesa-design-system.html
@@ -173,7 +173,7 @@ Anatomia em tokens; comportamento prazo a prazo em `EXPERIENCE.md#component-patt
 - **copy-button** — {components.copy-button}: botão quieto ao lado do alvo (chave ou código); bubble `role="status"` com filete em tinta e papel no fundo, feedback por alvo ("Chave copiada" / "Código copiado") e falha "Falhou · copie manualmente" com seleção do texto; 2,8s. `command="--copy" commandfor` é o caminho nativo, com `click` como fallback.
 - **comprovante** — {components.comprovante}: cartão de papel-2 com rótulo "Comprovante · opcional", zona tracejada que é um `<label for>` do input de arquivo (teclado e clique abrem o seletor) e aceita arrastar; estado anexado troca a zona por linha com marca PIX, nome, peso e "Remover". Tipo/tamanho inválidos viram `role="alert"` em `--signal-text` e limpam o anexo; nada é perguntado de volta.
 - **comp** — {components.comp}: no admin, cartão do comprovante recebido — miniatura tipográfica (extensão), nome do arquivo, peso, hora do envio e "abrir em nova aba". Sem comprovante, a linha da tabela diz "sem comprovante" em vez de fingir anexo.
-- **button** — {components.button}: mono maiúsculo 10.5px, raio 2px, alvo ≥ 44px. Primário: fundo `{colors.accent-fill}`, texto `{colors.accent-ink}`, hover desloca −1px com sombra dura 3px. Secundário: filete de tinta, hover enche de tinta. Quieto: filete `--rule-2`, altura 36px. Desabilitado: opacidade 55%, nunca cinza novo.
+- **button** — {components.button}: mono maiúsculo 10.5px, raio 2px, alvo ≥ 44px. Primário: fundo `{colors.accent-fill}`, texto `{colors.accent-ink}`, hover desloca −1px com sombra dura 3px. Secundário: filete de tinta, hover enche de tinta. Quieto: filete `--rule-2`, altura ≥ 44px. Desabilitado: opacidade 55%, nunca cinza novo.
 - **ficha** — {components.ficha}: ficha da obra (pedido no cliente; pedido selecionado no admin): linhas com rótulo mono minúscula à esquerda e valor à direita, filete entre linhas, rodapé de escopo com a nota completa (* inclui a regra do prazo).
 - **alert** — {components.alert}: filete esquerdo 3px; intervenção `--signal` só quando exige ação (atraso, falha); neutro usa `--rule-2`.
 - **dialog** — {components.dialog}: `<dialog>` nativo; borda de tinta, sombra dura 6px, backdrop tinta a 42%, largura máx. 440px; Cancelar à esquerda com `autofocus` quando a ação principal é determinante. O de aviso de pagamento repete valor, pedido e comprovante em linhas rótulo/valor antes dos botões — quem confirma vê o que vai junto.
@@ -183,7 +183,7 @@ Anatomia em tokens; comportamento prazo a prazo em `EXPERIENCE.md#component-patt
 - **table** — {components.table}: densidade admin; colunas Cliente · Aviso · Comprovante · WhatsApp · Ação; rótulos de cabeçalho mono 8.5px, dados 13.5px, `copy` tabular; cabeçalho e primeira coluna sticky; hover `--paper-2`; em ficha (a 620px do contêiner) cada célula repete o rótulo em mono via `data-l`.
 - **tag** — {components.tag}: mono 8.5px, filete 1px; urgência: borda e texto `--signal-text`; opcional: tracejado `--ink-3`.
 - **field** — {components.field}: fundo papel claro superposto, filete de tinta, foco com filete 2px vermelho; rótulo visível sempre; hint mono fora do campo.
-- **lang-pick** — {components.lang-pick}: alternador de idioma por bandeira (Brasil/EUA/Espanha) + código mono; bandeira é imagem decorativa (alt vazio) e o rótulo acessível do botão sempre nomeia a língua ("Português — Brasil"); a escolhida ganha fundo cheio de tinta e `aria-pressed`; grupo com nome acessível; alvo 26px com espaçamento (deriva do E01).
+- **lang-pick** — {components.lang-pick}: alternador de idioma por bandeira (Brasil/EUA/Espanha) + código mono; bandeira é imagem decorativa (16×11 px, alt vazio) e o rótulo acessível do botão sempre nomeia a língua ("Português — Brasil"); a escolhida ganha fundo cheio de tinta e `aria-pressed`; grupo com nome acessível; botão com alvo ≥ 44×44 px.
 
 ## Do's and Don'ts
 

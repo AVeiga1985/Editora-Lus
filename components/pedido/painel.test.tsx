@@ -649,3 +649,23 @@ describe("PainelDoPedido", () => {
     expect(contagem.registar).toBe(0);
   });
 });
+
+describe("PainelDoPedido — comprovante como botão quieto (E07-REQ-02)", () => {
+  it("renderiza [data-comprovante='escolher'] com m-button e m-button--quiet", () => {
+    render(
+      <PainelDoPedido
+        ficha={ficha()}
+        textos={TEXTO}
+        avisar={vi.fn()}
+        cancelar={vi.fn()}
+        preparar={vi.fn()}
+        registar={vi.fn()}
+        enviar={vi.fn()}
+      />,
+    );
+    const escolher = document.querySelector('[data-comprovante="escolher"]');
+    expect(escolher).not.toBeNull();
+    expect(escolher?.className).toContain("m-button");
+    expect(escolher?.className).toContain("m-button--quiet");
+  });
+});

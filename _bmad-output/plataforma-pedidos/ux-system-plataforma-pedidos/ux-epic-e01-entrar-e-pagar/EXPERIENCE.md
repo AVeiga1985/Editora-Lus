@@ -263,7 +263,7 @@ O botão "Continuar com Google" aparece abaixo de "ou", com o mesmo contorno dos
 | Consulta | `<fieldset>` com `<legend>` "O que você quer consultar"; cada linha é uma caixa com nome e descrição, sem preço. O botão diz "Fazer consulta · 2" e a contagem é `role="status"` |
 | Foco | primeiro erro ao falhar; título do destino depois do login; título do `total-divergente` ao abrir e origem ao fechar |
 | Zoom 200% | uma coluna até 728 px, sem rolagem horizontal; a chave Pix quebra de palavra em vez de cortar caracteres |
-| Alvo | mínimo de 44 px nos botões e nas linhas de serviço; 26 px nas bandeiras por serem alternador compacto com espaçamento |
+| Alvo | mínimo de 44×44 px nos botões de bandeira (bandeira decorativa `aria-hidden` de 16×11 px) e mínimo de 44 px de altura nos botões (incluindo quieto), ligações secundárias, ponte e linhas de serviço |
 | Copiar | aviso por alvo em `role="status"` por 2,8 s, com o botão sempre ativo e o texto copiado completo, nunca o truncado |
 | Movimento | respeita `prefers-reduced-motion` |
 

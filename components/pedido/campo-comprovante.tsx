@@ -263,7 +263,7 @@ export default function CampoDoComprovante({
 
       <label
         htmlFor="comprovante"
-        className="m-button self-start"
+        className="m-button m-button--quiet self-start"
         aria-disabled={aEnviar || undefined}
         data-comprovante="escolher"
       >

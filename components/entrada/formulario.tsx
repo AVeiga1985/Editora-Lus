@@ -273,7 +273,7 @@ export default function FormularioDeEntrada({ textos, destino, modoInicial = "cr
         */}
         <button
           type="button"
-          className="m-label self-start bg-transparent text-left hover:text-ink"
+          className="m-label inline-flex min-h-11 items-center self-start bg-transparent text-left hover:text-ink"
           onClick={() => setModoCriar(modoCriar ? "entrar" : "criar")}
         >
           {modoCriar ? t("entrar.form.jaTenho") : t("entrar.form.criar")}
@@ -281,7 +281,7 @@ export default function FormularioDeEntrada({ textos, destino, modoInicial = "cr
         <button
           ref={botaoEsqueci}
           type="button"
-          className="m-label self-start bg-transparent text-left hover:text-ink"
+          className="m-label inline-flex min-h-11 items-center self-start bg-transparent text-left hover:text-ink"
           aria-expanded={esqueciAberto}
           aria-controls="esqueci-painel"
           onClick={() => setEsqueciAberto((aberto) => !aberto)}
@@ -324,7 +324,7 @@ export default function FormularioDeEntrada({ textos, destino, modoInicial = "cr
         <p className="mt-2">{t("entrar.form.esqueci.semPedido")}</p>
         <button
           type="button"
-          className="m-label mt-3 bg-transparent text-left hover:text-ink"
+          className="m-label mt-3 inline-flex min-h-11 min-w-11 items-center bg-transparent text-left hover:text-ink"
           onClick={() => {
             setEsqueciAberto(false);
             botaoEsqueci.current?.focus();

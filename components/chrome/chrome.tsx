@@ -74,7 +74,7 @@ export default function Chrome({
             <span className="m-chrome__filete" aria-hidden="true" />
 
             {visivel ? (
-              <Link href="/perfil" className="m-label hover:text-ink">
+              <Link href="/perfil" className="m-label inline-flex min-h-11 min-w-11 items-center hover:text-ink">
                 {visivel.nome || cromo.perfil}
               </Link>
             ) : (
@@ -86,7 +86,7 @@ export default function Chrome({
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {visivel ? (
             <>
-              <Link href="/perfil" className="m-label hidden hover:text-ink sm:inline">
+              <Link href="/perfil" className="m-label hidden min-h-11 min-w-11 items-center hover:text-ink sm:inline-flex">
                 {cromo.perfil}
               </Link>
               <SairDoChrome rotulo={cromo.sair} erro={cromo.sairFalhou} />

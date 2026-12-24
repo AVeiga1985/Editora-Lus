@@ -465,7 +465,7 @@ export default function Composicao({
       <div className="m-ponte">
         <p className="m-label">{t("compor.ponte.rotulo")}</p>
         <p className="text-ink-2 text-[14px]">{t("compor.ponte.texto")}</p>
-        <a className="m-field__hint underline" href="/consultar" data-ponte>
+        <a className="m-field__hint inline-flex min-h-11 items-center underline" href="/consultar" data-ponte>
           {t("compor.ponte.link")}
         </a>
       </div>

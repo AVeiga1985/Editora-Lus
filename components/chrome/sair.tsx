@@ -27,7 +27,7 @@ export default function SairDoChrome({
     <span className="flex items-center gap-2">
       <button
         type="button"
-        className="m-label bg-transparent hover:text-ink disabled:opacity-55"
+        className="m-label inline-flex min-h-11 min-w-11 items-center justify-center bg-transparent hover:text-ink disabled:opacity-55"
         onClick={async () => {
           setASair(true);
           setFalhou(false);
