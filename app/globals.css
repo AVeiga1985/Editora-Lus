@@ -446,6 +446,15 @@
     accent-color: var(--signal);
   }
 
+  .m-servico:has(.m-servico__caixa[aria-disabled="true"]) {
+    cursor: not-allowed;
+  }
+
+  .m-servico__caixa[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   .m-servico__texto {
     display: flex;
     flex-direction: column;
