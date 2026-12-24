@@ -404,11 +404,16 @@ export default function Composicao({
             className="m-servico__caixa"
             name="livro"
             checked={escolhaAtual.incluiCriacao}
-            disabled={criando || apenasCatalogo}
+            disabled={criando}
+            aria-disabled={apenasCatalogo || undefined}
+            onClick={(evento) => {
+              if (apenasCatalogo) evento.preventDefault();
+            }}
             onChange={(evento) => {
+              if (apenasCatalogo) return;
               void mudar(alternarCriacao(escolhaAtual, evento.target.checked));
             }}
-            aria-describedby="compor-base-desc"
+            aria-describedby={apenasCatalogo ? "compor-base-desc compor-catalogo-nota" : "compor-base-desc"}
           />
           <span className="m-servico__texto">
             <span className="m-servico__nome">{t("compor.base")}</span>
@@ -435,10 +440,16 @@ export default function Composicao({
                     name="servicos"
                     value={servico.id}
                     checked={marcado}
-                    disabled={criando || apenasCatalogo}
+                    disabled={criando}
+                    aria-disabled={apenasCatalogo || undefined}
+                    onClick={(evento) => {
+                      if (apenasCatalogo) evento.preventDefault();
+                    }}
                     onChange={() => {
+                      if (apenasCatalogo) return;
                       void mudar(alternarServico(escolhaAtual, servico.id));
                     }}
+                    aria-describedby={apenasCatalogo ? "compor-catalogo-nota" : undefined}
                   />
                   <span className="m-servico__texto">
                     <span className="m-servico__nome">
@@ -529,7 +540,7 @@ export default function Composicao({
       */}
       {apenasCatalogo ? (
         <div className="mt-5 flex flex-col gap-3">
-          <p className="m-field__hint" data-apenas-catalogo>
+          <p className="m-field__hint" id="compor-catalogo-nota" data-apenas-catalogo>
             {t("compor.catalogo.nota")}
           </p>
           <a

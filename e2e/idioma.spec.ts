@@ -35,3 +35,26 @@ test("sem sessão, o chrome não oferece sair", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Sair$/i })).toHaveCount(0);
   await expect(page.getByRole("banner")).not.toContainText(/Meus dados/);
 });
+
+test("sem sessão, o motivo #compor-catalogo-nota segue o idioma em pt, en e es (INV-6, INV-7)", async ({
+  page,
+  baseURL,
+}) => {
+  const casos = [
+    { lang: "pt", texto: /Entre na sua conta/i },
+    { lang: "en", texto: /Sign in/i },
+    { lang: "es", texto: /Inicia sesión/i },
+  ] as const;
+
+  for (const caso of casos) {
+    await page.context().addCookies([{ name: "lang", value: caso.lang, url: baseURL ?? "http://127.0.0.1:3100" }]);
+    await page.goto("/entrar");
+    const base = page.locator('input[name="livro"]');
+    await expect(base).toHaveAttribute("aria-describedby", "compor-base-desc compor-catalogo-nota");
+    const primeiroServico = page.locator('input[name="servicos"]').first();
+    await expect(primeiroServico).toHaveAttribute("aria-describedby", "compor-catalogo-nota");
+    const nota = page.locator("#compor-catalogo-nota");
+    await expect(nota).toBeVisible();
+    await expect(nota).toContainText(caso.texto);
+  }
+});

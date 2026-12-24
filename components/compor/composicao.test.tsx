@@ -275,6 +275,49 @@ describe("Composicao", () => {
     expect(entrar.getAttribute("href")).toBe("/entrar");
   });
 
+  it("sem sessão mantém caixas focáveis com aria-disabled e aria-describedby sem alterar marcação (E07-REQ-06, E07-REQ-07)", () => {
+    const simular = vi.fn(async () => ({ ok: true as const, simulacao: simulacao() }));
+    montar({ apenasCatalogo: true, inicial: null, simular });
+
+    const nota = document.getElementById("compor-catalogo-nota");
+    expect(nota).toBeTruthy();
+    expect(nota?.textContent).toBe(TEXTO["compor.catalogo.nota"]);
+
+    const base = document.querySelector('input[name="livro"]') as HTMLInputElement;
+    const servicoA = primeiraCaixa();
+
+    expect(base.disabled).toBe(false);
+    expect(base.getAttribute("aria-disabled")).toBe("true");
+    expect(base.getAttribute("aria-describedby")).toBe("compor-base-desc compor-catalogo-nota");
+
+    expect(servicoA.disabled).toBe(false);
+    expect(servicoA.getAttribute("aria-disabled")).toBe("true");
+    expect(servicoA.getAttribute("aria-describedby")).toBe("compor-catalogo-nota");
+
+    // Tentar marcar/desmarcar por clique ou tecla Space é bloqueado por preventDefault sem chamar simular.
+    expect(base.checked).toBe(true);
+    expect(servicoA.checked).toBe(false);
+    const cliqueBase = new MouseEvent("click", { bubbles: true, cancelable: true });
+    base.dispatchEvent(cliqueBase);
+    expect(cliqueBase.defaultPrevented).toBe(true);
+    const cliqueServico = new MouseEvent("click", { bubbles: true, cancelable: true });
+    servicoA.dispatchEvent(cliqueServico);
+    expect(cliqueServico.defaultPrevented).toBe(true);
+    expect(simular).not.toHaveBeenCalled();
+  });
+
+  it("com sessão as caixas não têm aria-disabled e a base mantém apenas compor-base-desc (E07-REQ-06)", () => {
+    montar({ apenasCatalogo: false });
+
+    const base = document.querySelector('input[name="livro"]') as HTMLInputElement;
+    const servicoA = primeiraCaixa();
+
+    expect(base.getAttribute("aria-disabled")).toBeNull();
+    expect(base.getAttribute("aria-describedby")).toBe("compor-base-desc");
+    expect(servicoA.getAttribute("aria-disabled")).toBeNull();
+    expect(servicoA.getAttribute("aria-describedby")).toBeNull();
+  });
+
   it("quando a criação do pedido é recusada, mostra a chave do servidor", async () => {
     montar({
       criar: async () => ({ ok: false, codigo: "pedido_pendente_existente", chave: "compor.erro.pendente", pedido: null }),

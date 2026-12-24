@@ -46,10 +46,10 @@ test("a escolha vive na URL e sobrevive à recarga (REQ-11)", async ({ page }) =
   const id = await caixa.getAttribute("value");
   expect(id).toBeTruthy();
 
-  // Sem sessão a composição é só catálogo (as caixas estão desativadas): não
+  // Sem sessão a composição é só catálogo (as caixas têm aria-disabled): não
   // há escolha a fazer. Com sessão e o projeto migrado, este é o teste que
   // prova que a escolha atravessa a recarga.
-  if (await caixa.isDisabled()) {
+  if ((await caixa.getAttribute("aria-disabled")) === "true") {
     await expect(page.locator("[data-apenas-catalogo]")).toBeVisible();
     await expect(page.getByText(/Entre na sua conta para ver o total/i)).toBeVisible();
     return;
@@ -68,17 +68,59 @@ test("a escolha vive na URL e sobrevive à recarga (REQ-11)", async ({ page }) =
   await expect(page).not.toHaveURL(/servicos=/);
 });
 
-test("sem sessão, a criação do livro aparece marcada e desativada no catálogo", async ({ page }) => {
+test("sem sessão, a criação do livro aparece marcada e fechada ao teclado com aria-disabled (E07-REQ-06, E07-REQ-07)", async ({
+  page,
+}) => {
   await page.goto("/entrar");
 
-  // Sem sessão o catálogo é só de leitura (`apenasCatalogo`): com sessão, a
-  // criação do livro pode ser desmarcada (REQ-13).
+  // Sem sessão o catálogo é só de leitura (`apenasCatalogo`): as caixas ficam
+  // focáveis por Tab, com aria-disabled="true" e ligadas a #compor-catalogo-nota.
   const base = page.locator(CAIXA_DA_BASE);
-  await expect(base).toBeChecked();
-  await expect(base).toBeDisabled();
+  const primeiroServico = page.locator('input[name="servicos"]').first();
+  const nota = page.locator("#compor-catalogo-nota");
 
-  // O aviso diz o mesmo, sem prometer um total que não há.
-  await expect(page.locator("[data-apenas-catalogo]")).toContainText(/Entre na sua conta/i);
+  await expect(base).toBeChecked();
+  await expect(base).not.toBeDisabled();
+  await expect(base).toHaveAttribute("aria-disabled", "true");
+  await expect(base).toHaveAttribute("aria-describedby", "compor-base-desc compor-catalogo-nota");
+
+  await expect(primeiroServico).not.toBeChecked();
+  await expect(primeiroServico).not.toBeDisabled();
+  await expect(primeiroServico).toHaveAttribute("aria-disabled", "true");
+  await expect(primeiroServico).toHaveAttribute("aria-describedby", "compor-catalogo-nota");
+
+  // Foco na base e tentativa de alternar com Space e clique: não muda.
+  await base.focus();
+  await expect(base).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(base).toBeChecked();
+  await base.click();
+  await expect(base).toBeChecked();
+
+  // Tab por todos os serviços e tentativa de marcar com Space: não muda.
+  const servicos = page.locator('input[name="servicos"]');
+  const total = await servicos.count();
+  expect(total).toBeGreaterThan(0);
+
+  for (let i = 0; i < total; i += 1) {
+    const servico = servicos.nth(i);
+    await page.keyboard.press("Tab");
+    await expect(servico).toBeFocused();
+    await expect(servico).not.toBeDisabled();
+    await expect(servico).toHaveAttribute("aria-disabled", "true");
+    await expect(servico).toHaveAttribute("aria-describedby", "compor-catalogo-nota");
+    await page.keyboard.press("Space");
+    await expect(servico).not.toBeChecked();
+  }
+
+  // Clique com ponteiro no primeiro serviço também é bloqueado.
+  await primeiroServico.click();
+  await expect(primeiroServico).not.toBeChecked();
+
+  // O aviso diz o mesmo, sem prometer um total que não há, e mantém o link para /entrar.
+  await expect(nota).toBeVisible();
+  await expect(nota).toContainText(/Entre na sua conta/i);
+  await expect(page.locator('[data-apenas-catalogo] ~ a[href="/entrar"]')).toBeVisible();
 });
 
 test("sem sessão, a composição mostra preços mas não pede dinheiro (REQ-10)", async ({ page }) => {
