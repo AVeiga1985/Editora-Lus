@@ -84,3 +84,37 @@ describe("lerRelatorioMensal", () => {
     expect(res.mes).toMatch(/^\d{4}-\d{2}$/);
   });
 });
+
+describe("leituras de suporte do admin", () => {
+  it("lerSuporteContagens devolve undefined quando a vista falha", async () => {
+    const { lerSuporteContagens } = await import("./leitura");
+    fromMock.mockImplementation(() => ({
+      select: () => ({
+        maybeSingle: () => Promise.resolve({ data: null, error: { message: "falhou" } }),
+      }),
+    }));
+
+    expect(await lerSuporteContagens()).toBeUndefined();
+  });
+
+  it("lerConversasAdmin devolve ok:false quando a leitura falha", async () => {
+    const { lerConversasAdmin } = await import("./leitura");
+    fromMock.mockImplementation(() => ({
+      select: () => ({
+        order: () => Promise.resolve({ data: null, error: { message: "falhou" } }),
+      }),
+    }));
+
+    const res = await lerConversasAdmin();
+    expect(res).toEqual({ ok: false, conversas: [] });
+  });
+
+  it("lerConversaAdminPorId rejeita UUID inválido sem consultar o banco", async () => {
+    const { lerConversaAdminPorId } = await import("./leitura");
+    fromMock.mockClear();
+
+    const res = await lerConversaAdminPorId("nao-e-uuid");
+    expect(res).toEqual({ ok: false, conversa: null, mensagens: [] });
+    expect(fromMock).not.toHaveBeenCalled();
+  });
+});

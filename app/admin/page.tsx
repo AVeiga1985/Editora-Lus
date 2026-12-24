@@ -10,6 +10,7 @@ import {
   lerContagemDeConsultasAbertas,
   lerContagensDaFila,
   lerFila,
+  lerSuporteContagens,
 } from "@/lib/admin/leitura";
 import { guardaDoPainel } from "@/lib/auth/painel";
 import { filtroValido } from "@/lib/dominio/pedido";
@@ -51,11 +52,12 @@ async function FilaDoPedido({ searchParams }: Props) {
     return texto;
   };
 
-  const [{ ok: okContagens, contagens }, { ok: okFila, linhas }, consultasAbertas] =
+  const [{ ok: okContagens, contagens }, { ok: okFila, linhas }, consultasAbertas, suporteNovas] =
     await Promise.all([
       lerContagensDaFila(),
       lerFila(filtro),
       lerContagemDeConsultasAbertas(),
+      lerSuporteContagens(),
     ]);
 
   const locale = perfil.idioma === "en" ? "en-US" : perfil.idioma === "es" ? "es-ES" : "pt-BR";
@@ -71,6 +73,7 @@ async function FilaDoPedido({ searchParams }: Props) {
         filtroAtivo={filtro}
         contagens={contagens}
         consultasAbertas={consultasAbertas}
+        suporteNovas={suporteNovas}
         textos={catalogo}
       />
 

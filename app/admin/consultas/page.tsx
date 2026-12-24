@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { PainelDeConsultas } from "@/components/admin/consultas";
 import { TrilhaDaFila } from "@/components/admin/trilha";
-import { lerConsultasAbertas, lerContagensDaFila } from "@/lib/admin/leitura";
+import { lerConsultasAbertas, lerContagensDaFila, lerSuporteContagens } from "@/lib/admin/leitura";
 import { guardaDoPainel } from "@/lib/auth/painel";
 import { textos } from "@/lib/i18n";
 
@@ -25,9 +25,10 @@ async function ConsultasConteudo() {
   await io();
   const { perfil } = await guardaDoPainel("/admin/consultas");
   const catalogo = textos(perfil.idioma) as Record<string, string>;
-  const [{ contagens }, { ok, linhas }] = await Promise.all([
+  const [{ contagens }, { ok, linhas }, suporteNovas] = await Promise.all([
     lerContagensDaFila(),
     lerConsultasAbertas(),
+    lerSuporteContagens(),
   ]);
   const locale = perfil.idioma === "en" ? "en-US" : perfil.idioma === "es" ? "es-ES" : "pt-BR";
 
@@ -42,6 +43,7 @@ async function ConsultasConteudo() {
         filtroAtivo="pagamento_realizado"
         contagens={contagens}
         consultasAbertas={linhas.length}
+        suporteNovas={suporteNovas}
         rotaAtiva="/admin/consultas"
         textos={catalogo}
       />

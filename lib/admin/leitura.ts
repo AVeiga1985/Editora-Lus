@@ -680,3 +680,76 @@ export async function lerAdministradores(): Promise<{
 
   return { ok: true, administradores };
 }
+
+export async function lerSuporteContagens(): Promise<number | undefined> {
+  try {
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase
+      .from("suporte_contagens" as never)
+      .select("novas_para_admin")
+      .maybeSingle();
+
+    if (error || !data) return undefined;
+    const valor = (data as { novas_para_admin?: unknown }).novas_para_admin;
+    return typeof valor === "number" ? valor : undefined;
+  } catch {
+    // Falha na vista de contagens de suporte não pode bloquear o painel do admin.
+    return undefined;
+  }
+}
+
+export async function lerConversasAdmin(): Promise<{
+  ok: boolean;
+  conversas: import("@/lib/dominio/suporte").ConversaResumo[];
+}> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("conversas_lista" as never)
+    .select("*")
+    .order("ultima_mensagem_em", { ascending: false });
+
+  if (error) {
+    return { ok: false, conversas: [] };
+  }
+
+  return {
+    ok: true,
+    conversas: (data ?? []) as import("@/lib/dominio/suporte").ConversaResumo[],
+  };
+}
+
+export async function lerConversaAdminPorId(conversaId: string): Promise<{
+  ok: boolean;
+  conversa: import("@/lib/dominio/suporte").ConversaDetalhe | null;
+  mensagens: import("@/lib/dominio/suporte").MensagemSuporte[];
+}> {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(conversaId)) {
+    return { ok: false, conversa: null, mensagens: [] };
+  }
+
+  const supabase = await criarClienteServidor();
+  const [{ data: conversaData, error: conversaErro }, { data: mensagensData, error: msgErro }] =
+    await Promise.all([
+      supabase
+        .from("conversas_lista" as never)
+        .select("*")
+        .eq("conversa_id", conversaId)
+        .maybeSingle(),
+      supabase
+        .from("conversas_mensagens_lista" as never)
+        .select("*")
+        .eq("conversa_id", conversaId)
+        .order("criado_em", { ascending: true }),
+    ]);
+
+  if (conversaErro || msgErro || !conversaData) {
+    return { ok: false, conversa: null, mensagens: [] };
+  }
+
+  return {
+    ok: true,
+    conversa: conversaData as import("@/lib/dominio/suporte").ConversaDetalhe,
+    mensagens: (mensagensData ?? []) as import("@/lib/dominio/suporte").MensagemSuporte[],
+  };
+}

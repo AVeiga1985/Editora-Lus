@@ -7,6 +7,7 @@ import {
   lerAdministradores,
   lerContagemDeConsultasAbertas,
   lerContagensDaFila,
+  lerSuporteContagens,
 } from "@/lib/admin/leitura";
 import { guardaDoPainel } from "@/lib/auth/painel";
 import { textos } from "@/lib/i18n";
@@ -29,9 +30,10 @@ async function AdministradoresConteudo() {
   await io();
   const { sessao, perfil } = await guardaDoPainel("/admin/administradores");
   const catalogo = textos(perfil.idioma) as Record<string, string>;
-  const [{ contagens }, consultasAbertas, { ok, administradores }] = await Promise.all([
+  const [{ contagens }, consultasAbertas, suporteNovas, { ok, administradores }] = await Promise.all([
     lerContagensDaFila(),
     lerContagemDeConsultasAbertas(),
+    lerSuporteContagens(),
     lerAdministradores(),
   ]);
   const locale = perfil.idioma === "en" ? "en-US" : perfil.idioma === "es" ? "es-ES" : "pt-BR";
@@ -47,6 +49,7 @@ async function AdministradoresConteudo() {
         filtroAtivo="pagamento_realizado"
         contagens={contagens}
         consultasAbertas={consultasAbertas}
+        suporteNovas={suporteNovas}
         rotaAtiva="/admin/administradores"
         textos={catalogo}
       />

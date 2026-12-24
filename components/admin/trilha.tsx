@@ -9,6 +9,7 @@ import {
 
 type RotaForaDoPedido =
   | "/admin/consultas"
+  | "/admin/suporte"
   | "/admin/catalogo"
   | "/admin/relatorio"
   | "/admin/administradores"
@@ -19,6 +20,7 @@ type Props = {
   contagens: ContagemDaFila;
   textos: Record<string, string>;
   consultasAbertas?: number;
+  suporteNovas?: number;
   rotaAtiva?: RotaForaDoPedido | null;
 };
 
@@ -27,6 +29,7 @@ export function TrilhaDaFila({
   contagens,
   textos,
   consultasAbertas = 0,
+  suporteNovas,
   rotaAtiva = null,
 }: Props) {
   const t = (chave: string) => textos[chave] ?? chave;
@@ -35,8 +38,15 @@ export function TrilhaDaFila({
     href: RotaForaDoPedido;
     label: string;
     count?: number;
+    quente?: boolean;
   }> = [
     { href: "/admin/consultas", label: t("admin.trilha.consultas"), count: consultasAbertas },
+    {
+      href: "/admin/suporte",
+      label: t("admin.trilha.suporte"),
+      count: suporteNovas,
+      quente: true,
+    },
     { href: "/admin/catalogo", label: t("admin.trilha.catalogo") },
     { href: "/admin/relatorio", label: t("admin.trilha.relatorio") },
     { href: "/admin/administradores", label: t("admin.trilha.administradores") },
@@ -104,7 +114,16 @@ export function TrilhaDaFila({
                   {item.count !== undefined ? (
                     <span
                       role="status"
-                      className="rounded-full border border-rule-2 px-1.5 font-mono text-[9px] tabular-nums text-ink-2"
+                      aria-label={
+                        item.quente
+                          ? `${item.count} ${t("admin.suporte.nova_aria")}`
+                          : undefined
+                      }
+                      className={`rounded-full border px-1.5 font-mono text-[9px] tabular-nums ${
+                        item.quente && item.count > 0
+                          ? "border-signal-text font-semibold text-signal-text"
+                          : "border-rule-2 text-ink-2"
+                      }`}
                     >
                       {item.count}
                     </span>

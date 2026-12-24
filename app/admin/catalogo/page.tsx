@@ -7,6 +7,7 @@ import {
   lerCatalogoDoPainel,
   lerContagemDeConsultasAbertas,
   lerContagensDaFila,
+  lerSuporteContagens,
 } from "@/lib/admin/leitura";
 import { guardaDoPainel } from "@/lib/auth/painel";
 import { textos } from "@/lib/i18n";
@@ -29,9 +30,10 @@ async function CatalogoConteudo() {
   await io();
   const { perfil } = await guardaDoPainel("/admin/catalogo");
   const catalogo = textos(perfil.idioma) as Record<string, string>;
-  const [{ contagens }, consultasAbertas, { ok, linhas }] = await Promise.all([
+  const [{ contagens }, consultasAbertas, suporteNovas, { ok, linhas }] = await Promise.all([
     lerContagensDaFila(),
     lerContagemDeConsultasAbertas(),
+    lerSuporteContagens(),
     lerCatalogoDoPainel(),
   ]);
   const locale = perfil.idioma === "en" ? "en-US" : perfil.idioma === "es" ? "es-ES" : "pt-BR";
@@ -47,6 +49,7 @@ async function CatalogoConteudo() {
         filtroAtivo="pagamento_realizado"
         contagens={contagens}
         consultasAbertas={consultasAbertas}
+        suporteNovas={suporteNovas}
         rotaAtiva="/admin/catalogo"
         textos={catalogo}
       />
