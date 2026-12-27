@@ -101,3 +101,23 @@ context:
 
 **Manual checks (if no CLI):**
 - Entrar depois do desvio da S3 e confirmar que a região viva anuncia os dois serviços e que o anúncio não aparece numa visita sem escolha.
+
+## Code Review
+
+### 2026-12-26
+
+**Code review complete.** 1 `decision-needed`, 6 `patch`, 0 `defer`, 4 rejected.
+
+- [x] [Review][Defer] E2E checks E07-REQ-11 without session whereas ticket Verification table specifies "com sessão" [e2e/consultar.spec.ts] — deferred: component logic is session-agnostic and already unit-tested with comSessao: true.
+- [x] [Review][Patch] Race condition between mount `requestAnimationFrame` and `alternar()`/`pedirOutra()` [components/consulta/consulta.tsx:115-130]
+- [x] [Review][Patch] `pedirOutra()` clearing `anuncioRetorno` is not exercised by its unit test [components/consulta/consulta.test.tsx:469-478]
+- [x] [Review][Patch] `anuncioRetorno` is not cleared in `pedir()` [components/consulta/consulta.tsx:167-215]
+- [x] [Review][Patch] `nomesRepostos` does not deduplicate IDs and missing unknown-ID unit test [components/consulta/consulta.tsx:115-120]
+- [x] [Review][Patch] `nome1`/`nome2` default to `""` without non-empty assertion [e2e/idioma.spec.ts:115-145]
+- [x] [Review][Patch] `/consultar` at 320 px does not await `[data-consulta-entrar]` before measuring `scrollWidth` [e2e/alvos.spec.ts:198-212]
+
+#### Rejected
+- `R5` (`false`): `aria-live="polite"` is explicitly required by the plan's Acceptance Criteria and asserted by `consulta.test.tsx`; `role="status"` already implies `aria-atomic="true"`.
+- `R7` (`low`): Toggling a checkbox clearing `[data-anuncio-retorno]` is already covered by unit test (`consulta.test.tsx:459-467`); adding E2E steps adds complexity for a minor/already-tested path.
+- `R11` (`low`): Empty `## Implementation Notes` in the plan is cosmetic documentation with no code or test impact.
+- `R13` (`low`): Authenticated submit-button target sweep on `/consultar` in `e2e/alvos.spec.ts` is already triaged and deferred in the plan's Review Triage Log.

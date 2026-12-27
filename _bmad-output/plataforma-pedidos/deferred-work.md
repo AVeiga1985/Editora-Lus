@@ -43,3 +43,7 @@
 - Fragile `LIKE` path validation in `app.arquivo_registar` (`supabase/migrations/20261230000000_e04_publicar_livro.sql:71`) — pre-existing path validation pattern from E05 `app.arquivo_registar`.
 - Unrelated agent memory file modified in working tree (`_bmad-output/party-mode/memories/installed/memory.md`) — non-production memory file; exclude from story commit.
 - Duplicated `servico_criar` drop workaround in SQL verification scripts (`scripts/_testes-sql.mjs`, `scripts/verificar-migracao.mjs`) — pre-existing migration-replay workaround across SQL runners.
+
+## Deferred from: code review of story-a-quem-volta-ve-o-que-escolheu-plan (2026-12-26)
+
+- E2E checks E07-REQ-11 without session whereas ticket Verification table specifies "com sessão" (`e2e/consultar.spec.ts`) — deferred: component logic is session-agnostic and already unit-tested with `comSessao: true`.

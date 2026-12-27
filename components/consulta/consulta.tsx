@@ -95,6 +95,15 @@ export default function Consulta({
   );
   const inicioDaLista = useRef<HTMLHeadingElement>(null);
   const inicioDoRecibo = useRef<HTMLDivElement>(null);
+  const frameRetorno = useRef<number | null>(null);
+
+  function cancelarAnuncioRetorno() {
+    if (frameRetorno.current !== null) {
+      cancelAnimationFrame(frameRetorno.current);
+      frameRetorno.current = null;
+    }
+    setAnuncioRetorno("");
+  }
 
   const n = selecao.length;
   const vazio = n === 0;
@@ -114,18 +123,24 @@ export default function Consulta({
   // AIDEV-NOTE: E07-REQ-11 — preenche a região viva pós-hidratação para garantir anúncio no DOM.
   useEffect(() => {
     if (recibo || escolhidos.length === 0) return;
-    const nomesRepostos = escolhidos
+    const nomesRepostos = [...new Set(escolhidos)]
       .map((id) => nomesPintados.get(id))
       .filter((nome): nome is string => Boolean(nome));
     if (nomesRepostos.length === 0) return;
-    const frame = requestAnimationFrame(() => {
+    frameRetorno.current = requestAnimationFrame(() => {
+      frameRetorno.current = null;
       setAnuncioRetorno(
         preencher(textos["consulta.retorno.anuncio"] ?? "consulta.retorno.anuncio", {
           servicos: nomesRepostos.join(", "),
         }),
       );
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      if (frameRetorno.current !== null) {
+        cancelAnimationFrame(frameRetorno.current);
+        frameRetorno.current = null;
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -160,7 +175,7 @@ export default function Consulta({
 
   /** Marca ou desmarca: a escolha muda e a URL acompanha, sem gravar nada. */
   function alternar(id: string) {
-    setAnuncioRetorno("");
+    cancelarAnuncioRetorno();
     const novo = selecao.includes(id) ? selecao.filter((outro) => outro !== id) : [...selecao, id];
     escolhaAtual.current = novo;
     setSelecao(novo);
@@ -169,6 +184,7 @@ export default function Consulta({
 
   async function pedir() {
     if (vazio || enviando) return;
+    cancelarAnuncioRetorno();
     setEstado({ nome: "enviando" });
     const escolha = escolhaAtual.current;
     try {
@@ -216,7 +232,7 @@ export default function Consulta({
 
   /** "Pedir outra consulta": a lista volta vazia, com a nota da que ficou. */
   function pedirOutra() {
-    setAnuncioRetorno("");
+    cancelarAnuncioRetorno();
     escolhaAtual.current = [];
     setSelecao([]);
     escreverNaUrl([]);

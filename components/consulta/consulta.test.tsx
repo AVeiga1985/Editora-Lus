@@ -466,8 +466,29 @@ describe("Consulta — anúncio de retorno (E07-REQ-11)", () => {
     expect(regiao?.textContent).toBe("");
   });
 
-  it("«Pedir outra consulta» mantém [data-anuncio-retorno] vazio ao voltar à lista", async () => {
-    montar({ escolhidos: [A, B], recibo: recebida() });
+  it("ignora ids ausentes em [data-anuncio-retorno]", () => {
+    montar({ escolhidos: ["inexistente"] });
+    expect(document.querySelector("[data-anuncio-retorno]")?.textContent).toBe("");
+  });
+
+  it("deduplica ids repetidos e ignora ids ausentes em [data-anuncio-retorno]", async () => {
+    montar({ escolhidos: [A, A, "inexistente"] });
+    const regiao = document.querySelector("[data-anuncio-retorno]");
+    await waitFor(() => {
+      expect(regiao?.textContent).toBe(`Escolha reposta: ${ROTULO_A}.`);
+    });
+  });
+
+  it("«Pedir outra consulta» limpa [data-anuncio-retorno] após envio de escolha reposta", async () => {
+    montar({ escolhidos: [A, B] });
+    const regiaoInicial = document.querySelector("[data-anuncio-retorno]");
+    await waitFor(() => {
+      expect(regiaoInicial?.textContent).toBe(`Escolha reposta: ${ROTULO_A}, ${ROTULO_B}.`);
+    });
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["consulta.pedir"] }));
+    await waitFor(() => {
+      expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy();
+    });
     fireEvent.click(screen.getByRole("button", { name: TEXTO["consulta.recebida.outra"] }));
     await waitFor(() => {
       expect(document.querySelector("[data-consulta-recebida]")).toBeNull();

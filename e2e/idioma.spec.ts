@@ -102,6 +102,8 @@ test("com ?servicos= em /consultar, [data-anuncio-retorno] acompanha o idioma em
     await page.goto(`/consultar?servicos=${id1},${id2}`);
     const nome1 = (await page.locator(`label[data-servico="${id1}"] .m-servico__nome`).textContent())?.trim() ?? "";
     const nome2 = (await page.locator(`label[data-servico="${id2}"] .m-servico__nome`).textContent())?.trim() ?? "";
+    expect(nome1).toBeTruthy();
+    expect(nome2).toBeTruthy();
     const anuncio = page.locator("[data-anuncio-retorno]");
     await expect(anuncio).toHaveAttribute("role", "status");
     await expect(anuncio).toHaveAttribute("aria-live", "polite");

@@ -188,6 +188,7 @@ for (const lang of ["pt", "en", "es"] as const) {
     const origem = baseURL ?? "http://127.0.0.1:3100";
     await page.context().addCookies([{ name: "lang", value: lang, url: origem }]);
     await page.goto("/consultar");
+  await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
 
     await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
     const falhas = await medirAlvosAbaixoDoPiso(page);
@@ -200,6 +201,7 @@ test("/consultar a 320 px: sem rolagem horizontal", async ({ page, baseURL }) =>
   const origem = baseURL ?? "http://127.0.0.1:3100";
   await page.context().addCookies([{ name: "lang", value: "pt", url: origem }]);
   await page.goto("/consultar");
+  await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
 
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
