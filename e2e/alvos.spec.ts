@@ -24,7 +24,7 @@ async function medirAlvosAbaixoDoPiso(page: Page): Promise<AlvoMedido[]> {
   return page.evaluate((minimo) => {
     const candidatos = Array.from(
       document.querySelectorAll<HTMLElement>(
-        'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"]), label.m-caixa, label[data-comprovante="escolher"]',
+        'a, button, input, select, textarea, [tabindex]:not([tabindex="-1"]), label.m-caixa, label.m-servico, label[data-comprovante="escolher"]',
       ),
     );
 
@@ -178,4 +178,35 @@ test("/entrar a 320 px: sem rolagem horizontal e sem sobreposição entre .m-lan
       ).toBeLessThanOrEqual(caixas[i + 1].left + 0.5);
     }
   }
+});
+
+for (const lang of ["pt", "en", "es"] as const) {
+  test(`/consultar em ${lang}: todos os alvos visíveis ≥ 44 px (E07-REQ-05)`, async ({
+    page,
+    baseURL,
+  }) => {
+    const origem = baseURL ?? "http://127.0.0.1:3100";
+    await page.context().addCookies([{ name: "lang", value: lang, url: origem }]);
+    await page.goto("/consultar");
+
+    await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
+    const falhas = await medirAlvosAbaixoDoPiso(page);
+    expect(falhas, `Alvos abaixo de ${ALVO_MINIMO} px em /consultar (${lang}): ${JSON.stringify(falhas, null, 2)}`).toEqual([]);
+  });
+}
+
+test("/consultar a 320 px: sem rolagem horizontal", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const origem = baseURL ?? "http://127.0.0.1:3100";
+  await page.context().addCookies([{ name: "lang", value: "pt", url: origem }]);
+  await page.goto("/consultar");
+
+  const overflow = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    overflow.scrollWidth,
+    `scrollWidth (${overflow.scrollWidth}) deve ser <= innerWidth (${overflow.innerWidth}) a 320 px`,
+  ).toBeLessThanOrEqual(overflow.innerWidth);
 });

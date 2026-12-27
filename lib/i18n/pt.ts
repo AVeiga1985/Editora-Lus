@@ -269,6 +269,7 @@ export const pt = {
     "Um dos serviços não está disponível para consulta e não entrou. Escolha outros e tente outra vez.",
   "consulta.sem_sessao": "Entre para pedir o orçamento. Sua escolha fica guardada.",
   "consulta.entrar": "Entrar e pedir o orçamento",
+  "consulta.retorno.anuncio": "Escolha reposta: {servicos}.",
   "consulta.aberta": "Sua consulta de {data} está com a equipe. Pode pedir outra.",
   "consulta.nota.indisponivel.um": "Um serviço da URL deixou de estar disponível e saiu da escolha.",
   "consulta.nota.indisponivel.varios": "{n} serviços da URL deixaram de estar disponíveis e saíram da escolha.",

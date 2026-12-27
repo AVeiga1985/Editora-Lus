@@ -78,3 +78,33 @@ test("sem sessão em /consultar, [data-consulta-entrar] acompanha o idioma em pt
     await expect(link).toHaveAttribute("href", "/entrar?destino=%2Fconsultar");
   }
 });
+
+test("com ?servicos= em /consultar, [data-anuncio-retorno] acompanha o idioma em pt, en e es (INV-6, INV-7)", async ({
+  page,
+  baseURL,
+}) => {
+  const origem = baseURL ?? "http://127.0.0.1:3100";
+  await page.context().addCookies([{ name: "lang", value: "pt", url: origem }]);
+  await page.goto("/consultar");
+  const caixas = page.locator('input[name="servicos"]');
+  const id1 = await caixas.nth(0).getAttribute("value");
+  const id2 = await caixas.nth(1).getAttribute("value");
+  expect(id1 && id2).toBeTruthy();
+
+  const casos = [
+    { lang: "pt", prefixo: "Escolha reposta:" },
+    { lang: "en", prefixo: "Selection restored:" },
+    { lang: "es", prefixo: "Elección restaurada:" },
+  ] as const;
+
+  for (const caso of casos) {
+    await page.context().addCookies([{ name: "lang", value: caso.lang, url: origem }]);
+    await page.goto(`/consultar?servicos=${id1},${id2}`);
+    const nome1 = (await page.locator(`label[data-servico="${id1}"] .m-servico__nome`).textContent())?.trim() ?? "";
+    const nome2 = (await page.locator(`label[data-servico="${id2}"] .m-servico__nome`).textContent())?.trim() ?? "";
+    const anuncio = page.locator("[data-anuncio-retorno]");
+    await expect(anuncio).toHaveAttribute("role", "status");
+    await expect(anuncio).toHaveAttribute("aria-live", "polite");
+    await expect(anuncio).toHaveText(`${caso.prefixo} ${nome1}, ${nome2}.`);
+  }
+});

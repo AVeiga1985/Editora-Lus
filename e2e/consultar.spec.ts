@@ -48,12 +48,16 @@ test("sem sessão, a barra mostra o link de entrada e nenhum botão de envio (E0
 
   const linkEntrar = page.locator("[data-consulta-entrar]");
   await expect(linkEntrar).toBeVisible();
+  // Sem sessão a barra mostra o link de entrada, e a região viva de retorno fica vazia (E07-REQ-11).
+  await expect(page.locator("[data-anuncio-retorno]")).toHaveText("");
   await expect(linkEntrar).toHaveText("Entrar e pedir o orçamento");
   await expect(page.locator("[data-contagem]")).toContainText("0 serviços escolhidos");
 
   const caixa = page.locator('input[name="servicos"]').first();
   await caixa.check();
   await expect(page.locator("[data-contagem]")).toContainText("1 serviço escolhido");
+  // Sem sessão a barra mostra o link de entrada, e a região viva de retorno fica vazia (E07-REQ-11).
+  await expect(page.locator("[data-anuncio-retorno]")).toHaveText("");
   await expect(linkEntrar).toHaveText("Entrar e pedir o orçamento");
 });
 
@@ -104,11 +108,18 @@ test("sem sessão, com dois serviços marcados, o link leva a `/entrar` com os i
   // E não gravou nada: sem recibo, sem estado de envio.
   await expect(page.locator("[data-consulta-recebida]")).toHaveCount(0);
 
-  // Regresso a `/consultar` com o destino preservado devolve os dois serviços marcados e a contagem (E07-REQ-10).
+  // Regresso a `/consultar` com o destino preservado devolve os dois serviços marcados, a contagem e o anúncio (E07-REQ-10, E07-REQ-11).
   await page.goto(destino);
   await expect(page.locator(`input[name="servicos"][value="${id1}"]`)).toBeChecked();
   await expect(page.locator(`input[name="servicos"][value="${id2}"]`)).toBeChecked();
   await expect(page.locator("[data-contagem]")).toContainText("2 serviços escolhidos");
+  const nome1 = (await page.locator(`label[data-servico="${id1}"] .m-servico__nome`).textContent())?.trim() ?? "";
+  const nome2 = (await page.locator(`label[data-servico="${id2}"] .m-servico__nome`).textContent())?.trim() ?? "";
+  const anuncioRetorno = page.locator("[data-anuncio-retorno]");
+  await expect(anuncioRetorno).toHaveAttribute("role", "status");
+  await expect(anuncioRetorno).toHaveAttribute("aria-live", "polite");
+  await expect(anuncioRetorno).toContainText(nome1);
+  await expect(anuncioRetorno).toContainText(nome2);
 });
 
 test("a ponte da composição leva a `/consultar` (REQ-10, S2)", async ({ page }) => {

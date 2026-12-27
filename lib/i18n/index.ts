@@ -346,6 +346,7 @@ export const CHAVES_DA_CONSULTA = [
   "consulta.erro.invalido",
   "consulta.sem_sessao",
   "consulta.entrar",
+  "consulta.retorno.anuncio",
   "consulta.aberta",
   "consulta.nota.indisponivel.um",
   "consulta.nota.indisponivel.varios",

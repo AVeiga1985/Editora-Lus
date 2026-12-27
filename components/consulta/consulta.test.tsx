@@ -427,3 +427,53 @@ describe("Consulta — sem sessão", () => {
     );
   });
 });
+
+describe("Consulta — anúncio de retorno (E07-REQ-11)", () => {
+  it("com 2 serviços na URL, anuncia os nomes repostos em [data-anuncio-retorno]", async () => {
+    montar({ escolhidos: [A, B] });
+    const regiao = document.querySelector("[data-anuncio-retorno]");
+    expect(regiao).toBeTruthy();
+    expect(regiao?.getAttribute("role")).toBe("status");
+    expect(regiao?.getAttribute("aria-live")).toBe("polite");
+    await waitFor(() => {
+      expect(regiao?.textContent).toBe(`Escolha reposta: ${ROTULO_A}, ${ROTULO_B}.`);
+    });
+  });
+
+  it("com 1 serviço na URL, anuncia o nome reposto em [data-anuncio-retorno]", async () => {
+    montar({ escolhidos: [C] });
+    const regiao = document.querySelector("[data-anuncio-retorno]");
+    expect(regiao).toBeTruthy();
+    await waitFor(() => {
+      expect(regiao?.textContent).toBe(`Escolha reposta: ${ROTULO_C}.`);
+    });
+  });
+
+  it("sem escolha na URL, [data-anuncio-retorno] existe mas fica vazio", () => {
+    montar({ escolhidos: [] });
+    const regiao = document.querySelector("[data-anuncio-retorno]");
+    expect(regiao).toBeTruthy();
+    expect(regiao?.textContent).toBe("");
+  });
+
+  it("limpa [data-anuncio-retorno] ao alterar uma caixa", async () => {
+    montar({ escolhidos: [A] });
+    const regiao = document.querySelector("[data-anuncio-retorno]");
+    await waitFor(() => {
+      expect(regiao?.textContent).toBe(`Escolha reposta: ${ROTULO_A}.`);
+    });
+    fireEvent.click(caixa(ROTULO_B));
+    expect(regiao?.textContent).toBe("");
+  });
+
+  it("«Pedir outra consulta» mantém [data-anuncio-retorno] vazio ao voltar à lista", async () => {
+    montar({ escolhidos: [A, B], recibo: recebida() });
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["consulta.recebida.outra"] }));
+    await waitFor(() => {
+      expect(document.querySelector("[data-consulta-recebida]")).toBeNull();
+    });
+    const regiao = document.querySelector("[data-anuncio-retorno]");
+    expect(regiao).toBeTruthy();
+    expect(regiao?.textContent).toBe("");
+  });
+});

@@ -253,6 +253,7 @@ export const es: Textos = {
     "Uno de los servicios no está disponible para consulta y no entró. Elige otros e inténtalo otra vez.",
   "consulta.sem_sessao": "Entra para pedir el presupuesto. Tu elección queda guardada.",
   "consulta.entrar": "Entrar y pedir el presupuesto",
+  "consulta.retorno.anuncio": "Elección restaurada: {servicos}.",
   "consulta.aberta": "Tu consulta del {data} está con el equipo. Puedes pedir otra.",
   "consulta.nota.indisponivel.um": "Un servicio de la URL dejó de estar disponible y salió de tu elección.",
   "consulta.nota.indisponivel.varios": "{n} servicios de la URL dejaron de estar disponibles y salieron de tu elección.",

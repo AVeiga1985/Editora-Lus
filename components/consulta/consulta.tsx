@@ -89,6 +89,7 @@ export default function Consulta({
    */
   const escolhaAtual = useRef<string[]>(escolhidos);
   const [consultaAberta, setConsultaAberta] = useState(aberta);
+  const [anuncioRetorno, setAnuncioRetorno] = useState("");
   const [estado, setEstado] = useState<Estado>(
     recibo ? { nome: "recebida", recibo } : { nome: "escolhendo" },
   );
@@ -109,6 +110,24 @@ export default function Consulta({
   useEffect(() => {
     if (recibo) inicioDoRecibo.current?.focus();
   }, [recibo]);
+
+  // AIDEV-NOTE: E07-REQ-11 — preenche a região viva pós-hidratação para garantir anúncio no DOM.
+  useEffect(() => {
+    if (recibo || escolhidos.length === 0) return;
+    const nomesRepostos = escolhidos
+      .map((id) => nomesPintados.get(id))
+      .filter((nome): nome is string => Boolean(nome));
+    if (nomesRepostos.length === 0) return;
+    const frame = requestAnimationFrame(() => {
+      setAnuncioRetorno(
+        preencher(textos["consulta.retorno.anuncio"] ?? "consulta.retorno.anuncio", {
+          servicos: nomesRepostos.join(", "),
+        }),
+      );
+    });
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // O `consulta` é só do recibo: sai dos parâmetros preservados quando a
   // escolha se escreve, para um recibo velho não acompanhar a escolha nova.
@@ -141,6 +160,7 @@ export default function Consulta({
 
   /** Marca ou desmarca: a escolha muda e a URL acompanha, sem gravar nada. */
   function alternar(id: string) {
+    setAnuncioRetorno("");
     const novo = selecao.includes(id) ? selecao.filter((outro) => outro !== id) : [...selecao, id];
     escolhaAtual.current = novo;
     setSelecao(novo);
@@ -196,6 +216,7 @@ export default function Consulta({
 
   /** "Pedir outra consulta": a lista volta vazia, com a nota da que ficou. */
   function pedirOutra() {
+    setAnuncioRetorno("");
     escolhaAtual.current = [];
     setSelecao([]);
     escreverNaUrl([]);
@@ -395,6 +416,9 @@ export default function Consulta({
             <b>{contagem}</b>
             <br />
             {vazio ? t("consulta.contagem.nota") : t("consulta.contagem.nota.escolhido")}
+          </p>
+          <p role="status" aria-live="polite" className="sr-only" data-anuncio-retorno>
+            {anuncioRetorno}
           </p>
           {comSessao ? (
             <button

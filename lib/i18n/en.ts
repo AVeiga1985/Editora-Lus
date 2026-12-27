@@ -251,6 +251,7 @@ export const en: Textos = {
     "One of the services isn't available for a quote and wasn't included. Choose others and try again.",
   "consulta.sem_sessao": "Sign in to ask for the quote. Your choice is kept.",
   "consulta.entrar": "Sign in and ask for the quote",
+  "consulta.retorno.anuncio": "Selection restored: {servicos}.",
   "consulta.aberta": "Your request from {data} is with the team. You can ask for another.",
   "consulta.nota.indisponivel.um": "A service from the URL is no longer available and was removed from your selection.",
   "consulta.nota.indisponivel.varios": "{n} services from the URL are no longer available and were removed from your selection.",
