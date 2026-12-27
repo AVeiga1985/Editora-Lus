@@ -47,3 +47,8 @@
 ## Deferred from: code review of story-a-quem-volta-ve-o-que-escolheu-plan (2026-12-26)
 
 - E2E checks E07-REQ-11 without session whereas ticket Verification table specifies "com sessão" (`e2e/consultar.spec.ts`) — deferred: component logic is session-agnostic and already unit-tested with `comSessao: true`.
+
+## Deferred from: code review of story-a-consulta-fecha-a-resposta-plan (2026-12-27)
+
+- `consulta.erro.invalido` tests omit `nomeDoServico` suffix branch (`components/consulta/consulta.tsx:408`) — pre-existing optional suffix branch not modified by this diff.
+- Unmapped error key fallback branch untested (`components/consulta/consulta.tsx:407`) — pre-existing defensive fallback not modified by this diff.

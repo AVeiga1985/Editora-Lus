@@ -94,7 +94,8 @@ export default function Consulta({
     recibo ? { nome: "recebida", recibo } : { nome: "escolhendo" },
   );
   const inicioDaLista = useRef<HTMLHeadingElement>(null);
-  const inicioDoRecibo = useRef<HTMLDivElement>(null);
+  const inicioDoRecibo = useRef<HTMLHeadingElement>(null);
+  const alertaDeErro = useRef<HTMLDivElement>(null);
   const frameRetorno = useRef<number | null>(null);
 
   function cancelarAnuncioRetorno() {
@@ -109,16 +110,15 @@ export default function Consulta({
   const vazio = n === 0;
   const enviando = estado.nome === "enviando";
 
-  /**
-   * O foco é uma decisão explícita da história: um recibo que a visita já
-   * trazia na URL (`?consulta=<id>`, depois de recarregar ou de voltar do
-   * login) recebe o foco no topo, para o leitor de ecrã o anunciar. O envio
-   * direto, pelo contrário, anuncia pela região viva sem tirar o foco de
-   * onde estava.
-   */
+  // AIDEV-NOTE: E07-REQ-12 — move o foco para o título do recibo em qualquer entrada no estado `recebida`.
   useEffect(() => {
-    if (recibo) inicioDoRecibo.current?.focus();
-  }, [recibo]);
+    if (estado.nome === "recebida") inicioDoRecibo.current?.focus();
+  }, [estado.nome]);
+
+  // AIDEV-NOTE: E07-REQ-13, E07-REQ-14, E07-REQ-15 — foca o alerta em cada erro, inclusive repetidos.
+  useEffect(() => {
+    if (estado.nome === "erro") alertaDeErro.current?.focus();
+  }, [estado]);
 
   // AIDEV-NOTE: E07-REQ-11 — preenche a região viva pós-hidratação para garantir anúncio no DOM.
   useEffect(() => {
@@ -396,7 +396,13 @@ export default function Consulta({
         <p className="mt-5 text-[13px] leading-[1.6] text-ink-3">{t("consulta.nota.pacotes")}</p>
 
         {estado.nome === "erro" ? (
-          <div className="m-alert m-alert--acao mt-5" role="alert" data-erro>
+          <div
+            className="m-alert m-alert--acao mt-5"
+            role="alert"
+            data-erro
+            ref={alertaDeErro}
+            tabIndex={-1}
+          >
             <p>
               {textos[estado.chave] ?? t("consulta.erro.sistema")}
               {estado.nomeDoServico ? ` ${estado.nomeDoServico}` : ""}
@@ -478,20 +484,20 @@ function ReciboDaConsulta({
   locale: Locale;
   t: (chave: string) => string;
   onOutra: () => void;
-  inicio: React.RefObject<HTMLDivElement | null>;
+  inicio: React.RefObject<HTMLHeadingElement | null>;
 }) {
   return (
     <div
       className="mx-auto w-full max-w-[720px] px-5 pt-4 pb-14 sm:pt-6"
       lang={locale}
-      ref={inicio}
-      tabIndex={-1}
       data-consulta-recebida
     >
       <section className="flex flex-col gap-3" aria-labelledby="consulta-recebida-titulo">
         <p className="m-tag m-tag--estado">{t("consulta.recebida.selo")}</p>
         <h1
           id="consulta-recebida-titulo"
+          ref={inicio}
+          tabIndex={-1}
           className="font-voice text-[clamp(30px,5vw,44px)] leading-[1.04] font-medium tracking-[-0.03em]"
         >
           {t("consulta.recebida.titulo")}

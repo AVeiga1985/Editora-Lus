@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ConsultaRecebida, RespostaDaConsulta } from "@/lib/dominio/consulta";
-import { descricaoDoServico, textos } from "@/lib/i18n";
+import { CHAVES_DA_CONSULTA, chavesDaTela, descricaoDoServico, textos } from "@/lib/i18n";
 
 /**
  * A consulta, provada no browser simulado (E01-REQ-36..40).
@@ -25,6 +25,30 @@ const TEXTO = textos("pt") as Record<string, string>;
 const ROTULO_A = TEXTO["servico.sinopse"];
 const ROTULO_B = TEXTO["servico.audio_trailer"];
 const ROTULO_C = TEXTO["servico.pacote_completo"];
+
+const TEXTOS_ESPERADOS = {
+  pt: {
+    recibo: "A editora vai falar com você.",
+    sistema: "Não foi possível registar a consulta. Sua escolha continua aqui; tente outra vez.",
+    vazia: "Escolha ao menos um serviço para pedir o orçamento.",
+    invalido: "Um dos serviços não está disponível para consulta e não entrou. Escolha outros e tente outra vez.",
+    rede: "Não conseguimos falar com o servidor. Tente outra vez.",
+  },
+  en: {
+    recibo: "The publisher will talk to you.",
+    sistema: "We couldn't record the request. Your choice is still here; try again.",
+    vazia: "Choose at least one service to ask for the quote.",
+    invalido: "One of the services isn't available for a quote and wasn't included. Choose others and try again.",
+    rede: "We couldn't reach the server. Try again.",
+  },
+  es: {
+    recibo: "La editorial va a hablar contigo.",
+    sistema: "No fue posible registrar la consulta. Tu elección sigue aquí; inténtalo otra vez.",
+    vazia: "Elige al menos un servicio para pedir el presupuesto.",
+    invalido: "Uno de los servicios no está disponible para consulta y no entró. Elige otros e inténtalo otra vez.",
+    rede: "No pudimos hablar con el servidor. Inténtalo otra vez.",
+  },
+};
 
 const GRUPOS = [
   {
@@ -64,10 +88,12 @@ const GRUPOS = [
 ];
 
 const metadados = vi.hoisted(() => ({ escritas: [] as string[] }));
+const substituirUrl = window.history.replaceState.bind(window.history);
 
 // `history.replaceState` dentro do jsdom: a escolha vive na URL (REQ-39).
 beforeEach(() => {
   metadados.escritas = [];
+  routerMock.push.mockClear();
   vi.spyOn(window.history, "replaceState").mockImplementation((_estado, _titulo, url) => {
     metadados.escritas.push(String(url));
   });
@@ -116,6 +142,7 @@ function montar(
     comSessao?: boolean;
     aberta?: { consulta_id: string; criado_em: string } | null;
     recibo?: ConsultaRecebida | null;
+    locale?: keyof typeof TEXTOS_ESPERADOS;
   } = {},
 ) {
   const enviar =
@@ -127,6 +154,7 @@ function montar(
       consulta: recebida(),
     }));
 
+  const locale = overrides.locale ?? "pt";
   render(
     <Consulta
       grupos={GRUPOS}
@@ -136,8 +164,8 @@ function montar(
       comSessao={overrides.comSessao ?? true}
       aberta={overrides.aberta ?? null}
       recibo={overrides.recibo ?? null}
-      locale="pt"
-      textos={TEXTO}
+      locale={locale}
+      textos={chavesDaTela(locale, CHAVES_DA_CONSULTA)}
       enviar={enviar}
     />,
   );
@@ -300,32 +328,22 @@ describe("Consulta", () => {
     );
   });
 
-  it("no envio direto o foco não se move: a região viva é que anuncia (decisão do PLAN)", async () => {
+  it("no envio direto, põe o foco no título do recibo e mantém o anúncio (E07-REQ-12)", async () => {
     montar({ escolhidos: [A] });
     (botao() as HTMLButtonElement).focus();
     expect(document.activeElement).toBe(botao());
 
     fireEvent.click(botao() as HTMLButtonElement);
     await waitFor(() => expect(document.querySelector("[data-consulta-recebida]")).toBeTruthy());
-    // O anúncio vai pela região viva persistente — o mesmo elemento de antes,
-    // com o texto novo.
     expect(document.querySelector("[data-anuncio]")?.textContent).toBe(
       TEXTO["consulta.recebida.selo"],
     );
-    // R18: «não se move» quer dizer que nenhum elemento **recebe** o foco. O
-    // botão que se carregou sai do ecrã com a lista, e o browser deixa o foco
-    // no `<body>` — o foco nunca foi posto no recibo, e é isso que a decisão
-    // do PLAN fecha. (Pôr o foco no recibo seria a outra leitura, a de
-    // `?consulta=`, que o teste seguinte prova.)
-    expect(document.activeElement).toBe(document.body);
-    expect(document.querySelector("[data-consulta-recebida]")?.contains(document.activeElement)).toBe(
-      false,
-    );
+    expect(document.activeElement).toBe(document.querySelector("#consulta-recebida-titulo"));
   });
 
-  it("aberto por `?consulta=`, o foco começa no topo do recibo (decisão do PLAN)", () => {
+  it("aberto por `?consulta=`, o foco começa no título do recibo (E07-REQ-12)", () => {
     montar({ recibo: recebida() });
-    expect(document.activeElement).toBe(document.querySelector("[data-consulta-recebida]"));
+    expect(document.activeElement).toBe(document.querySelector("#consulta-recebida-titulo"));
   });
 
   it("«Pedir outra consulta» limpa a URL e devolve o foco ao título da lista (REQ-40)", async () => {
@@ -496,5 +514,137 @@ describe("Consulta — anúncio de retorno (E07-REQ-11)", () => {
     const regiao = document.querySelector("[data-anuncio-retorno]");
     expect(regiao).toBeTruthy();
     expect(regiao?.textContent).toBe("");
+  });
+});
+
+describe("Consulta — foco em erro e i18n (E07-REQ-13, E07-REQ-14, E07-REQ-15, INV-6, INV-7)", () => {
+  it.each([
+    { chave: "consulta.erro.sistema", codigo: "erro_sistema" },
+    { chave: "consulta.erro.vazia", codigo: "lista_vazia" },
+    { chave: "consulta.erro.invalido", codigo: "servico_invalido" },
+  ] as const)("põe o foco em [data-erro] para %s e mantém a escolha", async ({ chave, codigo }) => {
+    montar({
+      escolhidos: [A],
+      enviar: async () => ({
+        ok: false,
+        codigo,
+        chave,
+      }),
+    });
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(document.querySelector("[data-erro]")).toBeTruthy());
+    const alerta = document.querySelector("[data-erro]") as HTMLElement;
+    expect(alerta.getAttribute("role")).toBe("alert");
+    expect(alerta.textContent).toContain(TEXTO[chave]);
+    expect(document.activeElement).toBe(alerta);
+    expect(caixa(ROTULO_A).checked).toBe(true);
+  });
+
+  it("em falha de rede, foca o alerta e mantém a escolha e a URL de /consultar (E07-REQ-15)", async () => {
+    const urlInicial = window.location.href;
+    const estadoInicial = window.history.state;
+    const rota = `/consultar?servicos=${A},${B}`;
+    const navegar = vi.spyOn(window.history, "pushState");
+    substituirUrl(null, "", rota);
+
+    try {
+      let tentativas = 0;
+      montar({
+        escolhidos: [A, B],
+        enviar: async () => {
+          tentativas += 1;
+          if (tentativas === 1) {
+            throw new TypeError("Failed to fetch");
+          }
+          return {
+            ok: true,
+            codigo: "consulta_criada",
+            chave: "consulta.recebida.titulo",
+            consulta: {
+              consulta_id: "c-rede-ok",
+              criado_em: "2026-12-27T12:00:00Z",
+              servicos: [
+                { servico_id: A, nome_chave: NOME_A, nome: ROTULO_A, grupo_chave: "servicos", ordem: 1 },
+                { servico_id: B, nome_chave: NOME_B, nome: ROTULO_B, grupo_chave: "servicos", ordem: 2 },
+              ],
+            },
+          };
+        },
+      });
+
+      fireEvent.click(botao() as HTMLButtonElement);
+      const alerta = await screen.findByRole("alert");
+      expect(alerta.textContent).toContain(TEXTOS_ESPERADOS.pt.rede);
+      expect(document.activeElement).toBe(alerta);
+      expect((botao() as HTMLButtonElement).disabled).toBe(false);
+      expect(botao()?.getAttribute("aria-busy")).not.toBe("true");
+      expect(caixa(ROTULO_A).checked).toBe(true);
+      expect(caixa(ROTULO_B).checked).toBe(true);
+      expect(window.location.pathname + window.location.search).toBe(rota);
+      expect(routerMock.push).not.toHaveBeenCalled();
+      expect(navegar).not.toHaveBeenCalled();
+      expect(metadados.escritas).toEqual([]);
+
+      fireEvent.click(botao() as HTMLButtonElement);
+      await waitFor(() =>
+        expect(document.activeElement).toBe(document.querySelector("#consulta-recebida-titulo")),
+      );
+    } finally {
+      substituirUrl(estadoInicial, "", urlInicial);
+    }
+  });
+
+  it("devolve o foco ao alerta em tentativas falhadas consecutivas com a mesma chave", async () => {
+    montar({
+      escolhidos: [A],
+      enviar: async () => ({
+        ok: false,
+        codigo: "erro_sistema",
+        chave: "consulta.erro.sistema",
+      }),
+    });
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector("[data-erro]")));
+
+    (botao() as HTMLButtonElement).focus();
+    expect(document.activeElement).toBe(botao());
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector("[data-erro]")));
+  });
+
+  describe.each(["pt", "en", "es"] as const)("textos da consulta em %s (INV-6, INV-7)", (locale) => {
+    const esperado = TEXTOS_ESPERADOS[locale];
+
+    it("traduz o título do recibo", () => {
+      montar({ locale, recibo: recebida() });
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(esperado.recibo);
+    });
+
+    it.each([
+      { motivo: "sistema", codigo: "erro_sistema", chave: "consulta.erro.sistema" },
+      { motivo: "vazia", codigo: "lista_vazia", chave: "consulta.erro.vazia" },
+      { motivo: "invalido", codigo: "servico_invalido", chave: "consulta.erro.invalido" },
+    ] as const)("traduz o alerta de recusa $motivo", async ({ motivo, codigo, chave }) => {
+      montar({ locale, escolhidos: [A], enviar: async () => ({ ok: false, codigo, chave }) });
+
+      fireEvent.click(botao() as HTMLButtonElement);
+      expect((await screen.findByRole("alert")).textContent).toBe(esperado[motivo]);
+    });
+
+    it("traduz o alerta de falha de rede", async () => {
+      montar({
+        locale,
+        escolhidos: [A],
+        enviar: async () => {
+          throw new TypeError("Failed to fetch");
+        },
+      });
+
+      fireEvent.click(botao() as HTMLButtonElement);
+      expect((await screen.findByRole("alert")).textContent).toBe(esperado.rede);
+    });
   });
 });
