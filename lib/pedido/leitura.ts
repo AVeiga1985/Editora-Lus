@@ -129,6 +129,7 @@ export async function simularComposicao(
   const simulacao = resposta as unknown as Simulacao;
   return {
     ...simulacao,
+    calculado_em: new Date().toISOString(),
     base_centavos: Number(simulacao.base_centavos ?? 0),
     servicos_centavos: Number(simulacao.servicos_centavos ?? 0),
     total_centavos: Number(simulacao.total_centavos ?? 0),

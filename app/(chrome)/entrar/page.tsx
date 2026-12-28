@@ -129,7 +129,7 @@ const VAZIA: Consulta = {
   credenciais: null,
 };
 
-async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametros> }) {
+export async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametros> }) {
   await io();
   const parametros = await searchParams;
   const bruto = parametros.destino;
@@ -226,7 +226,7 @@ async function ColunaDoPedido({ searchParams }: { searchParams: Promise<Parametr
 
 /** A ficha de um pedido já sabido pendente, pela mesma RPC de `/pedido/{id}`. */
 
-function ColunaDaEntrada({
+export function ColunaDaEntrada({
   cromo,
   consulta,
 }: {
@@ -355,6 +355,7 @@ function ColunaDaEntrada({
         </section>
       ) : composicao ? (
         <ComposicaoLoader
+          key={consulta.sessao?.userId ?? "visitante"}
           apenasCatalogo={!consulta.sessao}
           escolha={composicao.escolha}
           leitura={composicao.leitura}

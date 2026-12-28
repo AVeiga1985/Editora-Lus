@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   alternarCriacao,
@@ -111,6 +111,8 @@ export default function Composicao({
   const [escolhaAtual, setEscolha] = useState<Escolha>(escolha);
   // A simulação que está na tela: a resposta da última escolha confirmada.
   const [simulacao, setSimulacao] = useState<Simulacao | null>(inicial);
+  // AIDEV-NOTE: Defesa em profundidade caso o componente seja reutilizado após mudança de sessão.
+  const simulacaoAtual = simulacao ?? inicial;
   const [aSimular, setASimular] = useState(false);
   const [falhou, setFalhou] = useState(false);
   const [criando, setCriando] = useState(false);
@@ -123,11 +125,6 @@ export default function Composicao({
   // REQ-15: o serviço que saiu e o total que continua válido sem ele.
   const [indisponivel, setIndisponivel] = useState<{ nome: string | null; total: number | null } | null>(null);
   const [anuncio, setAnuncio] = useState<string>("");
-  const hora = useSyncExternalStore(
-    () => () => {},
-    () => horaDaEditora(new Date()),
-    () => "",
-  );
 
   // A sequência da última simulação pedida: só a resposta dela pode pintar.
   const sequencia = useRef(0);
@@ -187,7 +184,7 @@ export default function Composicao({
     setCriando(true);
     setAnuncio("");
     setMotivoDoErro(null);
-    const previsto = simulacao?.total_centavos ?? null;
+    const previsto = simulacaoAtual?.total_centavos ?? null;
     try {
       const resposta = await criar(escolhaAtual.incluiCriacao, escolhaAtual.servicos, previsto);
       if (resposta.ok) {
@@ -332,14 +329,14 @@ export default function Composicao({
   // ------------------------------------------------------------------
   // A composição.
   // ------------------------------------------------------------------
-  const total = simulacao?.total_centavos ?? null;
+  const total = simulacaoAtual?.total_centavos ?? null;
   const estado: EstadoDoTotal = vazia
     ? "pedido_vazio"
     : aSimular
       ? "simulando"
       : falhou
         ? "simulacao_falhou"
-        : simulacao === null
+        : simulacaoAtual === null
           ? "compondo"
           : !escolhaAtual.incluiCriacao
             ? "so_servicos"
@@ -351,7 +348,7 @@ export default function Composicao({
     !aSimular &&
     !criando &&
     !falhou &&
-    simulacao !== null &&
+    simulacaoAtual !== null &&
     (total ?? 0) > 0;
 
   const motivoDoBotao = aSimular
@@ -366,15 +363,16 @@ export default function Composicao({
     ? t("compor.nota.vazio")
     : !escolhaAtual.incluiCriacao
       ? t("compor.nota.servicos")
-      : (simulacao?.servicos.length ?? 0) === 0
+      : (simulacaoAtual?.servicos.length ?? 0) === 0
         ? t("compor.nota.so_livro")
         : t("compor.nota.servicos");
 
+  const hora = simulacaoAtual?.calculado_em ? horaDaEditora(simulacaoAtual.calculado_em) : "";
   const selo = falhou
     ? t("compor.selo.falhou")
     : aSimular
       ? t("compor.total.confirmando")
-      : simulacao === null
+      : simulacaoAtual === null
         ? t("compor.total.calculando")
         : hora
           ? preencher(t("compor.total.selo.hora"), { hora })
@@ -486,11 +484,11 @@ export default function Composicao({
         {leitura.invalidos.length > 0 || leitura.excedentes > 0 ? (
           <p className="m-alert">{t("compor.erro.disponivel")}</p>
         ) : null}
-        {simulacao && simulacao.removidos.length > 0 ? (
-          <p className="m-alert">{preencher(t("compor.removidos"), { nomes: nomesDe(simulacao.removidos) })}</p>
+        {simulacaoAtual && simulacaoAtual.removidos.length > 0 ? (
+          <p className="m-alert">{preencher(t("compor.removidos"), { nomes: nomesDe(simulacaoAtual.removidos) })}</p>
         ) : null}
-        {simulacao && simulacao.cobertos.length > 0 ? (
-          <p className="m-alert">{preencher(t("compor.cobertos"), { nomes: nomesDe(simulacao.cobertos) })}</p>
+        {simulacaoAtual && simulacaoAtual.cobertos.length > 0 ? (
+          <p className="m-alert">{preencher(t("compor.cobertos"), { nomes: nomesDe(simulacaoAtual.cobertos) })}</p>
         ) : null}
         {indisponivel ? (
           <div className="m-alert m-alert--acao" data-indisponivel role="status">

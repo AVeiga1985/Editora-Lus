@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RespostaDaComposicao, RespostaDaCriacao } from "@/actions/compor";
@@ -69,6 +70,7 @@ const simulacao = (extras: Partial<Simulacao> = {}): Simulacao => ({
   base_centavos: 14790,
   servicos_centavos: 0,
   total_centavos: 14790,
+  calculado_em: "2026-12-27T12:34:00.000Z",
   pedido_pendente: null,
   ...extras,
 });
@@ -186,11 +188,13 @@ describe("Composicao", () => {
                 ],
                 servicos_centavos: 8900,
                 total_centavos: 23690,
+                calculado_em: "2026-12-27T12:35:00.000Z",
               }),
             });
         }),
     );
     montar({ simular });
+    expect(document.querySelector("[data-selo]")?.textContent).toBe("calculado no servidor · 09:34");
 
     // Marcar a capa não soma nada: quem soma é o servidor.
     fireEvent.click(primeiraCaixa());
@@ -207,6 +211,7 @@ describe("Composicao", () => {
       false,
     ));
     expect(document.querySelector("[data-total]")?.textContent).toMatch(/236,90/);
+    expect(document.querySelector("[data-selo]")?.textContent).toBe("calculado no servidor · 09:35");
   });
 
   it("descarta a resposta atrasada de uma escolha que já não está marcada", async () => {
@@ -416,5 +421,56 @@ describe("Composicao", () => {
     expect(qrSvg?.getAttribute("aria-label")).toBe(
       "Código Pix do pedido #3. Se preferir, copie a chave ou o código ao lado.",
     );
+  });
+
+  it("mostra e envia o total do servidor quando inicial chega após montagem sem sessão (E07-REQ-16)", async () => {
+    const inicial = simulacao({ base_centavos: 15390, total_centavos: 15390 });
+    const pedido = ficha({ valor_total_centavos: 16390 });
+    const simular = async () => ({ ok: true as const, simulacao: inicial });
+    const criar = vi.fn(async (
+      _incluiCriacao: boolean,
+      _servicos: readonly string[],
+      previsto: number | null,
+    ): Promise<RespostaDaCriacao> => ({
+      ok: true,
+      criacao: criacaoOk({
+        divergente: previsto !== null && previsto !== pedido.valor_total_centavos,
+        total_previsto_centavos: previsto,
+      }, pedido),
+      ficha: pedido,
+      qrDados: null,
+    }));
+    const baseProps = {
+      escolha: { incluiCriacao: true, servicos: [] },
+      leitura: { invalidos: [], repetidos: [], excedentes: 0 },
+      servicos: CATALOGO,
+      precoCentavos: 14790,
+      locale: "pt" as const,
+      textos: TEXTO,
+      chavePix: "18996289263",
+      favorecido: "EDITORA LUS",
+      banco: "ITAU",
+      outros: {},
+      simular,
+      criar,
+    };
+
+    const { rerender } = render(<Composicao {...baseProps} apenasCatalogo={true} inicial={null} />);
+    expect(document.querySelector("[data-total]")).toBeNull();
+
+    const autenticada = <Composicao {...baseProps} apenasCatalogo={false} inicial={inicial} />;
+    const htmlInicial = new DOMParser().parseFromString(renderToString(autenticada), "text/html");
+    expect(htmlInicial.querySelector('[data-total="confirmado"]')?.textContent).toMatch(/153,90/);
+    expect(htmlInicial.querySelector("[data-selo]")?.textContent).toBe("calculado no servidor · 09:34");
+    rerender(autenticada);
+    const total = document.querySelector("[data-total]");
+    expect(total?.getAttribute("data-total")).toBe("confirmado");
+    expect(total?.textContent).toMatch(/153,90/);
+    expect(document.querySelector("[data-selo]")?.textContent).toBe("calculado no servidor · 09:34");
+
+    fireEvent.click(screen.getByRole("button", { name: TEXTO["compor.criar"] }));
+    expect(criar).toHaveBeenCalledWith(true, [], inicial.total_centavos);
+    await screen.findByText(TEXTO["pedido.divergente.titulo"]);
+    expect(document.querySelector("[data-divergente]")?.textContent).toMatch(/163,90/);
   });
 });

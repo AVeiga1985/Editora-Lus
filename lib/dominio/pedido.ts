@@ -143,6 +143,8 @@ export type Simulacao = {
   base_centavos: number;
   servicos_centavos: number;
   total_centavos: number;
+  /** Instante em que a aplicação recebeu a simulação do servidor. */
+  calculado_em?: string;
   /** O id do pendente que bloqueia a criação (REQ-19), quando existe. */
   pedido_pendente: string | null;
 };
