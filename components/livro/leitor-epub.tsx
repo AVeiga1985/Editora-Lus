@@ -9,6 +9,8 @@ type Props = {
   buffer: ArrayBuffer;
   textos: ChavesDaTela;
   className?: string;
+  urlDownload?: string;
+  onDownload?: () => void;
 };
 
 type RenditionLike = {
@@ -25,21 +27,34 @@ type BookLike = {
 
 /**
  * Leitor EPUB client-only carregado com `dynamic(..., { ssr: false })` (AD-52).
- * Recebe `ArrayBuffer` já obtido da rota proxy `/api/pedidos/[id]/livro/epub?modo=ler`
- * para evitar falhas de CORS do Storage no `epubjs`.
+ * Recebe `ArrayBuffer` já obtido por uma rota same-origin para evitar falhas de CORS.
  */
-export default function LeitorEpub({ buffer, textos, className = "" }: Props) {
+export default function LeitorEpub({ buffer, textos, className = "", urlDownload, onDownload }: Props) {
   const t = (chave: string) => textos[chave] ?? chave;
   const containerRef = useRef<HTMLDivElement>(null);
   const renditionRef = useRef<RenditionLike | null>(null);
+  const bufferAnteriorRef = useRef(buffer);
   const [erro, setErro] = useState(false);
+  const [pronto, setPronto] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
+    if (erro) {
+      if (bufferAnteriorRef.current !== buffer) {
+        bufferAnteriorRef.current = buffer;
+        setErro(false);
+        setPronto(false);
+      }
+      return;
+    }
+    bufferAnteriorRef.current = buffer;
+
     const el = containerRef.current;
     if (!el) return;
 
     let cancelado = false;
     let book: BookLike | null = null;
+    let rendition: RenditionLike | null = null;
 
     async function iniciar() {
       try {
@@ -47,68 +62,129 @@ export default function LeitorEpub({ buffer, textos, className = "" }: Props) {
         const ePub = (mod.default ?? mod) as unknown as (data: ArrayBuffer) => BookLike;
         if (cancelado || !containerRef.current) return;
 
-        containerRef.current.innerHTML = "";
+        containerRef.current.replaceChildren();
         book = ePub(buffer.slice(0));
-        const rendition = book.renderTo(containerRef.current, {
+        rendition = book.renderTo(containerRef.current, {
           width: "100%",
           height: "100%",
           spread: "none",
         });
         renditionRef.current = rendition;
         await rendition.display();
+        if (!cancelado) {
+          setPronto(true);
+        }
       } catch {
-        if (!cancelado) setErro(true);
+        if (!cancelado) {
+          setErro(true);
+        }
       }
     }
 
     setErro(false);
+    setPronto(false);
+    renditionRef.current = null;
     void iniciar();
 
     return () => {
       cancelado = true;
       try {
-        renditionRef.current?.destroy?.();
+        rendition?.destroy?.();
+      } catch {
+        // Ignorar erros de cleanup
+      }
+      try {
         book?.destroy?.();
       } catch {
         // Ignorar erros de cleanup
       }
-      renditionRef.current = null;
+      if (renditionRef.current === rendition) renditionRef.current = null;
     };
-  }, [buffer]);
+  }, [buffer, tentativa, erro]);
 
-  if (erro) {
-    return (
-      <div
-        role="alert"
-        className="border-l-[3px] border-signal bg-paper-2 p-4 text-[13.5px] text-ink"
-      >
-        {t("livro.leitor.epub_vazio")}
-      </div>
-    );
-  }
+  const navegar = (acao: "prev" | "next") => {
+    const atual = renditionRef.current;
+    if (!atual) return;
+    try {
+      const operacao = atual[acao]();
+      void operacao?.catch(() => {
+        if (renditionRef.current === atual) {
+          setErro(true);
+        }
+      });
+    } catch {
+      if (renditionRef.current === atual) {
+        setErro(true);
+      }
+    }
+  };
 
   return (
     <div className={`flex flex-col gap-3 ${className}`}>
-      <div
-        ref={containerRef}
-        className="min-h-[380px] w-full overflow-hidden rounded-[2px] border border-rule bg-paper"
-      />
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          className="m-button m-button--quiet"
-          onClick={() => void renditionRef.current?.prev().catch(() => setErro(true))}
+      {erro ? (
+        <div
+          className="flex flex-col items-start gap-3 border-l-[3px] border-signal bg-paper-2 p-4 text-[13.5px] text-ink"
         >
-          {t("livro.leitor.anterior")}
-        </button>
-        <button
-          type="button"
-          className="m-button m-button--quiet"
-          onClick={() => void renditionRef.current?.next().catch(() => setErro(true))}
-        >
-          {t("livro.leitor.proxima")}
-        </button>
-      </div>
+          <p role="alert">{t("livro.leitor.epub_vazio")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="m-button m-button--quiet"
+              onClick={() => {
+                setErro(false);
+                setPronto(false);
+                setTentativa((n) => n + 1);
+              }}
+            >
+              {t("livro.erro.tentar_de_novo")}
+            </button>
+            {onDownload ? (
+              <button
+                type="button"
+                className="m-button m-button--secondary"
+                onClick={onDownload}
+              >
+                {t("livro.downloads.epub")}
+              </button>
+            ) : urlDownload ? (
+              <a href={urlDownload} className="m-button m-button--secondary">
+                {t("livro.downloads.epub")}
+              </a>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <>
+          {!pronto ? (
+            <p role="status" aria-live="polite" className="py-3 font-mono text-[12px] text-ink-3">
+              {t("livro.leitor.carregando")}
+            </p>
+          ) : null}
+          <div
+            ref={containerRef}
+            aria-busy={!pronto}
+            className="min-h-[380px] w-full overflow-hidden rounded-[2px] border border-rule bg-paper"
+          />
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              className="m-button m-button--quiet"
+              disabled={!pronto}
+              onClick={() => navegar("prev")}
+            >
+              {t("livro.leitor.anterior")}
+            </button>
+            <button
+              type="button"
+              className="m-button m-button--quiet"
+              disabled={!pronto}
+              onClick={() => navegar("next")}
+            >
+              {t("livro.leitor.proxima")}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

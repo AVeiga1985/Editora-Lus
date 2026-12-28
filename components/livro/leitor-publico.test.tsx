@@ -8,8 +8,12 @@ import LeitorPublico from "./leitor-publico";
 
 vi.mock("next/dynamic", () => ({
   default: () =>
-    function MockLeitorEpub() {
-      return <div data-testid="mock-epub-reader">EPUB</div>;
+    function MockLeitorEpub(props: { urlDownload?: string }) {
+      return (
+        <div data-testid="mock-epub-reader" data-url-download={props.urlDownload}>
+          EPUB
+        </div>
+      );
     },
 }));
 
@@ -70,7 +74,10 @@ describe("LeitorPublico", () => {
 
     expect(screen.queryByRole("link", { name: textosEn["livro.downloads.pdf"] })).toBeNull();
     await waitFor(() => {
-      expect(screen.getByTestId("mock-epub-reader")).toBeTruthy();
+      expect(screen.getByTestId("mock-epub-reader")).toHaveAttribute(
+        "data-url-download",
+        "/l/tok-epub/arquivo/epub?modo=download",
+      );
     });
     expect(fetchMock).toHaveBeenCalledWith(
       "/l/tok-epub/arquivo/epub?modo=ler",
@@ -104,15 +111,21 @@ describe("LeitorPublico", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain(
-        textosPt["erros.storage_indisponivel"],
+      const alerta = screen.getByRole("alert");
+      expect(alerta.textContent).toContain(textosPt["erros.storage_indisponivel"]);
+      const linkEpub = alerta.parentElement?.querySelector(
+        'a[href="/l/tok-503/arquivo/epub?modo=download"]',
       );
+      expect(linkEpub).not.toBeNull();
     });
 
     fireEvent.click(screen.getByRole("button", { name: textosPt["livro.erro.tentar_de_novo"] }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("mock-epub-reader")).toBeTruthy();
+      expect(screen.getByTestId("mock-epub-reader")).toHaveAttribute(
+        "data-url-download",
+        "/l/tok-503/arquivo/epub?modo=download",
+      );
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

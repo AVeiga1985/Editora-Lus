@@ -198,7 +198,13 @@ export function EspacoDoLivro({
     }
 
     if (formatoAtivo === "epub" && epubBuffer) {
-      return <LeitorEpub buffer={epubBuffer} textos={textos} />;
+      return (
+        <LeitorEpub
+          buffer={epubBuffer}
+          textos={textos}
+          onDownload={() => void descarregar("epub")}
+        />
+      );
     }
 
     return null;

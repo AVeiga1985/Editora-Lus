@@ -13,7 +13,14 @@ vi.mock("@/actions/livro", () => ({
 }));
 
 vi.mock("./leitor-epub", () => ({
-  default: () => <div data-testid="mock-leitor-epub">EPUB Viewer</div>,
+  default: (props: { onDownload?: () => void }) => (
+    <div
+      data-testid="mock-leitor-epub"
+      data-has-on-download={String(Boolean(props.onDownload))}
+    >
+      EPUB Viewer
+    </div>
+  ),
 }));
 
 import { EspacoDoLivro } from "./espaco-livro";
@@ -268,7 +275,9 @@ describe("EspacoDoLivro", () => {
     await user.click(screen.getByRole("button", { name: "Ler agora" }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("mock-leitor-epub")).toBeInTheDocument();
+      const leitor = screen.getByTestId("mock-leitor-epub");
+      expect(leitor).toBeInTheDocument();
+      expect(leitor).toHaveAttribute("data-has-on-download", "true");
     });
   });
 

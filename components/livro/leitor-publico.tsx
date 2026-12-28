@@ -153,24 +153,32 @@ export default function LeitorPublico({
 
       if (erroEpub) {
         return (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-3 border-l-[3px] border-signal bg-paper-2 p-4 text-[13.5px] text-ink"
-          >
-            <p>{erroEpub}</p>
-            <button
-              type="button"
-              className="m-button m-button--quiet"
-              onClick={tentarDeNovoEpub}
-            >
-              {t("livro.erro.tentar_de_novo")}
-            </button>
+          <div className="flex flex-col items-start gap-3 border-l-[3px] border-signal bg-paper-2 p-4 text-[13.5px] text-ink">
+            <p role="alert">{erroEpub}</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="m-button m-button--quiet"
+                onClick={tentarDeNovoEpub}
+              >
+                {t("livro.erro.tentar_de_novo")}
+              </button>
+              <a href={epubDownloadUrl} className="m-button m-button--secondary">
+                {t("livro.downloads.epub")}
+              </a>
+            </div>
           </div>
         );
       }
 
       if (epubBuffer) {
-        return <LeitorEpub buffer={epubBuffer} textos={textos} />;
+        return (
+          <LeitorEpub
+            buffer={epubBuffer}
+            textos={textos}
+            urlDownload={epubDownloadUrl}
+          />
+        );
       }
     }
 
