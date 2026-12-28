@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const gravarMock = vi.fn();
@@ -521,32 +521,47 @@ describe("BriefingDoAutor", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Enviar as 22 respostas" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar envio" }));
-    expect(await screen.findByRole("button", { name: "Enviando…" })).toBeTruthy();
+    const botaoEnviando = await screen.findByRole("button", { name: "Enviando…" });
+    expect(botaoEnviando).toBeDisabled();
+
+    const dialog = document.querySelector("dialog")!;
+    expect(dialog.hasAttribute("open")).toBe(true);
 
     Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
     fireEvent(window, new Event("offline"));
-    expect(screen.getByText("Sem conexão — suas respostas salvas continuam aqui.")).toBeTruthy();
-
-    Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
-    fireEvent(window, new Event("online"));
-    expect(screen.queryByText("Sem conexão — suas respostas salvas continuam aqui.")).toBeNull();
+    expect(within(dialog).getByRole("status")).toHaveTextContent(
+      "Sem conexão — suas respostas salvas continuam aqui.",
+    );
 
     await act(async () => {
       rejeitarPrimeiroEnvio(new Error("Network failure"));
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       "Não conseguimos falar com o servidor. Tente outra vez.",
     );
-    expect(document.querySelector("dialog")?.hasAttribute("open")).toBe(true);
+    expect(dialog.hasAttribute("open")).toBe(true);
+    expect(enviarFinalMock).toHaveBeenCalledTimes(1);
+    expect(enviarFinalMock).toHaveBeenNthCalledWith(1, { pedidoId: PEDIDO_ID });
 
-    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
+    fireEvent(window, new Event("online"));
+    expect(within(dialog).queryByRole("status")).toBeNull();
+    expect(enviarFinalMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Tentar de novo" }));
 
     await waitFor(() => {
       expect(enviarFinalMock).toHaveBeenCalledTimes(2);
+      expect(enviarFinalMock).toHaveBeenNthCalledWith(1, { pedidoId: PEDIDO_ID });
+      expect(enviarFinalMock).toHaveBeenNthCalledWith(2, { pedidoId: PEDIDO_ID });
       expect(screen.getByText("Recebemos suas respostas.")).toBeTruthy();
-      expect(document.querySelector("time")?.getAttribute("dateTime")).toBe(ts);
+      expect(screen.getByText("Resposta 1")).toBeTruthy();
+      expect(screen.getByText("Resposta 22")).toBeTruthy();
+      expect(document.querySelector("time")?.getAttribute("datetime")).toBe(ts);
     });
     expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.querySelector("dialog")).toBeNull();
   });
 });

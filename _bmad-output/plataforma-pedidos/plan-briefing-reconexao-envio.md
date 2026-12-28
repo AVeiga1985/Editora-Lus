@@ -43,3 +43,21 @@ O teste direcionado passa. A execução da suite inteira também expôs falha no
 ## Review Triage Log
 
 - false — a revisão contestou o fechamento dos planos anteriores, mas o utilizador pediu explicitamente que todos os planos finalizados fossem atualizados para `done`; mantive essas alterações autorizadas.
+
+## Code Review
+
+### 2026-12-28
+
+**Code review complete.** 1 decision-needed (resolved as patch), 6 patch, 0 defer, 1 rejected. (failed_layers: edge-case-hunter)
+
+- [x] [Review][Patch] Offline banner rendered inside modal `<dialog>` during final submit so it remains visible and announced in the top layer [components/briefing/dialog-envio.tsx:41]
+- [x] [Review][Patch] Test event ordering covers failure while offline (`offline` -> `reject` -> `online` -> retry) [components/briefing/briefing.test.tsx:526-536]
+- [x] [Review][Patch] Test asserts saved answers remain rendered in final read-only view [components/briefing/briefing.test.tsx:545-551]
+- [x] [Review][Patch] Test asserts `enviarFinalMock` call arguments (`{ pedidoId: PEDIDO_ID }`) [components/briefing/briefing.test.tsx:545]
+- [x] [Review][Patch] Test asserts no duplicate submit on `online` while request is in-flight and button remains disabled [components/briefing/briefing.test.tsx:526-532]
+- [x] [Review][Patch] Test explicitly asserts `<dialog>` and `role="alert"` clear after successful retry [components/briefing/briefing.test.tsx:545-550]
+- [x] [Review][Patch] Use canonical lowercase `"datetime"` attribute lookup [components/briefing/briefing.test.tsx:548]
+
+#### Rejected
+
+- R6 (`false`, `intent-alignment`) — Network/server-action idempotency surface not exercised: outside the frozen component-test Intent.

@@ -7,6 +7,7 @@ import type { ChavesDaTela } from "@/lib/i18n";
 export type PropsDialogEnvio = {
   aberto: boolean;
   enviando: boolean;
+  offline?: boolean;
   erro: string | null;
   aoCancelar: () => void;
   aoConfirmar: () => void;
@@ -23,6 +24,7 @@ export type PropsDialogEnvio = {
 export function DialogEnvioBriefing({
   aberto,
   enviando,
+  offline = false,
   erro,
   aoCancelar,
   aoConfirmar,
@@ -87,6 +89,16 @@ export function DialogEnvioBriefing({
       >
         {t("briefing.dialog.descricao")}
       </p>
+
+      {offline ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-4 rounded-[2px] border-l-[3px] border-signal bg-signal-soft px-3 py-2 text-[14px] text-ink"
+        >
+          {t("briefing.offline")}
+        </p>
+      ) : null}
 
       {erro ? (
         <p

@@ -417,7 +417,7 @@ export function BriefingDoAutor({
         </span>
       </div>
 
-      {offline ? (
+      {offline && !dialogAberto ? (
         <div
           role="status"
           aria-live="polite"
@@ -593,6 +593,7 @@ export function BriefingDoAutor({
       <DialogEnvioBriefing
         aberto={dialogAberto}
         enviando={enviandoFinal}
+        offline={offline}
         erro={erroEnvioFinal}
         aoCancelar={fecharDialogEnvio}
         aoConfirmar={confirmarEnvioFinal}
