@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const gravarMock = vi.fn();
@@ -488,5 +488,65 @@ describe("BriefingDoAutor", () => {
     await waitFor(() => {
       expect(screen.getByText("Recebemos suas respostas.")).toBeTruthy();
     });
+  });
+
+  it("mantém o envio recuperável ao reconectar e aceita retry idempotente após resposta perdida", async () => {
+    const todas = Array.from({ length: 22 }, (_, i) => ({
+      pergunta_numero: i + 1,
+      texto: `Resposta ${i + 1}`,
+    }));
+    const ts = "2026-12-21T14:30:00.000Z";
+    let rejeitarPrimeiroEnvio!: (erro: Error) => void;
+    const primeiraResposta = new Promise<never>((_, reject) => {
+      rejeitarPrimeiroEnvio = reject;
+    });
+
+    enviarFinalMock
+      .mockReturnValueOnce(primeiraResposta)
+      .mockResolvedValueOnce({
+        ok: true,
+        estado: "aguardando_blueprint",
+        respostas_enviadas_em: ts,
+        ja_enviado: true,
+      });
+
+    render(
+      <BriefingDoAutor
+        pedidoId={PEDIDO_ID}
+        estadoInicial="respondendo"
+        respostasIniciais={todas}
+        textos={TEXTOS}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar as 22 respostas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar envio" }));
+    expect(await screen.findByRole("button", { name: "Enviando…" })).toBeTruthy();
+
+    Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
+    fireEvent(window, new Event("offline"));
+    expect(screen.getByText("Sem conexão — suas respostas salvas continuam aqui.")).toBeTruthy();
+
+    Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });
+    fireEvent(window, new Event("online"));
+    expect(screen.queryByText("Sem conexão — suas respostas salvas continuam aqui.")).toBeNull();
+
+    await act(async () => {
+      rejeitarPrimeiroEnvio(new Error("Network failure"));
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não conseguimos falar com o servidor. Tente outra vez.",
+    );
+    expect(document.querySelector("dialog")?.hasAttribute("open")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    await waitFor(() => {
+      expect(enviarFinalMock).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("Recebemos suas respostas.")).toBeTruthy();
+      expect(document.querySelector("time")?.getAttribute("dateTime")).toBe(ts);
+    });
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });

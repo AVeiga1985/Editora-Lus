@@ -3,7 +3,7 @@ title: "Melhorar carregamento e recuperação do leitor EPUB"
 type: bugfix
 ticket: "2"
 created: "2026-12-28"
-status: ready-for-dev
+status: done
 baseline_revision: "73e5d07f467c1fc8d71867b94d888b6b89d42b"
 route: oneshot
 route_source: auto

@@ -3,7 +3,7 @@ title: 'A composição depois do cadastro'
 type: bugfix
 ticket: '6'
 created: '2026-12-27'
-status: ready-for-dev
+status: done
 baseline_revision: '1233120'
 route: oneshot
 route_source: auto

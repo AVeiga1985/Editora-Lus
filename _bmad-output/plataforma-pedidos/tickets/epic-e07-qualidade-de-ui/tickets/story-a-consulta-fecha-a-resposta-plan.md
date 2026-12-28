@@ -3,7 +3,7 @@ title: 'A consulta fecha a resposta'
 type: feature
 ticket: '5'
 created: '2026-12-26'
-status: ready-for-dev
+status: done
 baseline_revision: '6b51b83f80012797a0f0b6c999ce53d58a21f734'
 route: full
 route_source: auto

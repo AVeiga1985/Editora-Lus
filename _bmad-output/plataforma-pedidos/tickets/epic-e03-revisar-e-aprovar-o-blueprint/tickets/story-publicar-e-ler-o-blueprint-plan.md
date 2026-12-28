@@ -3,7 +3,7 @@ title: 'Publicar e ler o blueprint'
 type: feature
 ticket: '1'
 created: '2026-12-21'
-status: in-progress
+status: done
 baseline_revision: '74dae67'
 route: full
 route_source: auto

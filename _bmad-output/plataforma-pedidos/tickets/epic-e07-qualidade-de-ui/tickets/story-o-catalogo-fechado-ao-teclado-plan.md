@@ -3,7 +3,7 @@ title: 'O catálogo fechado aberto ao teclado'
 type: feature
 ticket: '2'
 created: '2026-12-24'
-status: in-progress
+status: done
 baseline_revision: '60b6194'
 route: full
 route_source: auto

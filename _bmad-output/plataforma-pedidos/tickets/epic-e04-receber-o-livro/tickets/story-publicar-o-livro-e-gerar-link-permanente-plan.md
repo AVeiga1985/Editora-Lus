@@ -3,7 +3,7 @@ title: 'Publicar o livro e gerar link permanente'
 type: feature
 ticket: 1
 created: '2026-12-22'
-status: ready-for-dev
+status: done
 baseline_revision: '8d4932fc175924c930609f7fbb62e17670fe2572'
 route: full
 route_source: auto

@@ -3,7 +3,7 @@ title: 'O painel e a confirmação do pagamento'
 type: feature
 ticket: '1'
 created: '2026-12-18'
-status: in-progress
+status: done
 baseline_revision: 'b66d200a5f6be18e775edc00f9ee53c1cc059d48'
 route: full
 route_source: auto

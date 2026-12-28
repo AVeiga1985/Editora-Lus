@@ -3,7 +3,7 @@ title: "Manter conversa selecionada acessível no suporte administrativo"
 type: bugfix
 ticket: ""
 created: "2026-12-28"
-status: in-progress
+status: done
 review: none
 review_source: pinned
 baseline_revision: "73e5d07f467c1fc8d71867b94d888b6b89d42b"
