@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { TrilhaDaFila } from "@/components/admin/trilha";
+import { EstadoCarregandoAdmin } from "@/components/admin/estado-carregando";
 import {
   formatarDataHora,
   formatarHoras,
@@ -23,11 +24,7 @@ type Props = {
 export default function PaginaDaFila({ searchParams }: Props) {
   return (
     <Suspense
-      fallback={
-        <main className="mx-auto w-full max-w-[1280px] px-5 py-8" aria-busy="true">
-          <p className="m-label text-ink-3">…</p>
-        </main>
-      }
+      fallback={<EstadoCarregandoAdmin />}
     >
       <FilaDoPedido searchParams={searchParams} />
     </Suspense>

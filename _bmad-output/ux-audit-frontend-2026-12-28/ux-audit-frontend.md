@@ -113,3 +113,17 @@ O botão personalizado tem altura mínima de 36 px, abaixo dos 44 px definidos n
 **Correção.** Aplicar o componente de botão do MESA ou o mesmo mínimo de 44 px, preservando o foco visível.
 
 **Verificação.** Medir o alvo a 390 px com texto em PT, EN e ES. Confirmar foco visível por teclado.
+
+## Code Review
+
+### 2026-12-28
+
+**Code review complete.** 1 `decision-needed` (resolvido como Opção 1), 6 `patch`, 0 `defer`, 0 rejected.
+
+- [x] [Review][Decision] Texto de carregamento hardcoded em pt-PT (`"A verificar sessão…"`) sem usar `@/lib/i18n` e reutilizado em páginas de dados — Opção 1 aplicada: adicionadas chaves `admin.carregando.sessao` e `admin.carregando.conteudo` em `lib/i18n/{pt,en,es}.ts` e prop `mensagem` opcional em `EstadoCarregandoAdmin`. [app/admin/layout.tsx:10]
+- [x] [Review][Patch] Exportação nomeada inválida `EstadoCarregandoAdmin` em `app/admin/layout.tsx` movida para `components/admin/estado-carregando.tsx` [app/admin/layout.tsx:29-40]
+- [x] [Review][Patch] Conflito de classes Tailwind `max-w-[1280px]` vs `max-w-[1120px]` resolvido com prop `maxWidth` em `EstadoCarregandoAdmin` [app/admin/relatorio/page.tsx:18]
+- [x] [Review][Patch] Testes unitários adicionados para `AdminLayout`, `AdminGuard` e `EstadoCarregandoAdmin` [app/admin/layout.test.tsx:1]
+- [x] [Review][Patch] Rotas irmãs `app/admin/pedido/[id]/page.tsx` e `app/admin/primeiro-acesso/page.tsx` atualizadas para usar `EstadoCarregandoAdmin` [app/admin/pedido/[id]/page.tsx:24]
+- [x] [Review][Patch] Atributos `id="conteudo"` e `tabIndex={-1}` adicionados ao `<main>` de `EstadoCarregandoAdmin` [components/admin/estado-carregando.tsx:17]
+- [x] [Review][Patch] Marcação `<main>` duplicada em `CarregandoPainel` substituída por `<EstadoCarregandoAdmin />` [app/admin/layout.tsx:22]

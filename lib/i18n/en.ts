@@ -574,6 +574,8 @@ export const en: Textos = {
   "admin.relatorio.filtro.aplicar": "Apply",
   "admin.relatorio.voltar": "Back to queue",
   "admin.relatorio.carregando": "Loading report…",
+  "admin.carregando.sessao": "Checking session…",
+  "admin.carregando.conteudo": "Loading…",
   "admin.relatorio.erro_leitura": "Could not load the report right now.",
   "admin.relatorio.sem_janelas": "No closed windows",
   "admin.relatorio.okr.titulo": "Deadlines & quality (OKRs)",

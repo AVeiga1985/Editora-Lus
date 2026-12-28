@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import FioConversaAdmin from "@/components/admin/fio-conversa-admin";
+import { EstadoCarregandoAdmin } from "@/components/admin/estado-carregando";
 import { TrilhaDaFila } from "@/components/admin/trilha";
 import {
   lerContagemDeConsultasAbertas,
@@ -20,11 +21,7 @@ type Props = {
 export default function PaginaConversaAdmin({ params }: Props) {
   return (
     <Suspense
-      fallback={
-        <main className="mx-auto w-full max-w-[1280px] px-5 py-8" aria-busy="true">
-          <p className="m-label text-ink-3">…</p>
-        </main>
-      }
+      fallback={<EstadoCarregandoAdmin />}
     >
       <ConversaAdminConteudo params={params} />
     </Suspense>

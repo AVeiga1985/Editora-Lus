@@ -587,6 +587,8 @@ export const pt = {
   "admin.relatorio.filtro.aplicar": "Aplicar",
   "admin.relatorio.voltar": "Voltar à fila",
   "admin.relatorio.carregando": "Carregando relatório…",
+  "admin.carregando.sessao": "Verificando sessão…",
+  "admin.carregando.conteudo": "Carregando…",
   "admin.relatorio.erro_leitura": "Não foi possível carregar o relatório agora.",
   "admin.relatorio.sem_janelas": "Sem janelas fechadas",
   "admin.relatorio.okr.titulo": "Prazos e qualidade (OKRs)",

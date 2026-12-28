@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { PainelDoCatalogo } from "@/components/admin/catalogo";
+import { EstadoCarregandoAdmin } from "@/components/admin/estado-carregando";
 import { TrilhaDaFila } from "@/components/admin/trilha";
 import {
   lerCatalogoDoPainel,
@@ -15,11 +16,7 @@ import { textos } from "@/lib/i18n";
 export default function PaginaDoCatalogo() {
   return (
     <Suspense
-      fallback={
-        <main className="mx-auto w-full max-w-[1280px] px-5 py-8" aria-busy="true">
-          <p className="m-label text-ink-3">…</p>
-        </main>
-      }
+      fallback={<EstadoCarregandoAdmin />}
     >
       <CatalogoConteudo />
     </Suspense>

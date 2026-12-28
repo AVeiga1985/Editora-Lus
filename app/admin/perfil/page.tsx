@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { PerfilDoAdmin } from "@/components/admin/perfil-admin";
+import { EstadoCarregandoAdmin } from "@/components/admin/estado-carregando";
 import { TrilhaDaFila } from "@/components/admin/trilha";
 import {
   lerAdministradores,
@@ -15,11 +16,7 @@ import { textos } from "@/lib/i18n";
 export default function PaginaDePerfilAdmin() {
   return (
     <Suspense
-      fallback={
-        <main className="mx-auto w-full max-w-[1280px] px-5 py-8" aria-busy="true">
-          <p className="m-label text-ink-3">…</p>
-        </main>
-      }
+      fallback={<EstadoCarregandoAdmin />}
     >
       <PerfilAdminConteudo />
     </Suspense>

@@ -578,6 +578,8 @@ export const es: Textos = {
   "admin.relatorio.filtro.aplicar": "Aplicar",
   "admin.relatorio.voltar": "Volver a la cola",
   "admin.relatorio.carregando": "Cargando informe…",
+  "admin.carregando.sessao": "Verificando sesión…",
+  "admin.carregando.conteudo": "Cargando…",
   "admin.relatorio.erro_leitura": "No se pudo cargar el informe ahora.",
   "admin.relatorio.sem_janelas": "Sin ventanas cerradas",
   "admin.relatorio.okr.titulo": "Plazos y calidad (OKRs)",

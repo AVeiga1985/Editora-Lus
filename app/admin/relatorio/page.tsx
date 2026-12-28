@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { RelatorioMensal } from "@/components/admin/relatorio-mensal";
+import { EstadoCarregandoAdmin } from "@/components/admin/estado-carregando";
 import { lerRelatorioMensal } from "@/lib/admin/leitura";
 import { guardaDoPainel } from "@/lib/auth/painel";
 import { textos } from "@/lib/i18n";
@@ -14,11 +15,7 @@ type Props = {
 export default function PaginaRelatorioMensal({ searchParams }: Props) {
   return (
     <Suspense
-      fallback={
-        <main className="mx-auto w-full max-w-[1120px] px-5 py-8" aria-busy="true">
-          <div className="h-6 w-48 animate-pulse rounded-[2px] bg-paper-3" />
-        </main>
-      }
+      fallback={<EstadoCarregandoAdmin maxWidth="max-w-[1120px]" />}
     >
       <RelatorioConteudo searchParams={searchParams} />
     </Suspense>

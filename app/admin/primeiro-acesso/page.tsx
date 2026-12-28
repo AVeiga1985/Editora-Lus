@@ -1,6 +1,7 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
 
+import { EstadoCarregandoAdmin } from "@/components/admin/estado-carregando";
 import { FormularioPrimeiroAcesso } from "@/components/admin/primeiro-acesso";
 import { guardaDoPainel } from "@/lib/auth/painel";
 import { textos } from "@/lib/i18n";
@@ -8,11 +9,7 @@ import { textos } from "@/lib/i18n";
 export default function PaginaPrimeiroAcesso() {
   return (
     <Suspense
-      fallback={
-        <main className="mx-auto w-full max-w-[520px] px-5 py-12">
-          <p className="m-label text-ink-3">Carregando…</p>
-        </main>
-      }
+      fallback={<EstadoCarregandoAdmin maxWidth="max-w-[520px]" className="py-12" />}
     >
       <PrimeiroAcessoConteudo />
     </Suspense>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 
+import { EstadoCarregandoAdmin } from "@/components/admin/estado-carregando";
 import { PapelDoPedido } from "@/components/admin/papel-do-pedido";
 import {
   formatarBytes,
@@ -23,9 +24,7 @@ export default function PaginaPapelDoPedido({ params }: Props) {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-[920px] px-5 py-8">
-          <p className="m-label text-ink-3">Carregando pedido…</p>
-        </main>
+        <EstadoCarregandoAdmin maxWidth="max-w-[920px]" mensagem="Carregando pedido…" />
       }
     >
       <PapelConteudo params={params} />
