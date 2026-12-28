@@ -75,7 +75,9 @@ export default function SuporteInbox({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        className={`flex-wrap items-center justify-between gap-3 ${conversaSelecionada ? "hidden min-[1080px]:flex" : "flex"}`}
+      >
         <div
           role="group"
           aria-label={textos["admin.suporte.filtro.rotulo"]}
@@ -120,7 +122,9 @@ export default function SuporteInbox({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 min-[1080px]:grid-cols-[minmax(320px,420px)_1fr]">
-          <ul className="flex flex-col gap-2">
+          <ul
+            className={`flex-col gap-2 ${conversaSelecionada ? "hidden min-[1080px]:flex" : "flex"}`}
+          >
             {filtradas.length === 0 ? (
               <li className="rounded-[2px] border border-rule-2 bg-paper p-6 text-center">
                 <p className="font-serif text-[15px] text-ink-2">
@@ -212,15 +216,24 @@ export default function SuporteInbox({
             )}
           </ul>
 
-          <div className="hidden min-[1080px]:block">
+          <div className={conversaSelecionada ? "block" : "hidden min-[1080px]:block"}>
             {conversaSelecionada ? (
-              <FioConversaAdmin
-                key={conversaSelecionada.conversa_id}
-                conversaInicial={conversaSelecionada}
-                mensagensIniciais={mensagensSelecionadas}
-                textos={textos}
-                locale={locale}
-              />
+              <>
+                <Link
+                  href="/admin/suporte"
+                  className="mb-3 inline-flex min-h-11 items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-2 hover:text-ink min-[1080px]:hidden"
+                >
+                  <span aria-hidden="true">←</span>
+                  <span>{textos["admin.suporte.voltar"]}</span>
+                </Link>
+                <FioConversaAdmin
+                  key={conversaSelecionada.conversa_id}
+                  conversaInicial={conversaSelecionada}
+                  mensagensIniciais={mensagensSelecionadas}
+                  textos={textos}
+                  locale={locale}
+                />
+              </>
             ) : (
               <div className="flex min-h-[260px] items-center justify-center rounded-[2px] border border-rule-2 bg-paper p-8 text-center">
                 <p className="font-serif text-[16px] text-ink-3">

@@ -2,13 +2,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ConversaResumo } from "@/lib/dominio/suporte";
+import type { ConversaDetalhe, ConversaResumo } from "@/lib/dominio/suporte";
 import { textos } from "@/lib/i18n";
 
 const refreshMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock }),
+}));
+
+vi.mock("./fio-conversa-admin", () => ({
+  default: ({ conversaInicial }: { conversaInicial: ConversaDetalhe }) => (
+    <section aria-label="fio selecionado">{conversaInicial.assunto}</section>
+  ),
 }));
 
 import SuporteInbox from "./suporte-inbox";
@@ -56,6 +62,53 @@ const CONVERSAS: ConversaResumo[] = [
 ];
 
 describe("SuporteInbox", () => {
+  it("mostra o fio selecionado e um caminho de volta à lista", () => {
+    const conversaSelecionada: ConversaDetalhe = {
+      conversa_id: CONVERSAS[0].conversa_id,
+      cliente_user_id: CONVERSAS[0].cliente_user_id,
+      cliente_nome: CONVERSAS[0].cliente_nome,
+      assunto: CONVERSAS[0].assunto,
+      tipo: CONVERSAS[0].tipo,
+      pedido_id: CONVERSAS[0].pedido_id,
+      pedido_numero: CONVERSAS[0].pedido_numero,
+      estado: CONVERSAS[0].estado,
+      encerrada_em: CONVERSAS[0].encerrada_em,
+      ultima_mensagem_de: CONVERSAS[0].ultima_mensagem_de,
+      ultima_mensagem_em: CONVERSAS[0].ultima_mensagem_em,
+      criado_em: CONVERSAS[0].criado_em,
+    };
+
+    render(
+      <SuporteInbox
+        conversas={CONVERSAS}
+        okLeitura={true}
+        conversaSelecionada={conversaSelecionada}
+        mensagensSelecionadas={[]}
+        textos={textos("pt")}
+        locale="pt"
+      />,
+    );
+
+    const fio = screen.getByRole("region", { name: "fio selecionado" });
+    expect(fio).toBeInTheDocument();
+    expect(fio.parentElement).toHaveClass("block");
+    expect(fio.parentElement).not.toHaveClass("hidden");
+
+    const lista = screen.getByRole("list");
+    expect(lista).toHaveClass("hidden", "min-[1080px]:flex");
+    expect(lista).not.toHaveClass("flex");
+
+    const barraFiltros = screen.getByRole("group", {
+      name: textos("pt")["admin.suporte.filtro.rotulo"],
+    }).parentElement;
+    expect(barraFiltros).toHaveClass("hidden", "min-[1080px]:flex");
+    expect(barraFiltros).not.toHaveClass("flex");
+
+    const voltarLink = screen.getByRole("link", { name: textos("pt")["admin.suporte.voltar"] });
+    expect(voltarLink).toHaveAttribute("href", "/admin/suporte");
+    expect(voltarLink).toHaveClass("min-[1080px]:hidden");
+  });
+
   it("filtra conversas por estado e exibe estado vazio do filtro", () => {
     render(
       <SuporteInbox
@@ -67,6 +120,19 @@ describe("SuporteInbox", () => {
         locale="pt"
       />,
     );
+
+    const lista = screen.getByRole("list");
+    expect(lista).toHaveClass("flex");
+    expect(lista).not.toHaveClass("hidden");
+
+    expect(
+      screen.queryByRole("link", { name: textos("pt")["admin.suporte.voltar"] }),
+    ).not.toBeInTheDocument();
+
+    const painelVazio = screen
+      .getByText(textos("pt")["admin.suporte.selecione"])
+      .closest("div")?.parentElement;
+    expect(painelVazio).toHaveClass("hidden", "min-[1080px]:block");
 
     expect(screen.getAllByText("Dúvida sobre prazo").length).toBeGreaterThan(0);
 
