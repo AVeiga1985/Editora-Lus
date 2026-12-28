@@ -109,6 +109,7 @@ export async function simularComposicao(
     ok: true,
     simulacao: {
       ...simulacao,
+      calculado_em: new Date().toISOString(),
       removidos: simulacao.removidos ?? [],
       cobertos: simulacao.cobertos ?? [],
       pedido_pendente: simulacao.pedido_pendente ?? null,

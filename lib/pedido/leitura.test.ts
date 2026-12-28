@@ -6,8 +6,30 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/admin", () => ({
   criarClienteAdmin: () => ({ rpc: mockRpc }),
 }));
+vi.mock("@/lib/supabase/server", () => ({
+  criarClienteServidor: async () => ({ rpc: mockRpc }),
+}));
 
-import { lerPixDaBase } from "@/lib/pedido/leitura";
+import { lerPixDaBase, simularComposicao } from "@/lib/pedido/leitura";
+
+it("associa a hora do servidor ao total da simulação inicial", async () => {
+  const instante = "2026-12-27T12:34:00.000Z";
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(instante));
+  try {
+    mockRpc.mockResolvedValueOnce({
+      data: { ok: true, codigo: "composicao", servicos: [], base_centavos: "15390", total_centavos: "15390" },
+      error: null,
+    });
+    await expect(simularComposicao({ incluiCriacao: true, servicos: [] })).resolves.toMatchObject({
+      total_centavos: 15390,
+      calculado_em: instante,
+    });
+    expect(mockRpc).toHaveBeenCalledWith("pedido_simular", { p_inclui_criacao: true, p_servicos: [] });
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 describe("lerPixDaBase", () => {
   beforeEach(() => {

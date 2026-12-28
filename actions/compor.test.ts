@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidate }));
 
-import { avisarPagamento, cancelarPedido, criarPedido } from "@/actions/compor";
+import { avisarPagamento, cancelarPedido, criarPedido, simularComposicao } from "@/actions/compor";
 import { montarOGravarPix } from "@/lib/pedido/pix";
 import type { FichaDoPedido } from "@/lib/dominio/pedido";
 
@@ -40,6 +40,26 @@ beforeEach(() => {
 });
 
 describe("actions/compor", () => {
+  it("devolve a hora do servidor junto do total recalculado", async () => {
+    const instante = "2026-12-27T12:35:00.000Z";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(instante));
+    try {
+      const rpc = vi.fn().mockResolvedValue({
+        data: { ok: true, codigo: "composicao", servicos: [], base_centavos: 15390, total_centavos: 15390 },
+        error: null,
+      });
+      mockCriarCliente.mockResolvedValue({ rpc });
+      await expect(simularComposicao(true, [])).resolves.toMatchObject({
+        ok: true,
+        simulacao: { total_centavos: 15390, calculado_em: instante },
+      });
+      expect(rpc).toHaveBeenCalledWith("pedido_simular", { p_inclui_criacao: true, p_servicos: [] });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("criarPedido devolve servico_indisponivel com nome e total recalculado", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: {
