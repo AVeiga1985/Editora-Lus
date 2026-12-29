@@ -17,11 +17,15 @@ type RenditionLike = {
   display: () => Promise<void>;
   prev: () => Promise<void>;
   next: () => Promise<void>;
+  on?: (evento: "displayError", listener: (erro: unknown) => void) => void;
+  off?: (evento: "displayError", listener: (erro: unknown) => void) => void;
   destroy?: () => void;
 };
 
 type BookLike = {
   renderTo: (element: HTMLElement, options: Record<string, unknown>) => RenditionLike;
+  on?: (evento: "openFailed", listener: (erro: unknown) => void) => void;
+  off?: (evento: "openFailed", listener: (erro: unknown) => void) => void;
   destroy?: () => void;
 };
 
@@ -55,6 +59,9 @@ export default function LeitorEpub({ buffer, textos, className = "", urlDownload
     let cancelado = false;
     let book: BookLike | null = null;
     let rendition: RenditionLike | null = null;
+    const reportarFalha = () => {
+      if (!cancelado) setErro(true);
+    };
 
     async function iniciar() {
       try {
@@ -64,11 +71,13 @@ export default function LeitorEpub({ buffer, textos, className = "", urlDownload
 
         containerRef.current.replaceChildren();
         book = ePub(buffer.slice(0));
+        book.on?.("openFailed", reportarFalha);
         rendition = book.renderTo(containerRef.current, {
           width: "100%",
           height: "100%",
           spread: "none",
         });
+        rendition.on?.("displayError", reportarFalha);
         renditionRef.current = rendition;
         await rendition.display();
         if (!cancelado) {
@@ -88,6 +97,8 @@ export default function LeitorEpub({ buffer, textos, className = "", urlDownload
 
     return () => {
       cancelado = true;
+      book?.off?.("openFailed", reportarFalha);
+      rendition?.off?.("displayError", reportarFalha);
       try {
         rendition?.destroy?.();
       } catch {
