@@ -3,6 +3,7 @@
 # --- Agent / BMad tooling: executável vendored, não versionado ---
 _bmad/render/
 _bmad/scripts/
+scripts/uv-runtime/
 .agents/
 .claude/
 .zcode/
