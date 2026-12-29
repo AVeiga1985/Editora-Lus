@@ -104,6 +104,13 @@ describe("SuporteInbox", () => {
     expect(barraFiltros).toHaveClass("hidden", "min-[1080px]:flex");
     expect(barraFiltros).not.toHaveClass("flex");
 
+    expect(lista.parentElement).toHaveClass(
+      "grid",
+      "grid-cols-1",
+      "min-[1080px]:grid-cols-[minmax(320px,420px)_1fr]",
+    );
+    expect(lista.parentElement).not.toContainElement(barraFiltros);
+
     const voltarLink = screen.getByRole("link", { name: textos("pt")["admin.suporte.voltar"] });
     expect(voltarLink).toHaveAttribute("href", "/admin/suporte");
     expect(voltarLink).toHaveClass("min-[1080px]:hidden");

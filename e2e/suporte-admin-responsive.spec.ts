@@ -43,34 +43,59 @@ test("a conversa selecionada continua acessível nas larguras auditadas", async 
       await expect(lista).toBeHidden();
       await expect(filtros).toBeHidden();
       await expect(voltar).toBeVisible();
-      const colunas = await layout.evaluate((element) =>
-        getComputedStyle(element).gridTemplateColumns.split(" ").length,
+      await expect(layout).toHaveCSS("display", "grid");
+      const gridCols = await layout.evaluate((element) =>
+        getComputedStyle(element).gridTemplateColumns.trim(),
       );
-      expect(colunas).toBe(1);
+      expect(gridCols).not.toBe("none");
+      expect(gridCols.split(/\s+/).filter(Boolean).length).toBe(1);
     } else {
       await expect(lista).toBeVisible();
       await expect(filtros).toBeVisible();
       await expect(voltar).toBeHidden();
       await expect(layout).toHaveCSS("display", "grid");
-      const colunas = await layout.evaluate((element) =>
-        getComputedStyle(element).gridTemplateColumns.split(" ").length,
+      const gridCols = await layout.evaluate((element) =>
+        getComputedStyle(element).gridTemplateColumns.trim(),
       );
-      expect(colunas).toBe(2);
-      const [topoLista, topoFio] = await Promise.all([
-        lista.evaluate((element) => element.getBoundingClientRect().top),
-        fio.evaluate((element) => element.getBoundingClientRect().top),
+      expect(gridCols).not.toBe("none");
+      expect(gridCols.split(/\s+/).filter(Boolean).length).toBe(2);
+      const [rectLista, rectFio] = await Promise.all([
+        lista.evaluate((element) => {
+          const r = element.getBoundingClientRect();
+          return { top: r.top, right: r.right, width: r.width };
+        }),
+        fio.evaluate((element) => {
+          const r = element.getBoundingClientRect();
+          return { top: r.top, left: r.left, width: r.width };
+        }),
       ]);
-      expect(Math.abs(topoLista - topoFio)).toBeLessThan(1);
+      expect(rectLista.width).toBeGreaterThan(0);
+      expect(rectFio.width).toBeGreaterThan(0);
+      expect(Math.abs(rectLista.top - rectFio.top)).toBeLessThan(1);
+      expect(rectLista.right).toBeLessThanOrEqual(rectFio.left);
     }
   }
 
   await page.setViewportSize({ width: 1079, height: 900 });
   await expect(fio).toBeVisible();
+  await expect(voltar).toBeVisible();
+  await expect(lista).toBeHidden();
+  await expect(filtros).toBeHidden();
+  await expect(selecao).toHaveText(/11111111-1111-4111-8111-111111111111/);
+
   await page.setViewportSize({ width: 1080, height: 900 });
   await expect(fio).toBeVisible();
   await expect(lista).toBeVisible();
+  await expect(filtros).toBeVisible();
+  await expect(voltar).toBeHidden();
+  await expect(selecao).toHaveText(/11111111-1111-4111-8111-111111111111/);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(fio).toBeVisible();
+  await expect(voltar).toBeVisible();
+  await expect(lista).toBeHidden();
+  await expect(filtros).toBeHidden();
+  await expect(selecao).toHaveText(/11111111-1111-4111-8111-111111111111/);
   const overflowHorizontal = await page.getByTestId("suporte-responsivo").evaluate(
     (element) => element.scrollWidth > element.clientWidth,
   );

@@ -45,3 +45,21 @@ O novo teste Playwright passou em Chromium (1 teste); o teste de componente exis
 **Commands:**
 - `npm run test -- components/admin/suporte-inbox.test.tsx` -- expected: SUCCESS; a inbox mantém os estados selecionado e lista sem alteração funcional.
 - `npm run e2e -- e2e/suporte-admin-responsive.spec.ts --project=desktop-1440` -- expected: SUCCESS; Chromium aplica o breakpoint de 1080 px em 390, 1079, 1080 e 1440 px e mantém a conversa durante redimensionamento.
+
+## Code Review
+
+### 2026-12-29
+
+**Code review complete.** 0 `decision-needed`, 4 `patch`, 0 `defer`, 4 rejected.
+
+- [x] [Review][Patch] Grid container classes and filter placement in `SuporteInbox` are unpinned by component tests [components/admin/suporte-inbox.test.tsx:96-114]
+- [x] [Review][Patch] Single-column grid assertion below 1080 px can falsely pass on `gridTemplateColumns: "none"` [e2e/suporte-admin-responsive.spec.ts:46-49]
+- [x] [Review][Patch] Side-by-side layout check at 1080/1440 px only compares `top` coordinates [e2e/suporte-admin-responsive.spec.ts:59-63]
+- [x] [Review][Patch] Resize sequence omits `voltar`, `filtros`, and `selecao` assertions [e2e/suporte-admin-responsive.spec.ts:67-73]
+
+#### Rejected
+
+- [R5] Overflow check at 390 px does not reflect realistic content or viewport overflow — rejected (`low`): the frozen intent explicitly scopes the approach to a synthetic DOM fixture without an authenticated `/admin/suporte` session.
+- [R6] Missing coverage of the unselected state (`conversaSelecionada === null`) — rejected (`false`): out of scope of the frozen intent, which explicitly targets the selected-conversation view.
+- [R7] Coupling to `/entrar` stylesheet — rejected (`low`): speculative future risk in Next.js global Tailwind CSS setup; fixing it would contradict the frozen intent's Approach.
+- [R11] Selection persistence and 390 px overflow exercised on static synthetic HTML rather than real component — rejected (`low`): explicitly chosen trade-off in the frozen intent's Approach.
