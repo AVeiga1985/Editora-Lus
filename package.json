@@ -55,5 +55,10 @@
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "epubjs": {
+      "@xmldom/xmldom": "0.8.15"
+    }
+  }
 }
