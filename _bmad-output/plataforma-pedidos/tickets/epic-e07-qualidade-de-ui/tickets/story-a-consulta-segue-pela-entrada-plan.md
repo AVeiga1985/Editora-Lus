@@ -3,7 +3,7 @@ title: 'Quem chega à consulta sem conta entra ali'
 type: feature
 ticket: '3'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: 'c991f75'
 route: full
 route_source: auto

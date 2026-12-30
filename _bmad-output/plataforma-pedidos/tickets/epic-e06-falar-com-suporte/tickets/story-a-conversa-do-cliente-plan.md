@@ -3,7 +3,7 @@ title: 'A conversa do cliente'
 type: feature
 ticket: '1'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: 'f407fc5fcb5e0e5430445a5927b2b0b34b317cb7'
 route: full
 route_source: auto

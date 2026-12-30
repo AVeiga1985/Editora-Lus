@@ -3,7 +3,7 @@ title: 'O upload das entregas e a entrega dos serviços'
 type: feature
 ticket: '2'
 created: '2026-12-20'
-status: approved
+status: done
 baseline_revision: 'aea674bf610302bf44564390a870fccb01cbf793'
 route: full
 route_source: auto
@@ -87,15 +87,15 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `supabase/migrations/20261223000000_entregas_e_servicos.sql` -- migração aditiva com bucket 50 000 000, `app.arquivo_registar`, `app.item_entregar`, wrappers `public.*`, políticas de `storage.objects` e varredura diária de órfãos -- E05-REQ-27..37, INV-14..17
-- [ ] `lib/dominio/erros.ts` -- mapear novos códigos de erro -- INV-6/7
-- [ ] `lib/upload/autorizar.ts` -- autorização server-only e URL assinada no bucket `entregas` -- E05-REQ-27, E05-REQ-32, E05-REQ-33, E05-REQ-35
-- [ ] `actions/admin.ts` -- Server Actions de upload assinado, registo, abertura assinada e entrega de serviço -- E05-REQ-27..37
-- [ ] `lib/admin/leitura.ts` -- carregar `arquivos` do pedido em `lerPapelDoPedido` -- E05-REQ-28, E05-REQ-29, E05-REQ-31
-- [ ] `lib/i18n/{pt,en,es,index}.ts` -- traduções `admin.upload.*`, `admin.servicos.*`, `erros.*` nos 3 idiomas -- INV-6/7
-- [ ] `components/admin/upload-entrega.tsx` -- UI de upload direto (`#enviando`, `#erro`), versões de blueprint e 3 formatos do livro -- E05-REQ-28..33, E05-REQ-71
-- [ ] `components/admin/papel-do-pedido.tsx` -- integrar `UploadEntrega` e botão «Marcar entregue» com prazo / «sem prazo declarado» / atraso -- E05-REQ-25, E05-REQ-26, E05-REQ-36, E05-REQ-37, E05-REQ-69
-- [ ] `lib/upload/autorizar.test.ts`, `supabase/tests/rls.test.sql`, `scripts/verificar-migracao.mjs` -- testes unitários, SQL e lista de RPCs -- verificação
+- [x] `supabase/migrations/20261223000000_entregas_e_servicos.sql` -- migração aditiva com bucket 50 000 000, `app.arquivo_registar`, `app.item_entregar`, wrappers `public.*`, políticas de `storage.objects` e varredura diária de órfãos -- E05-REQ-27..37, INV-14..17
+- [x] `lib/dominio/erros.ts` -- mapear novos códigos de erro -- INV-6/7
+- [x] `lib/upload/autorizar.ts` -- autorização server-only e URL assinada no bucket `entregas` -- E05-REQ-27, E05-REQ-32, E05-REQ-33, E05-REQ-35
+- [x] `actions/admin.ts` -- Server Actions de upload assinado, registo, abertura assinada e entrega de serviço -- E05-REQ-27..37
+- [x] `lib/admin/leitura.ts` -- carregar `arquivos` do pedido em `lerPapelDoPedido` -- E05-REQ-28, E05-REQ-29, E05-REQ-31
+- [x] `lib/i18n/{pt,en,es,index}.ts` -- traduções `admin.upload.*`, `admin.servicos.*`, `erros.*` nos 3 idiomas -- INV-6/7
+- [x] `components/admin/upload-entrega.tsx` -- UI de upload direto (`#enviando`, `#erro`), versões de blueprint e 3 formatos do livro -- E05-REQ-28..33, E05-REQ-71
+- [x] `components/admin/papel-do-pedido.tsx` -- integrar `UploadEntrega` e botão «Marcar entregue» com prazo / «sem prazo declarado» / atraso -- E05-REQ-25, E05-REQ-26, E05-REQ-36, E05-REQ-37, E05-REQ-69
+- [x] `lib/upload/autorizar.test.ts`, `supabase/tests/rls.test.sql`, `scripts/verificar-migracao.mjs` -- testes unitários, SQL e lista de RPCs -- verificação
 
 **Acceptance Criteria:**
 - E05-REQ-27: WHEN um não-admin pede URL de upload, the system shall recusar com `nao_admin`; WHEN um admin pede, shall emitir token para `{pedido_id}/{blueprint|livro}/...`.

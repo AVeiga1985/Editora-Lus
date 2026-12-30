@@ -3,7 +3,7 @@ title: 'Os alvos ao tamanho prometido'
 type: feature
 ticket: '1'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: '4b0c8e6'
 route: full
 route_source: auto

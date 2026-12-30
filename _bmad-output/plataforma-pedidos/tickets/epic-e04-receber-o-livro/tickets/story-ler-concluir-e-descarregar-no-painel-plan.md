@@ -3,7 +3,7 @@ title: 'Ler, concluir e descarregar no painel'
 type: feature
 ticket: 2
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: 'b93e298da57a5863e81509ccc22c5f38a29b4864'
 route: full
 route_source: auto

@@ -3,7 +3,7 @@ title: 'Aceder ao livro pelo link público permanente'
 type: feature
 ticket: 3
 created: '2026-12-22'
-status: built
+status: done
 baseline_revision: '9958a3cd570436df25789cf13432c542f1da7725'
 route: full
 route_source: auto

@@ -3,7 +3,7 @@ title: 'A caixa de entrada do admin'
 type: feature
 ticket: '2'
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: '565fca7ad31c3d268382f9363da962cb0dec9854'
 route: full
 route_source: auto

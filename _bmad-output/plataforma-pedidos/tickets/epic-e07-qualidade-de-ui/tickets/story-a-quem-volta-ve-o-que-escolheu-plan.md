@@ -3,7 +3,7 @@ title: 'Quem volta vê o que escolheu'
 type: feature
 ticket: '4'
 created: '2026-12-26'
-status: built
+status: done
 baseline_revision: '2c12dba'
 route: full
 route_source: auto

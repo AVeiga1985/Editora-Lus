@@ -3,7 +3,7 @@ title: 'Enviar as 22 respostas e travar'
 type: feature
 ticket: '2'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: '04788737474b186851ec9ebbe3b5bc85594dc5c7'
 route: full
 route_source: auto

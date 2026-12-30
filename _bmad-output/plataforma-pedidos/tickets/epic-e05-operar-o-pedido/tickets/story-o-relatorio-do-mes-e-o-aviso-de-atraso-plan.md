@@ -3,7 +3,7 @@ title: 'O relatório do mês e o aviso de atraso'
 type: feature
 ticket: '3'
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '96b1e2b'
 route: full
 route_source: auto
