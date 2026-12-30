@@ -114,71 +114,108 @@ for (const lang of ["pt", "en", "es"] as const) {
   });
 }
 
-test("/entrar: painel «Esqueci minha senha» aberto mantém todos os alvos ≥ 44 px (E07-REQ-04)", async ({
-  page,
-  baseURL,
-}) => {
-  const origem = baseURL ?? "http://127.0.0.1:3100";
-  await page.context().addCookies([{ name: "lang", value: "pt", url: origem }]);
-  await page.goto("/entrar");
+const IDIOMAS_TEXTOS = {
+  pt: {
+    esqueci: /Esqueci minha senha/i,
+    jaTenho: /Já tenho conta/i,
+    entrar: /^Entrar$/i,
+  },
+  en: {
+    esqueci: /I forgot my password/i,
+    jaTenho: /I already have an account/i,
+    entrar: /^Sign in$/i,
+  },
+  es: {
+    esqueci: /Olvidé mi contraseña/i,
+    jaTenho: /Ya tengo cuenta/i,
+    entrar: /^Entrar$/i,
+  },
+} as const;
 
-  await page.getByRole("button", { name: /Esqueci minha senha/i }).click();
-  await expect(page.locator("#esqueci-painel")).toBeVisible();
+for (const lang of ["pt", "en", "es"] as const) {
+  test(`/entrar (${lang}): painel «Esqueci minha senha» aberto mantém todos os alvos ≥ 44 px (E07-REQ-04)`, async ({
+    page,
+    baseURL,
+  }) => {
+    const origem = baseURL ?? "http://127.0.0.1:3100";
+    await page.context().addCookies([{ name: "lang", value: lang, url: origem }]);
+    await page.goto("/entrar");
 
-  const falhas = await medirAlvosAbaixoDoPiso(page);
-  expect(falhas, `Alvos abaixo de ${ALVO_MINIMO} px com #esqueci-painel aberto: ${JSON.stringify(falhas, null, 2)}`).toEqual([]);
-});
+    await page.getByRole("button", { name: IDIOMAS_TEXTOS[lang].esqueci }).click();
+    await expect(page.locator("#esqueci-painel")).toBeVisible();
 
-test("/entrar: modo «Já tenho conta» mantém todos os alvos ≥ 44 px (E07-REQ-04)", async ({
-  page,
-  baseURL,
-}) => {
-  const origem = baseURL ?? "http://127.0.0.1:3100";
-  await page.context().addCookies([{ name: "lang", value: "pt", url: origem }]);
-  await page.goto("/entrar");
+    const falhas = await medirAlvosAbaixoDoPiso(page);
+    expect(falhas, `Alvos abaixo de ${ALVO_MINIMO} px com #esqueci-painel aberto (${lang}): ${JSON.stringify(falhas, null, 2)}`).toEqual([]);
+  });
 
-  await page.getByRole("button", { name: /Já tenho conta/i }).click();
-  await expect(page.getByRole("button", { name: /^Entrar$/i })).toBeVisible();
+  test(`/entrar (${lang}): modo «Já tenho conta» mantém todos os alvos ≥ 44 px (E07-REQ-04)`, async ({
+    page,
+    baseURL,
+  }) => {
+    const origem = baseURL ?? "http://127.0.0.1:3100";
+    await page.context().addCookies([{ name: "lang", value: lang, url: origem }]);
+    await page.goto("/entrar");
 
-  const falhas = await medirAlvosAbaixoDoPiso(page);
-  expect(falhas, `Alvos abaixo de ${ALVO_MINIMO} px no modo login: ${JSON.stringify(falhas, null, 2)}`).toEqual([]);
-});
+    await page.getByRole("button", { name: IDIOMAS_TEXTOS[lang].jaTenho }).click();
+    await expect(page.getByRole("button", { name: IDIOMAS_TEXTOS[lang].entrar })).toBeVisible();
 
-test("/entrar a 320 px: sem rolagem horizontal e sem sobreposição entre .m-lang__botao", async ({
-  page,
-  baseURL,
-}) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  const origem = baseURL ?? "http://127.0.0.1:3100";
-  await page.context().addCookies([{ name: "lang", value: "pt", url: origem }]);
-  await page.goto("/entrar");
+    const falhas = await medirAlvosAbaixoDoPiso(page);
+    expect(falhas, `Alvos abaixo de ${ALVO_MINIMO} px no modo login (${lang}): ${JSON.stringify(falhas, null, 2)}`).toEqual([]);
+  });
 
-  const overflow = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(
-    overflow.scrollWidth,
-    `scrollWidth (${overflow.scrollWidth}) deve ser <= innerWidth (${overflow.innerWidth}) a 320 px`,
-  ).toBeLessThanOrEqual(overflow.innerWidth);
+  test(`/entrar (${lang}) a 320 px: sem rolagem horizontal e sem sobreposição entre .m-lang__botao`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const origem = baseURL ?? "http://127.0.0.1:3100";
+    await page.context().addCookies([{ name: "lang", value: lang, url: origem }]);
+    await page.goto("/entrar");
 
-  const caixas = await page.locator(".m-lang__botao").evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-    }),
-  );
-  expect(caixas).toHaveLength(3);
-  for (let i = 0; i < caixas.length - 1; i++) {
-    const mesmaLinha = caixas[i].bottom > caixas[i + 1].top + 0.5;
-    if (mesmaLinha) {
-      expect(
-        caixas[i].right,
-        `.m-lang__botao[${i}] não deve sobrepor .m-lang__botao[${i + 1}] a 320 px`,
-      ).toBeLessThanOrEqual(caixas[i + 1].left + 0.5);
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(
+      overflow.scrollWidth,
+      `scrollWidth (${overflow.scrollWidth}) deve ser <= innerWidth (${overflow.innerWidth}) a 320 px em ${lang}`,
+    ).toBeLessThanOrEqual(overflow.innerWidth);
+
+    const caixas = await page.locator(".m-lang__botao").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      }),
+    );
+    expect(caixas).toHaveLength(3);
+    for (let i = 0; i < caixas.length - 1; i++) {
+      const mesmaLinha = caixas[i].bottom > caixas[i + 1].top + 0.5;
+      if (mesmaLinha) {
+        expect(
+          caixas[i].right,
+          `.m-lang__botao[${i}] não deve sobrepor .m-lang__botao[${i + 1}] a 320 px em ${lang}`,
+        ).toBeLessThanOrEqual(caixas[i + 1].left + 0.5);
+      }
     }
-  }
-});
+  });
+
+  test(`/consultar (${lang}) a 320 px: sem rolagem horizontal`, async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const origem = baseURL ?? "http://127.0.0.1:3100";
+    await page.context().addCookies([{ name: "lang", value: lang, url: origem }]);
+    await page.goto("/consultar");
+    await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(
+      overflow.scrollWidth,
+      `scrollWidth (${overflow.scrollWidth}) deve ser <= innerWidth (${overflow.innerWidth}) a 320 px em ${lang}`,
+    ).toBeLessThanOrEqual(overflow.innerWidth);
+  });
+}
 
 for (const lang of ["pt", "en", "es"] as const) {
   test(`/consultar em ${lang}: todos os alvos visíveis ≥ 44 px (E07-REQ-05)`, async ({
@@ -188,27 +225,9 @@ for (const lang of ["pt", "en", "es"] as const) {
     const origem = baseURL ?? "http://127.0.0.1:3100";
     await page.context().addCookies([{ name: "lang", value: lang, url: origem }]);
     await page.goto("/consultar");
-  await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
-
     await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
+
     const falhas = await medirAlvosAbaixoDoPiso(page);
     expect(falhas, `Alvos abaixo de ${ALVO_MINIMO} px em /consultar (${lang}): ${JSON.stringify(falhas, null, 2)}`).toEqual([]);
   });
 }
-
-test("/consultar a 320 px: sem rolagem horizontal", async ({ page, baseURL }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  const origem = baseURL ?? "http://127.0.0.1:3100";
-  await page.context().addCookies([{ name: "lang", value: "pt", url: origem }]);
-  await page.goto("/consultar");
-  await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
-
-  const overflow = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(
-    overflow.scrollWidth,
-    `scrollWidth (${overflow.scrollWidth}) deve ser <= innerWidth (${overflow.innerWidth}) a 320 px`,
-  ).toBeLessThanOrEqual(overflow.innerWidth);
-});

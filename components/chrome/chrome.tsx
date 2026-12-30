@@ -46,7 +46,7 @@ export default function Chrome({
       <div className="mx-auto flex w-full max-w-[1140px] items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5">
         <Link
           href={publica ? "/entrar" : "/"}
-          className="flex items-center"
+          className="flex min-h-11 min-w-11 items-center"
           aria-label="Editora LUS"
         >
           <Image
