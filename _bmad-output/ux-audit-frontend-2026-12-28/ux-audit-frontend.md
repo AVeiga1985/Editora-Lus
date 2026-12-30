@@ -58,7 +58,7 @@ O [leitor público](../../components/livro/leitor-publico.tsx#L180) usa o títul
 
 | Superfície | Cobertura observada | Caso a validar |
 |---|---|---|
-| Consulta | Foco explícito em recibo e erro | Repetição após falha de rede |
+| Consulta | Foco explícito em recibo e erro; repetição após falhas de rede confirmada em testes unitários (`components/consulta/consulta.test.tsx`) | Validado (2026-12-29) |
 | Briefing | Eventos online/offline e aviso no ecrã | Reconexão durante envio |
 | Livro público | Ausência de formatos, download PDF e repetição da transferência EPUB | Renderização EPUB após transferência, ficheiro inválido e primeiro carregamento |
 | Suporte administrativo | Lista, seleção e indicação para escolher uma conversa | Seleção existente em janela estreita |

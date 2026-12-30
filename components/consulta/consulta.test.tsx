@@ -595,6 +595,51 @@ describe("Consulta — foco em erro e i18n (E07-REQ-13, E07-REQ-14, E07-REQ-15, 
     }
   });
 
+  it("em falhas de rede consecutivas, devolve o foco ao alerta em cada tentativa e conclui no retry (E07-REQ-15)", async () => {
+    let tentativas = 0;
+    montar({
+      escolhidos: [A, B],
+      enviar: async () => {
+        tentativas += 1;
+        if (tentativas <= 2) {
+          throw new TypeError("Failed to fetch");
+        }
+        return {
+          ok: true,
+          codigo: "consulta_criada",
+          chave: "consulta.recebida.titulo",
+          consulta: recebida([NOME_A, NOME_B]),
+        };
+      },
+    });
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    const primeiroAlerta = await screen.findByRole("alert");
+    expect(primeiroAlerta.textContent).toContain(TEXTOS_ESPERADOS.pt.rede);
+    expect(document.activeElement).toBe(primeiroAlerta);
+    expect((botao() as HTMLButtonElement).disabled).toBe(false);
+    expect(caixa(ROTULO_A).checked).toBe(true);
+    expect(caixa(ROTULO_B).checked).toBe(true);
+
+    (botao() as HTMLButtonElement).focus();
+    expect(document.activeElement).toBe(botao());
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(tentativas).toBe(2));
+    const segundoAlerta = screen.getByRole("alert");
+    expect(segundoAlerta.textContent).toContain(TEXTOS_ESPERADOS.pt.rede);
+    await waitFor(() => expect(document.activeElement).toBe(segundoAlerta));
+    expect((botao() as HTMLButtonElement).disabled).toBe(false);
+    expect(caixa(ROTULO_A).checked).toBe(true);
+    expect(caixa(ROTULO_B).checked).toBe(true);
+
+    fireEvent.click(botao() as HTMLButtonElement);
+    await waitFor(() => expect(tentativas).toBe(3));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(document.querySelector("#consulta-recebida-titulo")),
+    );
+  });
+
   it("devolve o foco ao alerta em tentativas falhadas consecutivas com a mesma chave", async () => {
     montar({
       escolhidos: [A],
