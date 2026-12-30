@@ -7,6 +7,7 @@ const reenviarAvisoMock = vi.fn();
 const abrirComprovanteMock = vi.fn();
 const entregarServicoMock = vi.fn();
 const abrirArquivoEntregaMock = vi.fn();
+const publicarBlueprintMarkdownMock = vi.fn();
 const refreshMock = vi.fn();
 
 vi.mock("@/actions/admin", () => ({
@@ -18,7 +19,7 @@ vi.mock("@/actions/admin", () => ({
 }));
 
 vi.mock("@/actions/blueprint", () => ({
-  publicarBlueprintMarkdown: vi.fn(),
+  publicarBlueprintMarkdown: (...args: unknown[]) => publicarBlueprintMarkdownMock(...args),
 }));
 
 vi.mock("next/navigation", () => ({

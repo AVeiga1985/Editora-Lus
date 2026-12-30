@@ -2,15 +2,19 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const gravarMock = vi.fn();
-const enviarFinalMock = vi.fn();
+const gravarMock = vi.fn<typeof gravarRespostaDoBriefing>();
+const enviarFinalMock = vi.fn<typeof enviarBriefingFinal>();
 
 vi.mock("@/actions/briefing", () => ({
-  gravarRespostaDoBriefing: (...args: unknown[]) => gravarMock(...args),
-  enviarBriefingFinal: (...args: unknown[]) => enviarFinalMock(...args),
+  gravarRespostaDoBriefing: (...args: Parameters<typeof gravarRespostaDoBriefing>) =>
+    gravarMock(...args),
+  enviarBriefingFinal: (...args: Parameters<typeof enviarBriefingFinal>) =>
+    enviarFinalMock(...args),
 }));
 
+import type { enviarBriefingFinal, gravarRespostaDoBriefing } from "@/actions/briefing";
 import { BriefingDoAutor } from "@/components/briefing/briefing";
+import { DialogEnvioBriefing } from "@/components/briefing/dialog-envio";
 import { EtapasDoPedido } from "@/components/briefing/etapas";
 import { CHAVES_DO_BRIEFING, chavesDaTela } from "@/lib/i18n";
 
@@ -570,5 +574,37 @@ describe("BriefingDoAutor", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("exibe banners offline e erro no DialogEnvioBriefing apenas quando aberto", () => {
+    const { rerender } = render(
+      <DialogEnvioBriefing
+        aberto={false}
+        enviando={false}
+        offline={true}
+        erro="Falha no envio"
+        aoCancelar={vi.fn()}
+        aoConfirmar={vi.fn()}
+        textos={TEXTOS}
+      />,
+    );
+
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    rerender(
+      <DialogEnvioBriefing
+        aberto={true}
+        enviando={false}
+        offline={true}
+        erro="Falha no envio"
+        aoCancelar={vi.fn()}
+        aoConfirmar={vi.fn()}
+        textos={TEXTOS}
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(TEXTOS["briefing.offline"]);
+    expect(screen.getByRole("alert")).toHaveTextContent("Falha no envio");
   });
 });

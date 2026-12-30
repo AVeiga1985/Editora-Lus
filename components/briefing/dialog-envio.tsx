@@ -100,7 +100,7 @@ export function DialogEnvioBriefing({
         </p>
       ) : null}
 
-      {erro ? (
+      {aberto && erro ? (
         <p
           role="alert"
           className="mt-4 rounded-[2px] border-l-[3px] border-signal bg-signal-soft px-3 py-2 text-[14px] text-ink"

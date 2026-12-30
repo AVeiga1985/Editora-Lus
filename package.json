@@ -58,7 +58,7 @@
   "type": "module",
   "overrides": {
     "epubjs": {
-      "@xmldom/xmldom": "0.8.15"
+      "@xmldom/xmldom": "^0.8.15"
     }
   }
 }
