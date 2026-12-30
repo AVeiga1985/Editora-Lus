@@ -208,7 +208,7 @@ describe("BriefingDoAutor", () => {
       .mockRejectedValueOnce(new Error("Network failure"))
       .mockResolvedValueOnce({
         ok: true,
-        perguntaNumero: 1,
+        pergunta_numero: 1,
         texto: "Português",
         estado: "respondendo",
       });
@@ -238,11 +238,18 @@ describe("BriefingDoAutor", () => {
     expect(textarea.value).toBe("Português");
     expect(screen.getByText("Qual é o Idioma?")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    const tentarDeNovo = screen.getByRole("button", { name: "Tentar de novo" });
+    await waitFor(() => expect(tentarDeNovo).toBeEnabled());
+    fireEvent.click(tentarDeNovo);
 
     await waitFor(
       () => {
         expect(gravarMock).toHaveBeenCalledTimes(2);
+        expect(gravarMock).toHaveBeenNthCalledWith(2, {
+          pedidoId: PEDIDO_ID,
+          perguntaNumero: 1,
+          texto: "Português",
+        });
         expect(screen.getByText("Pergunta 2 de 22")).toBeTruthy();
       },
       { timeout: 4000 },

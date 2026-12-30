@@ -90,7 +90,7 @@ export function DialogEnvioBriefing({
         {t("briefing.dialog.descricao")}
       </p>
 
-      {offline ? (
+      {aberto && offline ? (
         <p
           role="status"
           aria-live="polite"

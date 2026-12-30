@@ -17,6 +17,10 @@ vi.mock("@/actions/admin", () => ({
   abrirArquivoEntrega: (...args: unknown[]) => abrirArquivoEntregaMock(...args),
 }));
 
+vi.mock("@/actions/blueprint", () => ({
+  publicarBlueprintMarkdown: vi.fn(),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock }),
 }));
