@@ -29,6 +29,7 @@ jobs:
       - name: Start isolated Supabase and apply migrations
         shell: bash
         run: |
+          printf '\n[auth.rate_limit]\nsign_in_sign_ups = 120\n' >> supabase/config.toml
           npx --yes supabase@3.8.0 start -x studio,mailpit,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log"
           npx --yes supabase@3.8.0 status -o json > "$RUNNER_TEMP/supabase-status.json"
           node --input-type=module <<'NODE'
@@ -54,7 +55,7 @@ jobs:
         shell: bash
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/production-e2e.json
-        run: npm run e2e -- --reporter=list,json --workers=4 --retries=0
+        run: npm run e2e -- --reporter=list,json --workers=3 --retries=0
       - name: Report test counts
         if: always()
         shell: bash
