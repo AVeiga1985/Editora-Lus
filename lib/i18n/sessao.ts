@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { perfilAtual } from "../auth/sessao";
 import {
   COOKIE_DO_IDIOMA,
@@ -33,6 +34,7 @@ export async function idiomaAtual(): Promise<Locale> {
  * desenhar-se, na língua que o cookie souber).
  */
 export async function idiomaSeguro(): Promise<Locale> {
+  await io();
   try {
     const perfil = await perfilAtual();
     if (perfil && isLocale(perfil.idioma)) return perfil.idioma;
