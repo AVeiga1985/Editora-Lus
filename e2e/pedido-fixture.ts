@@ -65,13 +65,16 @@ export const test = base.extend<{ pedido: string }, { supabaseDeTeste: ReturnTyp
       throw new Error(`Falha no perfil de teste: ${perfil.error?.message ?? perfil.data?.codigo}`);
     }
 
-    await page.goto("/entrar");
-    await expect(page.locator('[data-total="confirmado"]')).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: /Criar pedido/i }).click();
-    const ficha = page.locator("[data-pedido-criado]");
-    await expect(ficha).toBeVisible({ timeout: 20_000 });
-    const destino = await ficha.locator("[data-abrir-pedido]").getAttribute("href");
-    if (!destino || !/^\/pedido\/[0-9a-f-]{36}$/i.test(destino)) throw new Error("Pedido de teste sem destino válido.");
+    const criacao = await cliente.rpc("pedido_criar", {
+      p_inclui_criacao: true,
+      p_servicos: [],
+      p_total_previsto_centavos: 14790,
+    });
+    const pedidoId = criacao.data?.pedido?.id;
+    if (criacao.error || !criacao.data?.ok || typeof pedidoId !== "string") {
+      throw new Error(`Falha ao preparar o pedido: ${criacao.error?.message ?? criacao.data?.codigo}`);
+    }
+    const destino = `/pedido/${pedidoId}`;
     await page.goto(destino);
     await expect(page.locator("[data-pix-chave]")).toHaveText(chavePixDeTeste);
     await use(destino);
