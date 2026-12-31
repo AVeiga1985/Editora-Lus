@@ -12,11 +12,15 @@ export const comprovante = {
   buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGZsAAAAASUVORK5CYII=", "base64"),
 };
 
-export const test = base.extend<{ pedido: string }, { supabaseDeTeste: ReturnType<typeof createClient> }>({
+function criarAdminDeTeste() {
+  return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export const test = base.extend<{ pedido: string }, { supabaseDeTeste: ReturnType<typeof criarAdminDeTeste> }>({
   supabaseDeTeste: [async ({}, use) => {
-    const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const admin = criarAdminDeTeste();
     const { data, error } = await admin.rpc("configuracao_semear", {
       p_preco_centavos: 14790,
       p_pix_chave: chavePixDeTeste,
