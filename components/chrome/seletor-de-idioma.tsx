@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useHidratado } from "@/lib/use-hidratado";
 
 import { gravarIdioma } from "@/actions/idioma";
 import { LOCALES, type Locale } from "@/lib/i18n/config";
@@ -72,6 +73,7 @@ export default function SeletorDeIdioma({
   // RPC falhou e o cookie voltou ao valor anterior). Antes disso, a bandeira
   // ficava como estava e a pessoa achava que tinha escolhido — sem nada dito.
   const [falhou, setFalhou] = useState<Locale | null>(null);
+  const hidratado = useHidratado();
 
   return (
     <div className="m-lang" role="group" aria-label={rotuloDoGrupo}>
@@ -86,6 +88,7 @@ export default function SeletorDeIdioma({
           <button
             type="submit"
             className="m-lang__botao"
+            disabled={!hidratado}
             title={NOMES[opcao]}
             aria-pressed={opcao === escolhida}
             aria-invalid={falhou === opcao ? true : undefined}

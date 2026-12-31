@@ -338,7 +338,7 @@ describe("Consulta", () => {
     expect(document.querySelector("[data-anuncio]")?.textContent).toBe(
       TEXTO["consulta.recebida.selo"],
     );
-    expect(document.activeElement).toBe(document.querySelector("#consulta-recebida-titulo"));
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector("#consulta-recebida-titulo")));
   });
 
   it("aberto por `?consulta=`, o foco começa no título do recibo (E07-REQ-12)", () => {
@@ -537,7 +537,7 @@ describe("Consulta — foco em erro e i18n (E07-REQ-13, E07-REQ-14, E07-REQ-15, 
     const alerta = document.querySelector("[data-erro]") as HTMLElement;
     expect(alerta.getAttribute("role")).toBe("alert");
     expect(alerta.textContent).toContain(TEXTO[chave]);
-    expect(document.activeElement).toBe(alerta);
+    await waitFor(() => expect(document.activeElement).toBe(alerta));
     expect(caixa(ROTULO_A).checked).toBe(true);
   });
 
@@ -576,7 +576,7 @@ describe("Consulta — foco em erro e i18n (E07-REQ-13, E07-REQ-14, E07-REQ-15, 
       fireEvent.click(botao() as HTMLButtonElement);
       const alerta = await screen.findByRole("alert");
       expect(alerta.textContent).toContain(TEXTOS_ESPERADOS.pt.rede);
-      expect(document.activeElement).toBe(alerta);
+      await waitFor(() => expect(document.activeElement).toBe(alerta));
       expect((botao() as HTMLButtonElement).disabled).toBe(false);
       expect(botao()?.getAttribute("aria-busy")).not.toBe("true");
       expect(caixa(ROTULO_A).checked).toBe(true);
@@ -616,7 +616,7 @@ describe("Consulta — foco em erro e i18n (E07-REQ-13, E07-REQ-14, E07-REQ-15, 
     fireEvent.click(botao() as HTMLButtonElement);
     const primeiroAlerta = await screen.findByRole("alert");
     expect(primeiroAlerta.textContent).toContain(TEXTOS_ESPERADOS.pt.rede);
-    expect(document.activeElement).toBe(primeiroAlerta);
+    await waitFor(() => expect(document.activeElement).toBe(primeiroAlerta));
     expect((botao() as HTMLButtonElement).disabled).toBe(false);
     expect(caixa(ROTULO_A).checked).toBe(true);
     expect(caixa(ROTULO_B).checked).toBe(true);

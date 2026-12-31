@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 import { comprovante, producaoIsolada, test } from "./pedido-fixture";
 
+const inputDoComprovante = 'input[type="file"][name="comprovante"]';
+
 /**
  * A página do pagamento: a confirmação do aviso, o diálogo do DESIGN, o toast
  * e os erros vivos (E01-REQ-62..65, INV-6).
@@ -84,7 +86,9 @@ test.describe("com sessão — a confirmação do aviso", () => {
     const toast = barra.getByRole("status");
     await expect(toast).toContainText("Aviso registrado");
     await expect(barra).not.toHaveAttribute("data-aberto", { timeout: 8_000 });
-    await page.locator('input[type="file"][name="comprovante"]').setInputFiles(comprovante);
+    const entrada = page.locator(inputDoComprovante);
+    await expect(entrada).toBeEnabled();
+    await entrada.setInputFiles(comprovante);
     await expect(toast).toContainText("Comprovante enviado");
     await expect(barra).not.toHaveAttribute("data-aberto", { timeout: 8_000 });
   });
@@ -121,7 +125,9 @@ test.describe("com sessão — a confirmação do aviso", () => {
     await expect(escolher).toBeVisible();
     await expect(escolher).toHaveClass(/m-button--quiet/);
     await expect.poll(async () => (await escolher.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await page.locator('input[type="file"][name="comprovante"]').setInputFiles(comprovante);
+    const entrada = page.locator(inputDoComprovante);
+    await expect(entrada).toBeEnabled();
+    await entrada.setInputFiles(comprovante);
 
     // Armar não fala com o servidor.
     await expect(page.locator("[data-estado-comprovante]")).toContainText("Escolhido: recibo.png");
@@ -136,7 +142,9 @@ test.describe("com sessão — a confirmação do aviso", () => {
     const urlDeUpload = (url: URL) => url.pathname.startsWith("/storage/v1/object/upload/sign/");
     await page.route(urlDeUpload,
       (route) => route.request().method() === "PUT" ? route.abort("failed") : route.fallback());
-    await page.locator('input[type="file"][name="comprovante"]').setInputFiles(comprovante);
+    const entrada = page.locator(inputDoComprovante);
+    await expect(entrada).toBeEnabled();
+    await entrada.setInputFiles(comprovante);
     await expect(page.locator("[data-estado-comprovante]")).toContainText(`Escolhido: ${comprovante.name}`);
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
     const uploadInterrompido = page.waitForEvent("requestfailed", {

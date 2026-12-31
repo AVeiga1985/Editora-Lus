@@ -167,9 +167,9 @@ test.describe("com sessão e base migrada", () => {
       },
       {
         lang: "en",
-        qrRotulo: /Pix code for order #\d+\. If you prefer, copy the key or code beside it\./,
-        copiarChave: "Copy Pix key",
-        copiarCodigo: "Copy full Pix code",
+        qrRotulo: /Pix code for order #\d+\. Or copy the key or code alongside\./,
+        copiarChave: "Copy the Pix key",
+        copiarCodigo: "Copy the full Pix code",
       },
       {
         lang: "es",

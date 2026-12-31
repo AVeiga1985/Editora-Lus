@@ -90,8 +90,10 @@ test("sem sessão, a criação do livro aparece marcada e fechada ao teclado com
   await expect(primeiroServico).toHaveAttribute("aria-describedby", "compor-catalogo-nota");
 
   // Foco na base e tentativa de alternar com Space e clique: não muda.
-  await base.focus();
-  await expect(base).toBeFocused();
+  await expect(async () => {
+    await base.focus();
+    await expect(base).toBeFocused({ timeout: 500 });
+  }).toPass({ timeout: 5_000 });
   await page.keyboard.press("Space");
   await expect(base).toBeChecked();
   // O Playwright considera aria-disabled na verificação de acionabilidade.

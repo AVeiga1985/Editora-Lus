@@ -176,6 +176,7 @@ test("a landing segue a língua do chrome, no html e no preço", async ({ page }
   await page.goto("/");
 
   // …e a bandeira inglesa muda a página inteira, preço incluído (REQ-57).
+  await expect(page.locator("#landing-titulo")).toBeVisible(paciencia);
   await page.getByRole("group", { name: /Idioma/i }).getByRole("button", { name: /English/i }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en", paciencia);
   await page.reload();

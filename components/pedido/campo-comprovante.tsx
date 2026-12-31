@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { validarComprovante, type FormatoDoComprovante } from "@/lib/dominio/pedido";
+import { useHidratado } from "@/lib/use-hidratado";
 
 /**
  * O campo do comprovante (REQ-51, REQ-53): escolher, validar, armar e enviar.
@@ -228,6 +229,7 @@ export default function CampoDoComprovante({
   }, [emErro, motivo]);
 
   const aEnviar = estado === "enviando";
+  const escolhaIndisponivel = !useHidratado() || aEnviar;
 
   const linha =
     estado === "recusado" || estado === "falhou"
@@ -253,7 +255,7 @@ export default function CampoDoComprovante({
         name="comprovante"
         className="visually-hidden"
         accept="application/pdf,image/jpeg,image/png"
-        disabled={aEnviar}
+        disabled={escolhaIndisponivel}
         aria-describedby="comprovante-nota comprovante-estado"
         onChange={(evento) => {
           const ficheiro = evento.target.files?.[0];
@@ -264,7 +266,7 @@ export default function CampoDoComprovante({
       <label
         htmlFor="comprovante"
         className="m-button m-button--quiet self-start"
-        aria-disabled={aEnviar || undefined}
+        aria-disabled={escolhaIndisponivel || undefined}
         data-comprovante="escolher"
       >
         {aEnviar ? t("pedido.comprovante.enviando") : t("pedido.comprovante.escolher")}
