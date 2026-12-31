@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import jsQR from "jsqr";
+import { producaoIsolada, test } from "./pedido-fixture";
 
 /**
  * O bloco Pix — o QR do BR Code gravado, a chave em `mono-display` e o aviso
@@ -8,12 +10,7 @@ import { expect, test } from "@playwright/test";
  * mediu: **não** há Pix antes do pedido existir — `/entrar` abre catálogo e
  * entrada, sem bloco de pagamento a fingir dinheiro — e a página não regrediu.
  *
- * O caso autenticado (o pedido criado, o QR decodificado, o fundo branco nos
- * dois temas, a fonte da chave a 390 px e os 2,8 s do aviso) exige sessão e o
- * projeto migrado: fica escrito abaixo como `test.fixme`, com o motivo, como
- * `composicao.spec.ts` já faz para o que exige sessão — e é provado pela RPC
- * em `supabase/tests/rls.test.sql` e pelos testes de componente em
- * `components/pedido/ficha.test.tsx`.
+ * Os casos autenticados criam uma conta e um pedido reais numa stack isolada.
  */
 test.beforeEach(async ({ page }) => {
   await page.context().addCookies([{ name: "lang", value: "pt", url: "http://127.0.0.1:3100" }]);
@@ -60,16 +57,14 @@ test.describe("sem sessão", () => {
 });
 
 test.describe("com sessão e base migrada", () => {
-  // Estes casos correm com `npm run e2e` contra a base gerida migrada e com
-  // credenciais de cliente: o pedido nasce em `/entrar` e a ficha abre com o
-  // Pix. Sem eles, o Playwright fica no formulário de entrada e o fluxo não
-  // existe — por isso `fixme` e não `skip` sem motivo.
-  test.fixme("o QR do pedido criado decodifica para o mesmo pix_codigo", async ({ page }) => {
-    await page.goto("/entrar");
+  test.skip(!producaoIsolada, "Requer o build de produção e o Supabase de teste.");
+
+  test("o QR do pedido criado decodifica para o mesmo pix_codigo", async ({ page, pedido }) => {
+    await page.goto(pedido);
 
     // Entrar, criar o pedido e esperar a ficha (ver `conta.spec.ts` para o
     // caminho da conta). O QR nasce dos dados que o servidor entregou.
-    await expect(page.locator("[data-pedido-criado]")).toBeVisible();
+    await expect(page.locator("[data-pix]")).toBeVisible();
 
     const qr = page.locator("[data-pix-qr] svg[role='img']");
     await expect(qr).toBeVisible();
@@ -82,16 +77,28 @@ test.describe("com sessão e base migrada", () => {
     expect(idLegenda).toBeTruthy();
     await expect(qr).toHaveAttribute("aria-describedby", idLegenda!);
 
-    // O código à vista é o mesmo de que o QR nasceu: o texto do `<pre>` entra
-    // num decodificador de QR (biblioteca de teste) e sai igual.
     const codigo = await page.locator("[data-pix-codigo]").textContent();
     expect(codigo).toBeTruthy();
-    // `decodeQr` seria o leitor óptico; a equivalência é a regra (E01-REQ-59).
+
+    const imagem = await qr.evaluate(async (svg) => {
+      const origem = new URL("data:image/svg+xml," + encodeURIComponent(new XMLSerializer().serializeToString(svg)));
+      const qrImagem = new Image();
+      qrImagem.src = origem.href;
+      await qrImagem.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 512;
+      const contexto = canvas.getContext("2d")!;
+      contexto.fillStyle = "#fff";
+      contexto.fillRect(0, 0, 512, 512);
+      contexto.drawImage(qrImagem, 0, 0, 512, 512);
+      return Array.from(contexto.getImageData(0, 0, 512, 512).data);
+    });
+    expect(jsQR(new Uint8ClampedArray(imagem), 512, 512)?.data).toBe(codigo);
   });
 
-  test.fixme("o QR fica sobre branco fixo nos dois temas (E01-REQ-60)", async ({ page }) => {
-    await page.goto("/entrar");
-    await expect(page.locator("[data-pedido-criado]")).toBeVisible();
+  test("o QR fica sobre branco fixo nos dois temas (E01-REQ-60)", async ({ page, pedido }) => {
+    await page.goto(pedido);
+    await expect(page.locator("[data-pix]")).toBeVisible();
 
     // Tema claro: `#FFFFFF` literal, não um token que o tema inverta.
     const claro = await page.locator("[data-pix-qr]").evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -100,15 +107,15 @@ test.describe("com sessão e base migrada", () => {
     // Tema escuro: continua branco — é o contraste que o leitor óptico exige.
     await page.emulateMedia({ colorScheme: "dark" });
     await page.reload();
-    await expect(page.locator("[data-pedido-criado]")).toBeVisible();
+    await expect(page.locator("[data-pix]")).toBeVisible();
     const escuro = await page.locator("[data-pix-qr]").evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(escuro).toBe("rgb(255, 255, 255)");
   });
 
-  test.fixme("a chave quebra em vez de cortar a 390 px (E01-REQ-61)", async ({ page }) => {
+  test("a chave quebra em vez de cortar a 390 px (E01-REQ-61)", async ({ page, pedido }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/entrar");
-    await expect(page.locator("[data-pedido-criado]")).toBeVisible();
+    await page.goto(pedido);
+    await expect(page.locator("[data-pix]")).toBeVisible();
 
     const chave = page.locator("[data-pix-chave]");
     const medidas = await chave.evaluate((el) => {
@@ -127,9 +134,9 @@ test.describe("com sessão e base migrada", () => {
     expect(pagina).toBe(false);
   });
 
-  test.fixme("cada alvo tem o seu aviso de 2,8 s (E01-REQ-61)", async ({ page }) => {
-    await page.goto("/entrar");
-    await expect(page.locator("[data-pedido-criado]")).toBeVisible();
+  test("cada alvo tem o seu aviso de 2,8 s (E01-REQ-61)", async ({ page, pedido }) => {
+    await page.goto(pedido);
+    await expect(page.locator("[data-pix]")).toBeVisible();
 
     const botaoChave = page.getByRole("button", { name: "Copiar a chave Pix" });
     await botaoChave.click();
@@ -148,7 +155,7 @@ test.describe("com sessão e base migrada", () => {
     await expect(page.locator("[data-aviso-copia]")).toHaveCount(0, { timeout: 5_000 });
   });
 
-  test.fixme("o bloco Pix respeita a língua escolhida (INV-6)", async ({ page }) => {
+  test("o bloco Pix respeita a língua escolhida (INV-6)", async ({ page, pedido }) => {
     const casos = [
       {
         lang: "pt",
@@ -172,8 +179,8 @@ test.describe("com sessão e base migrada", () => {
 
     for (const caso of casos) {
       await page.context().addCookies([{ name: "lang", value: caso.lang, url: "http://127.0.0.1:3100" }]);
-      await page.goto("/entrar");
-      await expect(page.locator("[data-pedido-criado]")).toBeVisible();
+      await page.goto(pedido);
+      await expect(page.locator("[data-pix]")).toBeVisible();
       await expect(page.locator("[data-pix-qr] svg[role='img']")).toHaveAttribute("aria-label", caso.qrRotulo);
       await expect(page.getByRole("button", { name: caso.copiarChave })).toBeVisible();
       await expect(page.getByRole("button", { name: caso.copiarCodigo })).toBeVisible();

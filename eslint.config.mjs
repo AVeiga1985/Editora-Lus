@@ -15,6 +15,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
+    // Cópias locais de trabalho e backups.
+    "worktrees/**",
+    ".claude/worktrees/**",
+    ".tickets-folder-migration-backup-*/**",
     // Planeamento e provas do UX: documentos e scripts de mockup, não código do produto.
     "_bmad-output/**",
   ]),

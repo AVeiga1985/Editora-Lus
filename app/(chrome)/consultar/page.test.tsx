@@ -92,7 +92,7 @@ vi.mock("@/components/pedido/acoes", () => ({
   useAcoesDaConsulta: () => ({ enviar: vi.fn() }),
 }));
 
-const { ConsultaDoCliente } = await import("@/app/(chrome)/consultar/page");
+const { ConsultaDoCliente } = await import("./consulta");
 
 async function abrir(parametros: Record<string, string | string[]>) {
   const corpo = await ConsultaDoCliente({ searchParams: Promise.resolve(parametros) });

@@ -104,7 +104,7 @@ test("sem sessão, com dois serviços marcados, o link leva a `/entrar` com os i
   const destino = new URL(page.url()).searchParams.get("destino") ?? "";
   expect(destino).toBe(`/consultar?servicos=${id1},${id2}`);
   expect(new URL(destino, "http://local").searchParams.get("servicos")).toBe(`${id1},${id2}`);
-  await expect(page.locator('input[name="destino"]')).toHaveValue(destino);
+  await expect(page.locator('form:visible input[name="destino"]')).toHaveValue(destino);
   // E não gravou nada: sem recibo, sem estado de envio.
   await expect(page.locator("[data-consulta-recebida]")).toHaveCount(0);
 

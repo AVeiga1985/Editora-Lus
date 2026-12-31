@@ -44,7 +44,7 @@ vi.mock("@/components/compor/composicao-loader", () => ({
   default: ComposicaoLoaderMock,
 }));
 
-const { ColunaDoPedido, ColunaDaEntrada } = await import("@/app/(chrome)/entrar/page");
+const { ColunaDoPedido, ColunaDaEntrada } = await import("./entrada");
 const { chavesDoCromoEm } = await import("@/lib/i18n");
 
 function encontrarElemento(node: ReactNode, tipo: unknown): ReactElement | null {

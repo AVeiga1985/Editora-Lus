@@ -70,7 +70,7 @@ vi.mock("@/components/pedido/painel", () => ({
   ),
 }));
 
-import { PedidoDoCliente } from "./page";
+import { PedidoDoCliente } from "./pedido";
 
 describe("/pedido/[id] roteamento E02 vs E01", () => {
   beforeEach(() => {

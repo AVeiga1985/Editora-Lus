@@ -1,0 +1,74 @@
+name: Production E2E
+
+on:
+  push:
+    branches: [qa/production-e2e-linux]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_URL: http://127.0.0.1:3100
+      LIBRETRANSLATE_URL: http://127.0.0.1:5055/translate
+      E2E_PRODUCAO_ISOLADA: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - name: Start isolated Supabase and apply migrations
+        shell: bash
+        run: |
+          npx --yes supabase@3.8.0 start -x studio,mailpit,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log"
+          npx --yes supabase@3.8.0 status -o json > "$RUNNER_TEMP/supabase-status.json"
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from "node:fs";
+          const status = JSON.parse(readFileSync(process.env.RUNNER_TEMP + "/supabase-status.json", "utf8"));
+          const api = new URL(status.API_URL);
+          if (api.hostname !== "127.0.0.1" && api.hostname !== "localhost") throw Error("Non-local Supabase URL");
+          api.hostname = "127.0.0.1";
+          const env = {
+            SUPABASE_URL: api.origin,
+            SUPABASE_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY ?? status.ANON_KEY,
+            SUPABASE_SECRET_KEY: status.SECRET_KEY ?? status.SERVICE_ROLE_KEY,
+          };
+          for (const [name, value] of Object.entries(env)) {
+            if (typeof value !== "string" || !value || /[\r\n]/.test(value)) throw Error("Invalid local setting: " + name);
+            if (name.endsWith("_KEY")) console.log("::add-mask::" + value);
+            appendFileSync(process.env.GITHUB_ENV, name + "=" + value + "\n");
+          }
+          NODE
+      - name: Build production artifact
+        run: npm run build
+      - name: Run all E2E cases
+        shell: bash
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/production-e2e.json
+        run: npm run e2e -- --reporter=list,json --workers=4 --retries=0
+      - name: Report test counts
+        if: always()
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { existsSync, readFileSync, appendFileSync } from "node:fs";
+          const path = process.env.RUNNER_TEMP + "/production-e2e.json";
+          if (!existsSync(path)) {
+            console.log("Playwright did not produce a result.");
+            process.exit(0);
+          }
+          const { stats } = JSON.parse(readFileSync(path, "utf8"));
+          console.log(JSON.stringify(stats));
+          const summary = `Passed: ${stats.expected} | Failed: ${stats.unexpected} | Skipped: ${stats.skipped} | Flaky: ${stats.flaky}\n`;
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+          if (stats.expected !== 306 || stats.unexpected || stats.skipped || stats.flaky) process.exitCode = 1;
+          NODE

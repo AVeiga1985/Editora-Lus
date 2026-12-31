@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { comprovante, producaoIsolada, test } from "./pedido-fixture";
 
 /**
  * A página do pagamento: a confirmação do aviso, o diálogo do DESIGN, o toast
@@ -7,12 +8,7 @@ import { expect, test } from "@playwright/test";
  * Sem sessão, o que se prova é a guarda: `/pedido/<uuid>` leva a `/entrar` com
  * o destino guardado — não há página para quem não é o dono (Fluxo 3).
  *
- * Os casos autenticados (a rede vazia até confirmar, o foco inicial no
- * «Cancelar», a devolução por Esc, o toast de 6 s, o `role="alert"` com foco
- * e o INV-6 nas três línguas) exigem sessão e o pedido do cliente: ficam
- * escritos como `test.fixme` com o motivo, como `e2e/pix.spec.ts` já faz — e
- * são provados pelos testes de componente em `components/pedido/painel.test.tsx`,
- * `components/chrome/dialogo.test.tsx` e `components/chrome/toast.test.tsx`.
+ * Os casos autenticados criam um cliente e um pedido por teste na stack isolada.
  */
 test.beforeEach(async ({ page }) => {
   await page.context().addCookies([{ name: "lang", value: "pt", url: "http://127.0.0.1:3100" }]);
@@ -39,29 +35,28 @@ test.describe("sem sessão", () => {
 });
 
 test.describe("com sessão — a confirmação do aviso", () => {
-  // Correm com sessão de cliente e um pedido `pendente`: sem fixture de
-  // sessão, o Playwright ficaria no formulário de entrada.
-  test.fixme("o clique em «Já fiz o pagamento» não faz pedido na rede", async ({ page }) => {
-    let chamou = false;
-    page.on("request", (pedido) => {
-      if (pedido.url().includes("avisar") || pedido.url().includes("preparar")) chamou = true;
+  test.skip(!producaoIsolada, "Requer o build de produção e o Supabase de teste.");
+
+  test("o clique em «Já fiz o pagamento» não faz pedido na rede", async ({ page, pedido }) => {
+    await page.goto(pedido);
+    const pedidosDeEscrita: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST") pedidosDeEscrita.push(request.url());
     });
-    await page.goto("/pedido/<id-do-pendente>");
-    await page.waitForLoadState("networkidle");
 
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
 
     // O diálogo abre; nada sai da rede até «Enviar o aviso».
     const dialogo = page.locator("dialog.m-dialog[open]");
     await expect(dialogo).toBeVisible();
-    await expect(dialogo.getByText("#")).toBeVisible();
-    await expect(dialogo.getByText("R$")).toBeVisible();
+    await expect(dialogo.getByText(/#\d+/)).toBeVisible();
+    await expect(dialogo.getByText(/R\$/)).toBeVisible();
     await expect(dialogo.getByText("Sem comprovante")).toBeVisible();
-    expect(chamou).toBe(false);
+    expect(pedidosDeEscrita).toEqual([]);
   });
 
-  test.fixme("o foco inicial é «Cancelar», e Esc ou «Cancelar» devolve o foco ao gatilho", async ({ page }) => {
-    await page.goto("/pedido/<id-do-pendente>");
+  test("o foco inicial é «Cancelar», e Esc ou «Cancelar» devolve o foco ao gatilho", async ({ page, pedido }) => {
+    await page.goto(pedido);
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
 
     const dialogo = page.locator("dialog.m-dialog[open]");
@@ -78,10 +73,10 @@ test.describe("com sessão — a confirmação do aviso", () => {
     await expect(page.getByRole("button", { name: "Já fiz o pagamento" })).toBeFocused();
   });
 
-  test.fixme("o aviso e o comprovante anunciam na mesma região viva role=status e saem aos 6 s", async ({
-    page,
+  test("o aviso e o comprovante anunciam na mesma região viva role=status e saem aos 6 s", async ({
+    page, pedido,
   }) => {
-    await page.goto("/pedido/<id-do-pendente>");
+    await page.goto(pedido);
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
     await page.getByRole("button", { name: "Enviar o aviso" }).click();
 
@@ -89,10 +84,13 @@ test.describe("com sessão — a confirmação do aviso", () => {
     const toast = barra.getByRole("status");
     await expect(toast).toContainText("Aviso registrado");
     await expect(barra).not.toHaveAttribute("data-aberto", { timeout: 8_000 });
+    await page.locator('input[type="file"][name="comprovante"]').setInputFiles(comprovante);
+    await expect(toast).toContainText("Comprovante enviado");
+    await expect(barra).not.toHaveAttribute("data-aberto", { timeout: 8_000 });
   });
 
-  test.fixme("o diálogo de cancelar usa a mesma componente .m-dialog do DESIGN (E01-REQ-63)", async ({ page }) => {
-    await page.goto("/pedido/<id-do-pendente>");
+  test("o diálogo de cancelar usa a mesma componente .m-dialog do DESIGN (E01-REQ-63)", async ({ page, pedido }) => {
+    await page.goto(pedido);
     await page.getByRole("button", { name: "Cancelar este pedido" }).click();
 
     const dialogo = page.locator("dialog.m-dialog[open]");
@@ -100,56 +98,64 @@ test.describe("com sessão — a confirmação do aviso", () => {
     await expect(dialogo).toHaveAttribute("aria-modal", "true");
   });
 
-  test.fixme("a recusa do aviso é role=alert com foco e o botão volta a ativo", async ({ page }) => {
-    await page.goto("/pedido/<id-do-pendente-offline>");
+  test("a recusa do aviso é role=alert com foco e o botão volta a ativo", async ({ page, pedido }) => {
+    await page.goto(pedido);
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
+    const falha = page.waitForEvent("requestfailed", {
+      predicate: (request) => request.method() === "POST" && Boolean(request.headers()["next-action"]),
+    });
+    await page.route(page.url(), (route) => route.request().method() === "POST"
+      && route.request().headers()["next-action"] ? route.abort("failed") : route.fallback());
     await page.getByRole("button", { name: "Enviar o aviso" }).click();
+    await falha;
 
     const alerta = page.locator("[data-erro-painel]");
+    await expect(alerta).toHaveAttribute("role", "alert");
     await expect(alerta).toBeFocused();
     await expect(page.getByRole("button", { name: "Já fiz o pagamento" })).toBeEnabled();
   });
 
-  test.fixme("escolher ficheiro não avisa; o diálogo repete o nome escolhido", async ({ page }) => {
-    await page.goto("/pedido/<id-do-pendente>");
+  test("escolher ficheiro não avisa; o diálogo repete o nome escolhido", async ({ page, pedido }) => {
+    await page.goto(pedido);
     const escolher = page.locator('[data-comprovante="escolher"]');
     await expect(escolher).toHaveClass(/m-button--quiet/);
     const caixa = await escolher.boundingBox();
     expect(caixa?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await escolher.setInputFiles({
-      name: "recibo.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.4"),
-    });
+    await page.locator('input[type="file"][name="comprovante"]').setInputFiles(comprovante);
 
     // Armar não fala com o servidor.
-    await expect(page.locator("[data-estado-comprovante]")).toContainText("Escolhido: recibo.pdf");
+    await expect(page.locator("[data-estado-comprovante]")).toContainText("Escolhido: recibo.png");
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
-    await expect(page.locator("dialog.m-dialog[open]").getByText("Escolhido: recibo.pdf")).toBeVisible();
+    await expect(page.locator("dialog.m-dialog[open]").getByText("Escolhido: recibo.png")).toBeVisible();
   });
 
-  test.fixme("a falha no envio do comprovante é role=alert com foco e mantém o pedido em_analise (E01-REQ-65)", async ({
-    page,
+  test("a falha no envio do comprovante é role=alert com foco e mantém o pedido em_analise (E01-REQ-65)", async ({
+    page, pedido,
   }) => {
-    await page.goto("/pedido/<id-do-pendente-falha-upload>");
-    await page.locator('label[for="comprovante"]').setInputFiles({
-      name: "recibo.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.4"),
-    });
+    await page.goto(pedido);
+    await page.route((url) => url.pathname.startsWith("/storage/v1/object/upload/sign/"),
+      (route) => route.request().method() === "PUT" ? route.abort("failed") : route.fallback());
+    await page.locator('input[type="file"][name="comprovante"]').setInputFiles(comprovante);
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
     await page.getByRole("button", { name: "Enviar o aviso" }).click();
 
     const alerta = page.locator("[data-estado-comprovante][role='alert']");
     await expect(alerta).toBeFocused();
-    await expect(page.getByRole("button", { name: /reenviar/i })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /Enviar o comprovante de novo/i })).toBeEnabled();
+    await expect(page.locator('[data-estado="em_analise"]')).toBeVisible();
   });
 
-  test.fixme("diálogo, toast e erros respeitam a língua escolhida em PT, EN e ES (INV-6)", async ({ page }) => {
-    for (const lang of ["pt", "en", "es"] as const) {
+  test("o diálogo respeita a língua escolhida em PT, EN e ES (INV-6)", async ({ page, pedido }) => {
+    const casos = [
+      ["pt", "Já fiz o pagamento", "Confirmar o aviso de pagamento?"],
+      ["en", "I've paid", "Confirm the payment notice?"],
+      ["es", "Ya pagué", "¿Confirmar el aviso de pago?"],
+    ] as const;
+    for (const [lang, botao, titulo] of casos) {
       await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3100" }]);
-      await page.goto("/pedido/<id-do-pendente>");
-      await expect(page.locator("dialog.m-dialog")).toBeAttached();
+      await page.goto(pedido);
+      await page.getByRole("button", { name: botao }).click();
+      await expect(page.getByRole("dialog", { name: titulo })).toBeVisible();
     }
   });
 });

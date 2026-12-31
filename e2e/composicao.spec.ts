@@ -80,12 +80,12 @@ test("sem sessão, a criação do livro aparece marcada e fechada ao teclado com
   const nota = page.locator("#compor-catalogo-nota");
 
   await expect(base).toBeChecked();
-  await expect(base).not.toBeDisabled();
+  await expect(base).not.toHaveAttribute("disabled");
   await expect(base).toHaveAttribute("aria-disabled", "true");
   await expect(base).toHaveAttribute("aria-describedby", "compor-base-desc compor-catalogo-nota");
 
   await expect(primeiroServico).not.toBeChecked();
-  await expect(primeiroServico).not.toBeDisabled();
+  await expect(primeiroServico).not.toHaveAttribute("disabled");
   await expect(primeiroServico).toHaveAttribute("aria-disabled", "true");
   await expect(primeiroServico).toHaveAttribute("aria-describedby", "compor-catalogo-nota");
 
@@ -94,7 +94,9 @@ test("sem sessão, a criação do livro aparece marcada e fechada ao teclado com
   await expect(base).toBeFocused();
   await page.keyboard.press("Space");
   await expect(base).toBeChecked();
-  await base.click();
+  // O Playwright considera aria-disabled na verificação de acionabilidade.
+  // Aqui queremos enviar o clique para verificar que a caixa o bloqueia.
+  await base.click({ force: true });
   await expect(base).toBeChecked();
 
   // Tab por todos os serviços e tentativa de marcar com Space: não muda.
@@ -106,7 +108,7 @@ test("sem sessão, a criação do livro aparece marcada e fechada ao teclado com
     const servico = servicos.nth(i);
     await page.keyboard.press("Tab");
     await expect(servico).toBeFocused();
-    await expect(servico).not.toBeDisabled();
+    await expect(servico).not.toHaveAttribute("disabled");
     await expect(servico).toHaveAttribute("aria-disabled", "true");
     await expect(servico).toHaveAttribute("aria-describedby", "compor-catalogo-nota");
     await page.keyboard.press("Space");
@@ -114,7 +116,7 @@ test("sem sessão, a criação do livro aparece marcada e fechada ao teclado com
   }
 
   // Clique com ponteiro no primeiro serviço também é bloqueado.
-  await primeiroServico.click();
+  await primeiroServico.click({ force: true });
   await expect(primeiroServico).not.toBeChecked();
 
   // O aviso diz o mesmo, sem prometer um total que não há, e mantém o link para /entrar.

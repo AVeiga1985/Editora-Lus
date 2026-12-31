@@ -43,7 +43,7 @@ test("sem sessão, o motivo #compor-catalogo-nota segue o idioma em pt, en e es 
   const casos = [
     { lang: "pt", texto: /Entre na sua conta/i },
     { lang: "en", texto: /Sign in/i },
-    { lang: "es", texto: /Inicia sesión/i },
+    { lang: "es", texto: /Entra en tu cuenta/i },
   ] as const;
 
   for (const caso of casos) {

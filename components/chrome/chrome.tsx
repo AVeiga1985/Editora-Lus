@@ -43,7 +43,7 @@ export default function Chrome({
     // `id` para o segundo salto da moldura (F24): o aro do cabeçalho é a
     // navegação, e é ele que o `#chrome-navegacao` alcança.
     <header id="chrome-navegacao" className="sticky top-0 z-40 border-b border-rule bg-paper" lang={cromo.locale}>
-      <div className="mx-auto flex w-full max-w-[1140px] items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5">
+      <div className="mx-auto flex w-full max-w-[1140px] flex-wrap items-center gap-3 px-4 py-2.5 sm:gap-4 sm:px-5">
         <Link
           href={publica ? "/entrar" : "/"}
           className="flex min-h-11 min-w-11 items-center"
@@ -83,7 +83,7 @@ export default function Chrome({
           </>
         )}
 
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 sm:gap-2">
           {visivel ? (
             <>
               <Link href="/perfil" className="m-label hidden min-h-11 min-w-11 items-center hover:text-ink sm:inline-flex">
