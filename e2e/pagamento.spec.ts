@@ -117,10 +117,10 @@ test.describe("com sessão — a confirmação do aviso", () => {
 
   test("escolher ficheiro não avisa; o diálogo repete o nome escolhido", async ({ page, pedido }) => {
     await page.goto(pedido);
-    const escolher = page.locator('[data-comprovante="escolher"]');
+    const escolher = page.locator('[data-comprovante="escolher"]:visible');
+    await expect(escolher).toBeVisible();
     await expect(escolher).toHaveClass(/m-button--quiet/);
-    const caixa = await escolher.boundingBox();
-    expect(caixa?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expect.poll(async () => (await escolher.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await page.locator('input[type="file"][name="comprovante"]').setInputFiles(comprovante);
 
     // Armar não fala com o servidor.
@@ -133,11 +133,17 @@ test.describe("com sessão — a confirmação do aviso", () => {
     page, pedido,
   }) => {
     await page.goto(pedido);
-    await page.route((url) => url.pathname.startsWith("/storage/v1/object/upload/sign/"),
+    const urlDeUpload = (url: URL) => url.pathname.startsWith("/storage/v1/object/upload/sign/");
+    await page.route(urlDeUpload,
       (route) => route.request().method() === "PUT" ? route.abort("failed") : route.fallback());
     await page.locator('input[type="file"][name="comprovante"]').setInputFiles(comprovante);
+    await expect(page.locator("[data-estado-comprovante]")).toContainText(`Escolhido: ${comprovante.name}`);
     await page.getByRole("button", { name: "Já fiz o pagamento" }).click();
+    const uploadInterrompido = page.waitForEvent("requestfailed", {
+      predicate: (request) => request.method() === "PUT" && urlDeUpload(new URL(request.url())),
+    });
     await page.getByRole("button", { name: "Enviar o aviso" }).click();
+    await uploadInterrompido;
 
     const alerta = page.locator("[data-estado-comprovante][role='alert']");
     await expect(alerta).toBeFocused();
@@ -151,11 +157,16 @@ test.describe("com sessão — a confirmação do aviso", () => {
       ["en", "I've paid", "Confirm the payment notice?"],
       ["es", "Ya pagué", "¿Confirmar el aviso de pago?"],
     ] as const;
+    await page.goto(pedido);
     for (const [lang, botao, titulo] of casos) {
-      await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3100" }]);
+      const idioma = page.getByRole("banner").locator(`button[data-idioma="${lang}"]`);
+      if (lang !== "pt") await idioma.click();
+      await expect(idioma).toHaveAttribute("aria-pressed", "true");
       await page.goto(pedido);
       await page.getByRole("button", { name: botao }).click();
       await expect(page.getByRole("dialog", { name: titulo })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: titulo })).toBeHidden();
     }
   });
 });

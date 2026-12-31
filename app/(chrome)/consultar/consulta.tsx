@@ -55,9 +55,11 @@ type Parametros = {
  */
 export default function PaginaDaConsulta({ searchParams }: { searchParams: Promise<Parametros> }) {
   return (
-    <Suspense fallback={<ReservaDaConsulta />}>
-      <ConsultaDoCliente searchParams={searchParams} />
-    </Suspense>
+    <main id="conteudo" tabIndex={-1} className="flex-1">
+      <Suspense fallback={<ReservaDaConsulta />}>
+        <ConsultaDoCliente searchParams={searchParams} />
+      </Suspense>
+    </main>
   );
 }
 
@@ -159,7 +161,7 @@ function ReservaDaConsulta() {
   const cromo = chavesDoCromoEm("pt");
   const textos = chavesDaTela(cromo.locale, CHAVES_DA_CONSULTA);
   return (
-    <main
+    <div
       className="mx-auto w-full max-w-[720px] flex-1 px-5 py-10 sm:py-14"
       lang={cromo.locale}
       aria-busy="true"
@@ -171,6 +173,6 @@ function ReservaDaConsulta() {
       <p className="mt-3 text-ink-2">{textos["consulta.apoio"]}</p>
       <hr className="my-8 border-0 border-t border-rule" />
       <p className="m-label">{cromo.rodape}</p>
-    </main>
+    </div>
   );
 }

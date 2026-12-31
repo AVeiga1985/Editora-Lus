@@ -74,9 +74,11 @@ type Parametros = {
  */
 export default function PaginaDaEntrada({ searchParams }: { searchParams: Promise<Parametros> }) {
   return (
-    <Suspense fallback={<ColunaDaEntrada cromo={chavesDoCromoEm("pt")} consulta={VAZIA} />}>
-      <ColunaDoPedido searchParams={searchParams} />
-    </Suspense>
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-[720px] flex-1 px-5 py-10 sm:py-14">
+      <Suspense fallback={<ColunaDaEntrada cromo={chavesDoCromoEm("pt")} consulta={VAZIA} carregando />}>
+        <ColunaDoPedido searchParams={searchParams} />
+      </Suspense>
+    </main>
   );
 }
 
@@ -224,9 +226,11 @@ export async function ColunaDoPedido({ searchParams }: { searchParams: Promise<P
 export function ColunaDaEntrada({
   cromo,
   consulta,
+  carregando = false,
 }: {
   cromo: Awaited<ReturnType<typeof chavesDoCromo>>;
   consulta: Consulta;
+  carregando?: boolean;
 }) {
   const textosDaComposicao = chavesDaTela(cromo.locale, CHAVES_DA_COMPOSICAO);
   const textosDoPedido = chavesDaTela(cromo.locale, CHAVES_DO_PEDIDO);
@@ -234,12 +238,7 @@ export function ColunaDaEntrada({
   const pendente = consulta.pendente;
 
   return (
-    <main
-      id="conteudo"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-[720px] flex-1 px-5 py-10 sm:py-14"
-      lang={cromo.locale}
-    >
+    <div lang={cromo.locale} aria-busy={carregando || undefined}>
       <section className="flex flex-col gap-3" aria-labelledby="entrada-titulo">
         <p className="m-label">{cromo.rotulo}</p>
         <h1
@@ -271,7 +270,7 @@ export function ColunaDaEntrada({
         </p>
       ) : null}
 
-      {consulta.sessao ? (
+      {carregando ? null : consulta.sessao ? (
         <section className="flex flex-col gap-4" aria-labelledby="entrada-titulo">
           {/* conta-ok: com que e-mail se está a comprar. */}
           <p className="m-label" role="status" data-conta-ok>
@@ -368,7 +367,7 @@ export function ColunaDaEntrada({
       <hr className="my-8 border-0 border-t border-rule" />
 
       <p className="m-label">{cromo.rodape}</p>
-    </main>
+    </div>
   );
 }
 

@@ -133,16 +133,15 @@ test("o salto existe também nas páginas com chrome", async ({ page }) => {
   const caixa = await salto.boundingBox();
   expect(caixa?.x ?? -1).toBeGreaterThanOrEqual(0);
   await page.keyboard.press("Enter");
-  await expect(page.locator("main#conteudo").first()).toBeFocused();
+  await expect(page.locator('form:visible input[name="destino"]')).toBeAttached();
+  await expect(page.locator("main#conteudo")).toBeFocused();
   expect(page.url()).toContain("#conteudo");
 
   await page.goto("/consultar");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: landing.pt.pular })).toBeFocused();
   await page.keyboard.press("Enter");
-  // `/consultar` chega em streaming (a reserva estática traz o `id="conteudo"`
-  // num `<main>`), mas o `<main>` do conteúdo só existe quando a leitura
-  // chega. O `toBeFocused` espera por ele em vez de olhar o instante do Enter.
+  await expect(page.locator("[data-consulta-entrar]")).toBeVisible();
   await expect(page.locator("main#conteudo")).toBeFocused();
   expect(page.url()).toContain("#conteudo");
 });

@@ -147,11 +147,8 @@
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
-    transition:
-      background-color 120ms ease,
-      color 120ms ease,
-      transform 90ms ease,
-      box-shadow 90ms ease;
+    /* Texto e fundo mudam juntos para preservar o contraste ao trocar o tema. */
+    transition: transform 90ms ease, box-shadow 90ms ease;
   }
 
   .m-button:hover:not(:disabled) {

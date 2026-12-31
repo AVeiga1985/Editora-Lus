@@ -100,12 +100,12 @@ test("o chrome leva o idioma à página", async ({ page }) => {
 
 test("o destino guardado volta no formulário", async ({ page }) => {
   await page.goto("/entrar?destino=%2Fperfil");
-  await expect(page.locator('input[name="destino"]')).toHaveValue("/perfil");
+  await expect(page.locator('form:visible input[name="destino"]')).toHaveValue("/perfil");
 });
 
 test("um destino externo é descartado", async ({ page }) => {
   await page.goto("/entrar?destino=https%3A%2F%2Fexemplo.com");
-  await expect(page.locator('input[name="destino"]')).toHaveValue("");
+  await expect(page.locator('form:visible input[name="destino"]')).toHaveValue("");
 });
 
 test("o tema muda com o alternador e fica guardado", async ({ page }) => {

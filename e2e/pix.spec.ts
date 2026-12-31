@@ -134,8 +134,10 @@ test.describe("com sessão e base migrada", () => {
     expect(pagina).toBe(false);
   });
 
-  test("cada alvo tem o seu aviso de 2,8 s (E01-REQ-61)", async ({ page, pedido }) => {
+  test("cada alvo tem o seu aviso de 2,8 s (E01-REQ-61)", async ({ page, context, pedido }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(page.url()).origin });
     await page.goto(pedido);
+    await page.bringToFront();
     await expect(page.locator("[data-pix]")).toBeVisible();
 
     const botaoChave = page.getByRole("button", { name: "Copiar a chave Pix" });
@@ -177,8 +179,11 @@ test.describe("com sessão e base migrada", () => {
       },
     ] as const;
 
+    await page.goto(pedido);
     for (const caso of casos) {
-      await page.context().addCookies([{ name: "lang", value: caso.lang, url: "http://127.0.0.1:3100" }]);
+      const idioma = page.getByRole("banner").locator(`button[data-idioma="${caso.lang}"]`);
+      if (caso.lang !== "pt") await idioma.click();
+      await expect(idioma).toHaveAttribute("aria-pressed", "true");
       await page.goto(pedido);
       await expect(page.locator("[data-pix]")).toBeVisible();
       await expect(page.locator("[data-pix-qr] svg[role='img']")).toHaveAttribute("aria-label", caso.qrRotulo);
