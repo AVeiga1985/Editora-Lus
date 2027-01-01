@@ -1,0 +1,21 @@
+name: Homologacao SQL isolada
+on:
+  push:
+    branches: [qa/ensaios-homologacao-20270101]
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.12.0
+      - name: Iniciar Supabase descartavel e migrar
+        run: npx --yes supabase@3.8.0 start -x studio,mailpit,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log"
+      - name: Executar testes SQL na stack local
+        run: npx --yes supabase@3.8.0 test db
