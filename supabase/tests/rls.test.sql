@@ -45,9 +45,9 @@ on conflict (user_id) do update set ativo = true;
 -- pendente. O de A leva `pagamento_confirmado_em` para a prova da REQ-54.
 insert into app.pedidos (id, cliente_id, estado, valor_total_centavos, valor_base_centavos, pagamento_confirmado_em)
 values
-  ('10000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a1', 'concluido', 9700, 9700, now()),
-  ('10000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-0000000000a1', 'pendente', 9700, 9700, null),
-  ('10000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a2', 'pendente', 19700, 19700, null)
+  ('10000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a1', 'concluido', 9700, null, now()),
+  ('10000000-0000-4000-8000-0000000000a3', '00000000-0000-4000-8000-0000000000a1', 'pendente', 9700, null, null),
+  ('10000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a2', 'pendente', 19700, null, null)
 on conflict (id) do nothing;
 
 insert into app.pedido_itens (pedido_id, servico_id, nome_chave, valor_centavos, prazo_horas)

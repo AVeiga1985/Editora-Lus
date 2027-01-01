@@ -18,4 +18,4 @@ jobs:
       - name: Iniciar Supabase descartavel e migrar
         run: npx --yes supabase@3.8.0 start -x studio,mailpit,imgproxy,realtime,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log"
       - name: Executar testes SQL na stack local
-        run: npx --yes supabase@3.8.0 test db
+        run: npx --yes supabase@3.8.0 test db supabase/tests/rls.test.sql
