@@ -76,10 +76,10 @@ Confirmar **pelo menos 2** itens compatíveis com o cadastro em `app.profiles` /
 2. Localizar o pedido, conversa ou arquivo afetado via `app.notificacoes` / `app.pedidos_operacao` / logs Vercel.
 3. Comunicar o status ao canal de plantão e registrar causa raiz e mitigação após normalização.
 
-### Atribuição nominal (pendente de preenchimento)
-- **Responsável primário (Engenharia):** _a definir_
-- **Responsável secundário (Operações):** _a definir_
-- **Aprovador de abertura (Produto):** _a definir_
+### Atribuição nominal
+- **Responsável primário (Engenharia):** André Veiga
+- **Responsável secundário (Operações):** André Veiga
+- **Aprovador de abertura (Produto):** André Veiga
 
 ### Critério de aceite (pendente de ensaio)
 - Disparar 1 falha controlada em ambiente de teste, confirmar recebimento do alerta acionável e localizar o registro afetado em menos de 15 minutos.
