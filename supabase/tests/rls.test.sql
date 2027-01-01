@@ -1897,12 +1897,12 @@ values
   ('00000000-0000-4000-8000-00000000e202', 'briefing-outro@example.com')
 on conflict (id) do nothing;
 
-insert into app.pedidos (id, cliente_id, estado, inclui_criacao, valor_total_centavos)
+insert into app.pedidos (id, cliente_id, estado, inclui_criacao, valor_total_centavos, valor_base_centavos)
 values
-  ('00000000-0000-4000-8000-00000000e211', '00000000-0000-4000-8000-00000000e201', 'confirmado', true, 10000),
-  ('00000000-0000-4000-8000-00000000e212', '00000000-0000-4000-8000-00000000e201', 'confirmado', false, 10000),
-  ('00000000-0000-4000-8000-00000000e213', '00000000-0000-4000-8000-00000000e201', 'aguardando_blueprint', true, 10000),
-  ('00000000-0000-4000-8000-00000000e214', '00000000-0000-4000-8000-00000000e201', 'pendente', true, 10000)
+  ('00000000-0000-4000-8000-00000000e211', '00000000-0000-4000-8000-00000000e201', 'confirmado', true, 10000, 10000),
+  ('00000000-0000-4000-8000-00000000e212', '00000000-0000-4000-8000-00000000e201', 'confirmado', false, 10000, null),
+  ('00000000-0000-4000-8000-00000000e213', '00000000-0000-4000-8000-00000000e201', 'aguardando_blueprint', true, 10000, 10000),
+  ('00000000-0000-4000-8000-00000000e214', '00000000-0000-4000-8000-00000000e201', 'pendente', true, 10000, 10000)
 on conflict (id) do nothing;
 
 set local role authenticated;
@@ -2054,13 +2054,14 @@ select is(
 );
 
 -- Estado inválido (pendente) é recusado com estado_invalido
-insert into app.pedidos (id, cliente_id, numero, estado, inclui_criacao, valor_total_centavos)
+insert into app.pedidos (id, cliente_id, numero, estado, inclui_criacao, valor_total_centavos, valor_base_centavos)
 values (
   '00000000-0000-4000-8000-00000000e212',
   '00000000-0000-4000-8000-00000000e201',
   9992,
   'pendente',
   true,
+  10000,
   10000
 )
 on conflict (id) do nothing;
@@ -2084,7 +2085,7 @@ select is(
 reset role;
 
 insert into app.pedidos (
-  id, cliente_id, numero, estado, inclui_criacao, valor_total_centavos,
+  id, cliente_id, numero, estado, inclui_criacao, valor_total_centavos, valor_base_centavos,
   livro_publicado_em, livro_aberto_em, link_token
 )
 values
@@ -2094,6 +2095,7 @@ values
     9993,
     'aprovado',
     true,
+    10000,
     10000,
     now(),
     null,

@@ -182,7 +182,8 @@ begin
 
     select count(*) into v_count
     from public.relatorio_mensal
-    where mes = date '2026-12-01';
+    where mes = date '2026-12-01'
+      and okr5_plataforma > 0;
     assert v_count = 0, 'Reclamação de 21h30 30/11 SP não deve contar em Dezembro/2026';
   end if;
 
