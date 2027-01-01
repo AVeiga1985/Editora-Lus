@@ -75,7 +75,7 @@ flowchart LR
 - **Unverified.** Restaurar banco e Storage num ambiente isolado, medir RPO/RTO e conferir pedidos, avisos, conversas de suporte e ligações aos ficheiros publicados.
 - **Unverified.** Ensaiar rollback da aplicação com o esquema migrado e a suspensão e retoma de compras, publicações e avisos.
 - **Unverified.** Confirmar o isolamento de dados e de ambientes, as permissões efetivas de Storage e SQL e a revogação de acesso de operadores.
-- **Gap.** Aprovar e testar a recuperação assistida de conta. A equipa deve conseguir receber o pedido de recuperação de um cliente sem sessão e verificar a identidade pelo procedimento acordado.
+- **Pass (ensaio técnico).** Recuperação assistida de conta exercitada no Supabase Auth (`cpofgqmkibkhulfmjrlm`) com conta descartável (`createUser` → `generateLink(recovery)` → `updateUserById(password)` → login com nova senha → `deleteUser`). Procedimento documentado e atribuído a **André Veiga** em [`runbooks-operacionais.md`](runbooks-operacionais.md). A aprovação do canal público de suporte continua com Produto/Operações.
 
 ## Verificações desta execução
 
