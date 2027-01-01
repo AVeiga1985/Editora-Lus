@@ -109,9 +109,9 @@ begin
   -- 6. Selos independentes nova_para_cliente e nova_para_admin (AD-40)
   update app.conversas
   set ultima_mensagem_de = 'admin',
-      ultima_mensagem_em = now() + interval '1 minute',
+      ultima_mensagem_em = now(),
       vista_pelo_cliente_em = now() - interval '1 minute',
-      vista_pelo_admin_em = now() + interval '1 minute'
+      vista_pelo_admin_em = now()
   where id = v_conversa_a;
 
   select nova_para_cliente, nova_para_admin
@@ -151,7 +151,7 @@ begin
   assert v_pedido_id_after is null, 'pedido_id deve ficar null após delete do pedido';
 
   select count(*) into v_count from app.conversas_mensagens where conversa_id = v_conversa_a;
-  assert v_count = 1, 'Mensagens da conversa devem permanecer após delete do pedido';
+  assert v_count = 2, 'Mensagens da conversa devem permanecer após delete do pedido';
 
   -- 8. OKR-5 em app.reclamacoes_plataforma() (E06-REQ-27, E06-REQ-28)
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);

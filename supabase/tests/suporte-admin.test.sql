@@ -25,7 +25,7 @@ values
   ('00000000-0000-0000-0000-00000000e623', 'Admin Inativo E06S2')
 on conflict (user_id) do nothing;
 
-insert into app.administradores (user_id, ativo)
+insert into app.admins (user_id, ativo)
 values
   ('00000000-0000-0000-0000-00000000e622', true),
   ('00000000-0000-0000-0000-00000000e623', false)
@@ -44,6 +44,7 @@ select is(
 -- Guardar id da conversa em tabela temporária
 reset role;
 create temp table _ctx_e06s2 (conversa_id uuid not null);
+grant select on _ctx_e06s2 to authenticated;
 insert into _ctx_e06s2
 select id from app.conversas
 where user_id = '00000000-0000-0000-0000-00000000e621'
