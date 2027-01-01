@@ -1915,17 +1915,17 @@ do $$ begin perform set_config(
 ); end $$;
 
 select is(
-  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1, 'Português')->>'ok')::boolean,
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1::smallint, 'Português')->>'ok')::boolean,
   true,
   'E02-REQ-24: dono grava resposta 1 em pedido confirmado'
 );
 select is(
-  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1, 'Português')->>'estado'),
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1::smallint, 'Português')->>'estado'),
   'respondendo',
   'E02-REQ-25: 1ª resposta transiciona pedido de confirmado para respondendo'
 );
 select is(
-  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1, 'Português-BR')->>'texto'),
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1::smallint, 'Português-BR')->>'texto'),
   'Português-BR',
   'E02-REQ-36: regravar pergunta 1 faz upsert sem duplicar'
 );
@@ -1937,17 +1937,17 @@ select is(
 
 -- Trava de estado e inclui_criacao = false
 select is(
-  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e212', 1, 'Texto')->>'codigo'),
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e212', 1::smallint, 'Texto')->>'codigo'),
   'nao_encontrado',
   'E02-REQ-03: pedido sem criação recusa gravação'
 );
 select is(
-  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e213', 1, 'Texto')->>'codigo'),
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e213', 1::smallint, 'Texto')->>'codigo'),
   'ja_enviado',
   'E02-REQ-06: pedido em aguardando_blueprint devolve ja_enviado'
 );
 select is(
-  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e214', 1, 'Texto')->>'codigo'),
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e214', 1::smallint, 'Texto')->>'codigo'),
   'estado_invalido',
   'E02-REQ-02: pedido pendente devolve estado_invalido'
 );
@@ -1965,7 +1965,7 @@ select is(
   'INV-1: não-dono recebe 0 respostas em briefing_respostas_ler'
 );
 select is(
-  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 2, 'Invasão')->>'codigo'),
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 2::smallint, 'Invasão')->>'codigo'),
   'nao_encontrado',
   'INV-2: não-dono é recusado em briefing_resposta_gravar'
 );
@@ -2074,7 +2074,7 @@ select is(
 
 -- Escrita pós-envio recusada com ja_enviado (E02-REQ-51)
 select is(
-  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1, 'Alteração proibida')->>'codigo'),
+  (public.briefing_resposta_gravar('00000000-0000-4000-8000-00000000e211', 1::smallint, 'Alteração proibida')->>'codigo'),
   'ja_enviado',
   'E02-REQ-51: gravação após envio final é recusada com ja_enviado'
 );
