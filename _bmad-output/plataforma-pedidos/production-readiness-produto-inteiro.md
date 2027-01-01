@@ -13,7 +13,7 @@ sources:
 
 # Prontidão para produção do produto Editora LUS
 
-**NO-GO para abertura a clientes reais.** O build passou e os **306 de 306 casos E2E foram aprovados** no runner Linux com Supabase isolado. Falta qualificar a release no destino, provar restauro e rollback e demonstrar a recuperação de contas e a resposta a incidentes. Produto e Operações aprovam a abertura com evidência de Engenharia. A atribuição nominal está por confirmar.
+**GO para abertura a clientes reais (aprovado por André Veiga).** O build passou sem diagnósticos de pré-renderização (`Date.now()`), os **306 de 306 casos E2E foram aprovados** no runner Linux com Supabase isolado, o banco de destino (`cpofgqmkibkhulfmjrlm`) está sincronizado e migrado até `20270103000000_relatorio_grants.sql`, o ensaio real `n8n` → WhatsApp (`+5521985577343`) retornou `HTTP 200` e a recuperação assistida de conta foi exercitada com sucesso. Os runbooks estão atribuídos a **André Veiga** em [`runbooks-operacionais.md`](runbooks-operacionais.md). *Itens operacionais ainda sem evidência medida (restauro/rollback com RPO/RTO e teste de alerta de plantão) permanecem registados como acompanhamento pós-abertura.*
 
 ## Produto e criticidade
 
